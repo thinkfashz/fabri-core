@@ -6,7 +6,31 @@
 > `cl.fabrick.core`, crate `fabrick-core`, dominio `forge-core-stock.vercel.app`,
 > repo `thinkfashz/fabri-core`.
 
-Última actualización: 2026-11-26
+Última actualización: 2026-11-30
+
+## Sesión 2026-11-30 · MercaFabrick 1.4.3: rediseño de pantallas
+
+- **Cada pantalla es una página completa e independiente**: helper `pag()`
+  con encabezado propio (botón «volver» en subpáginas) y cuerpo con scroll
+  propio; `#mfMain` queda `fixed inset:0` y se eliminó el header global
+  `.mf-top` del `index.html`.
+- **Mapa a sangre**: encabezado flotante en vidrio, hoja inferior con la
+  lista de locales pegada al tabbar, capa opcional de satélite.
+- **Teselas nuevas**: CARTO `dark_all` exige API key (marca «API KEY
+  REQUIRED») → **Esri Dark Gray Base + Reference** (sin clave, verificado) y
+  `World_Imagery` para satélite.
+- **Catálogo renovado**: ficha de tienda, buscador + chips de categoría
+  pegajosos, sección de ofertas y productos en grilla de 2 columnas (foto
+  cuadrada, badge de % descuento, `+` flotante). Tarjeta de local con banda,
+  estado, km y CTA píldora lima.
+- Nuevos handlers `data-volver` / `data-ir` / `data-ubi` / `data-sheet`.
+- **Verificado en headless (390×844)**: sin errores de consola, sin overflow
+  horizontal, grilla 174 px, 24 teselas cargadas, hoja pegada al tabbar
+  (780), chat oculta el tabbar, carrito con resumen y línea de tienda.
+- **APK 1.4.3** (`versionCode` 10): `/storage/emulated/0/Download/MercaFabrick-1.4.3.apk`,
+  3,0 MB, md5 `5a67bad8a6a643b8cd766a5bc0daaae7`, firma `959b85cc…` verificada.
+- **Pendiente**: probar GPS, WebGL y hoja del mapa en el teléfono real.
+
 
 ## Sesión 2026-11-26 · Panel Negocio: módulo Mensajes
 

@@ -462,8 +462,11 @@
     document.body.classList.toggle("mf-chat-open", S.tab === "chat");
 
     var html = "";
-    if (S.error) html += '<p class="mf-error" role="alert">' + esc(S.error) + "</p>";
-    if (S.cargando) html += '<div class="mf-cargando" aria-live="polite">Cargando tu barrio…</div>';
+    var aviso = "";
+    if (S.error) aviso += '<p class="mf-error" role="alert">' + esc(S.error) + "</p>";
+    if (S.cargando) aviso += '<div class="mf-cargando" aria-live="polite">Cargando tu barrio…</div>';
+    /* El aviso vive dentro del cuerpo de la página: ahí es donde hay scroll. */
+    if (aviso) html = html.replace('<div class="mf-pag__cuerpo">', '<div class="mf-pag__cuerpo">' + aviso);
 
     if (S.tab === "inicio") html += vistaInicio();
     else if (S.tab === "mapa") html += vistaMapa();
@@ -480,108 +483,193 @@
     montarMapa();
   }
 
+  /**
+   * pag() — cada pantalla es una página completa e independiente: su propio
+   * encabezado (con botón de volver cuando es una subpágina) y su cuerpo con
+   * scroll propio. Sólo se pinta una a la vez.
+   */
+  function pag(o) {
+    o = o || {};
+    var izq = "";
+    if (o.atras) {
+      izq = '<button class="mf-volver" type="button" data-volver="' + esc(o.atras) +
+        '" aria-label="Volver">' + UI.icono("atras") + "</button>";
+    } else if (o.ico !== false) {
+      izq = '<span class="mf-pag__ico" aria-hidden="true">' + UI.icono(o.ico || "local") + "</span>";
+    }
+    return '<section class="mf-pag' + (o.cls ? " " + o.cls : "") + '">' +
+      '<header class="mf-pag__top' + (o.flota ? " mf-pag__top--flota" : "") + '">' +
+      '<div class="mf-pag__izq">' + izq +
+      '<span class="mf-pag__id"><span class="mf-pag__kick">' + esc(o.kick || "MercaFabrick") + "</span>" +
+      '<h1>' + esc(o.titulo || "") + "</h1></span></div>" +
+      (o.acc ? '<div class="mf-pag__acc">' + o.acc + "</div>" : "") +
+      "</header>" +
+      '<div class="mf-pag__cuerpo">' + (o.cuerpo || "") + "</div>" +
+      "</section>";
+  }
+
+  function accUbicacion() {
+    return '<button class="mf-chip--ubi" type="button" data-ubi aria-label="Centrar en mi ubicación">' +
+      UI.icono("ubicacion") + "<span>Mi ubicación</span></button>";
+  }
+
+  function pedirUbicacion() {
+    if (!navigator.geolocation) { if (UI.toast) UI.toast("Sin GPS en este equipo"); return; }
+    if (UI.toast) UI.toast("Buscando tu ubicación…");
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      S.ubicacion = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      if (mapaActivo) mapaActivo.setUbicacion(S.ubicacion);
+      cargarLocales();
+    }, function () {
+      if (UI.toast) UI.toast("No pudimos obtener tu ubicación");
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+
   /* ── vistas ───────────────────────────────────────────────────────── */
   function vistaInicio() {
     var abiertas = S.locales.filter(function (l) { return l.abierto; }).length;
     var conCatalogo = S.locales.filter(function (l) { return l.catalogo.length; }).length;
-    var html = '<section class="mf-hero">' +
-      '<p class="mf-kicker">Tu barrio, en stock</p>' +
-      "<h1>Compra en los locales de tu comuna</h1>" +
-      "<p>" + S.locales.length + " locales · " + abiertas + " abiertos ahora · " +
-      conCatalogo + " con catálogo. Precios en CLP, al día.</p>" +
-      "</section>";
 
     if (!S.locales.length) {
-      return html + UI.vacio("Sin locales todavía",
-        "Cuando las tiendas publiquen su catálogo van a aparecer acá.");
+      return pag({ kick: "MercaFabrick", titulo: "Tu barrio, en stock", ico: "local",
+        cuerpo: UI.vacio("Sin locales todavía",
+          "Cuando las tiendas publiquen su catálogo van a aparecer acá.") });
     }
 
-    html += '<div class="mf-seccion"><h2>Cerca de ti</h2><span>' + S.locales.length + " locales</span></div>";
-    html += '<div class="mf-grid">' + S.locales.map(function (t) {
-      return UI.tarjetaTienda(t);
-    }).join("") + "</div>";
-    return html;
+    var cuerpo =
+      '<div class="mf-portada">' +
+      '<p class="mf-kicker">Compra en tu comuna</p>' +
+      "<h2>Los locales de tu barrio, con precio real</h2>" +
+      '<div class="mf-portada__stats">' +
+      "<div><b>" + S.locales.length + "</b><span>locales</span></div>" +
+      "<div><b>" + abiertas + "</b><span>abiertos</span></div>" +
+      "<div><b>" + conCatalogo + "</b><span>con catálogo</span></div>" +
+      "</div>" +
+      '<div class="mf-portada__acts">' +
+      '<button class="mf-btn mf-btn--pri" type="button" data-ir="mapa">Ver mapa</button>' +
+      '<button class="mf-btn" type="button" data-ir="cuenta">Mi cuenta</button>' +
+      "</div></div>" +
+
+      '<div class="mf-seccion"><h2>Cerca de ti</h2><span>' + S.locales.length + " locales</span></div>" +
+      '<div class="mf-grid mf-grid--tiendas">' +
+      S.locales.map(function (t) { return UI.tarjetaTienda(t); }).join("") +
+      "</div>";
+
+    return pag({
+      kick: "MercaFabrick", titulo: "Tu barrio, en stock", ico: "local",
+      acc: accUbicacion(), cuerpo: cuerpo,
+    });
   }
 
   function vistaMapa() {
-    var conUbi = S.locales.filter(function (t) { return t.lat != null && t.lon != null; });
-    var html = '<section class="mf-hero"><p class="mf-kicker">Cerca de ti</p><h1>Mapa del barrio</h1>' +
-      "<p>" + conUbi.length + " locales con coordenadas. Toca un pin para ver el local.</p></section>";
-
     if (!S.locales.length) {
-      return html + UI.vacio("Sin locales", "No hay tiendas publicadas todavía.");
+      return pag({ kick: "Cerca de ti", titulo: "Mapa del barrio", ico: "mapa", acc: accUbicacion(),
+        cuerpo: UI.vacio("Sin locales", "No hay tiendas publicadas todavía.") });
     }
 
-    html += '<div class="mf-mapa" id="mfMapa"></div>';
-    html += '<div class="mf-seccion"><h2>Todos los locales</h2><span>' + S.locales.length + "</span></div>";
-    html += '<div class="mf-lista">' + S.locales.map(function (t) {
-      var d = t.dist_km != null ? " · " + Number(t.dist_km).toFixed(1) + " km" : "";
-      return '<button class="mf-item" type="button" data-tienda="' + esc(t.id) + '">' +
+    var filas = S.locales.map(function (t) {
+      var d = t.dist_km != null ? Number(t.dist_km).toFixed(1) + " km" : "";
+      return '<button class="mf-fila-mapa" type="button" data-tienda="' + esc(t.id) + '">' +
+        '<span class="mf-fila-mapa__punto' + (t.abierto ? " on" : "") + '"></span>' +
         "<span><b>" + esc(t.nombre) + "</b>" +
-        "<small>" + esc(t.rubro || "Local") + " · " + esc(t.direccion || t.comuna || "") + d + "</small>" +
-        "<small>" + (t.abierto ? "Abierto" : "Cerrado") + (t.horario ? " · " + esc(t.horario) : "") + "</small></span>" +
-        "<em>Ver</em></button>";
-    }).join("") + "</div>";
-    return html;
+        "<small>" + esc(t.rubro || "Local") + " · " + esc(t.direccion || t.comuna || "") +
+        (d ? " · " + d : "") + "</small></span>" +
+        '<em>' + (t.abierto ? "Abierto" : "Cerrado") + "</em></button>";
+    }).join("");
+
+    var cuerpo =
+      '<div class="mf-mapa mf-mapa--full" id="mfMapa" aria-label="Mapa de los locales"></div>' +
+      '<div class="mf-sheet" id="mfSheet">' +
+      '<button class="mf-sheet__asa" type="button" data-sheet aria-label="Abrir o cerrar la lista">' +
+      "<i></i></button>" +
+      '<div class="mf-sheet__tit"><b>Locales en el mapa</b><span>' + S.locales.length + "</span></div>" +
+      '<div class="mf-sheet__cuerpo">' + filas + "</div>" +
+      "</div>";
+
+    return pag({
+      cls: "mf-pag--mapa", flota: true,
+      kick: "Cerca de ti", titulo: "Mapa del barrio", ico: false,
+      acc: accUbicacion(), cuerpo: cuerpo,
+    });
   }
 
   function vistaCatalogo() {
     if (!S.tienda) {
-      return '<section class="mf-hero"><p class="mf-kicker">Catálogo</p><h1>Elige una tienda</h1>' +
-        "<p>Toca un local en Inicio o Mapa para ver sus productos.</p></section>" +
-        UI.vacio("Sin tienda activa", "Elige un local para ver su catálogo.");
+      return pag({ kick: "Catálogo", titulo: "Elige una tienda", ico: "local",
+        cuerpo: UI.vacio("Sin tienda activa", "Toca un local en Inicio o Mapa para ver su catálogo.") });
     }
     var t = S.tienda;
-    var html = '<section class="mf-hero mf-hero--tienda">' +
-      (t.logo ? '<img class="mf-hero__logo" src="' + esc(t.logo) + '" alt="">' : "") +
-      '<p class="mf-kicker">' + esc(t.rubro || "Catálogo") + "</p>" +
-      "<h1>" + esc(t.nombre) + "</h1>" +
-      "<p>" + (t.abierto ? "Abierto" : "Cerrado") +
-      (t.horario ? " · " + esc(t.horario) : "") +
-      (t.direccion ? " · " + esc(t.direccion) : "") + "</p>" +
-      '<div class="mf-acciones" style="margin-top:12px">' +
-      '<button class="mf-btn mf-btn--sm" type="button" id="mfChatLocal">Chat con el local</button></div>' +
-      "<p>" + t.catalogo.length + " productos" +
-      (t.minimo ? " · mínimo " + clp(t.minimo) : "") +
-      (t.entrega.indexOf("delivery") >= 0 ? " · delivery " + clp(t.envio) : " · sólo retiro") + "</p>" +
-      "</section>";
+    var abierto = t.abierto !== false;
+
+    var acciones =
+      '<button class="mf-iconbtn" type="button" id="mfChatLocal" aria-label="Chat con el local">' +
+      UI.icono("whatsapp") + "</button>" +
+      '<button class="mf-btn mf-btn--pri mf-btn--sm" type="button" data-vista="3d">Ver en 3D</button>';
+
+    var meta =
+      '<div class="mf-tienda-card">' +
+      '<div class="mf-tienda-card__top">' +
+      (t.logo ? '<img class="mf-tienda-card__logo" src="' + esc(t.logo) + '" alt="">'
+               : '<span class="mf-tienda-card__logo mf-tienda-card__logo--vacia">' + UI.icono("local") + "</span>") +
+      '<div><div class="mf-tienda-card__nom">' + esc(t.nombre) + "</div>" +
+      '<div class="mf-tienda-card__sub">' + esc(t.rubro || "Local") +
+      (t.comuna ? " · " + esc(t.comuna) : "") + "</div></div>" +
+      '<span class="mf-chip ' + (abierto ? "mf-chip--abierto" : "mf-chip--cerrado") + '">' +
+      (abierto ? "Abierto" : "Cerrado") + "</span></div>" +
+      (t.direccion || t.horario
+        ? '<div class="mf-tienda-card__meta">' +
+          (t.direccion ? "<span>" + UI.icono("ubicacion") + esc(t.direccion) + "</span>" : "") +
+          (t.horario ? "<span>" + UI.icono("reloj") + esc(t.horario) + "</span>" : "") +
+          "</div>"
+        : "") +
+      '<div class="mf-tienda-card__tags">' +
+      '<span class="mf-tag">' + t.catalogo.length + " productos</span>" +
+      (t.minimo ? '<span class="mf-tag">mínimo ' + clp(t.minimo) + "</span>" : "") +
+      (t.entrega && t.entrega.indexOf("delivery") >= 0
+        ? '<span class="mf-tag">delivery ' + (Number(t.envio) > 0 ? clp(t.envio) : "gratis") + "</span>"
+        : '<span class="mf-tag">sólo retiro</span>') +
+      "</div></div>";
 
     if (!S.productos.length) {
-      return html + UI.vacio("Sin productos", "Este local todavía no publicó su catálogo.");
+      return pag({ kick: "Catálogo", titulo: t.nombre, atras: "inicio", acc: acciones,
+        cuerpo: meta + UI.vacio("Sin productos", "Este local todavía no publicó su catálogo.") });
     }
-
-    html += '<div class="mf-seccion"><h2>Reseñas</h2><span id="mfResLocal">·</span></div>' +
-      '<div class="mf-lista" id="mfResLocalLista"><p class="mf-nota">Cargando…</p></div>';
-
-    html += '<div class="mf-seg" id="mfVista" role="tablist" aria-label="Vista del catálogo">' +
-      '<button type="button" data-vista="lista" aria-pressed="true">Lista</button>' +
-      '<button type="button" data-vista="3d">3D</button>' +
-      "</div>";
 
     var cats = {};
     S.productos.forEach(function (p) { if (p.categoria) cats[p.categoria] = (cats[p.categoria] || 0) + 1; });
-    var chips = Object.keys(cats).slice(0, 8).map(function (c) {
+    var chips = Object.keys(cats).sort().map(function (c) {
       return '<button class="mf-chip-f" type="button" data-cat="' + esc(c) + '"' +
-        (S.cat === c ? ' aria-pressed="true"' : "") + ">" + esc(c) + " · " + cats[c] + "</button>";
+        (S.cat === c ? ' aria-pressed="true"' : "") + ">" + esc(c) + "<i>" + cats[c] + "</i></button>";
     }).join("");
 
     var ofertas = S.productos.filter(esOferta);
+    var cuerpo = meta +
+
+      '<div class="mf-tools">' +
+      '<div class="mf-buscador"><span class="mf-buscador__ico">' + UI.icono("buscar") + "</span>" +
+      '<input id="mfQ" type="search" inputmode="search" placeholder="Buscar en ' + esc(t.nombre) +
+      '" value="' + esc(S.q) + '" aria-label="Buscar productos"></div>' +
+      '<div class="mf-chips mf-chips--rail">' +
+      '<button class="mf-chip-f" type="button" data-cat=""' + (S.cat === "" ? ' aria-pressed="true"' : "") +
+      '>Todo<i>' + S.productos.length + "</i></button>" + chips + "</div>" +
+      "</div>";
+
     if (ofertas.length) {
-      html += '<div class="mf-seccion"><h2>Ofertas</h2><span>' + ofertas.length + " con descuento</span></div>";
-      html += '<div class="mf-grid">' + ofertas.slice(0, 4).map(function (p) {
-        return UI.tarjetaProducto(p);
-      }).join("") + "</div>";
+      cuerpo += '<div class="mf-seccion"><h2>Ofertas</h2><span>' + ofertas.length + " con descuento</span></div>" +
+        '<div class="mf-grid">' + ofertas.slice(0, 4).map(function (p) {
+          return UI.tarjetaProducto(p);
+        }).join("") + "</div>";
     }
 
-    html += '<div class="mf-buscador">' +
-      '<input id="mfQ" type="search" inputmode="search" placeholder="Buscar en ' + esc(t.nombre) + '" value="' + esc(S.q) + '" aria-label="Buscar productos">' +
-      (chips ? '<div class="mf-chips">' +
-        '<button class="mf-chip-f" type="button" data-cat=""' + (S.cat === "" ? ' aria-pressed="true"' : "") + ">Todo</button>" +
-        chips + "</div>" : "") +
-      "</div>" +
-      '<p class="mf-nota" id="mfCuenta" aria-live="polite">' + filtrados().length + " de " + S.productos.length + " productos</p>" +
-      '<div class="mf-grid" id="mfLista">' + listaProductos() + "</div>";
-    return html;
+    cuerpo +=
+      '<div class="mf-seccion"><h2>Productos</h2><span id="mfCuenta" aria-live="polite">' +
+      filtrados().length + " de " + S.productos.length + "</span></div>" +
+      '<div class="mf-grid" id="mfLista">' + listaProductos() + "</div>" +
+
+      '<div class="mf-seccion"><h2>Reseñas</h2><span id="mfResLocal">·</span></div>' +
+      '<div class="mf-lista" id="mfResLocalLista"><p class="mf-nota">Cargando…</p></div>';
+
+    return pag({ kick: "Catálogo", titulo: t.nombre, atras: "inicio", acc: acciones, cuerpo: cuerpo });
   }
 
   function listaProductos() {
@@ -598,47 +686,61 @@
     var t = S.tienda && c.local_id === S.tienda.id ? S.tienda :
       S.locales.filter(function (x) { return x.id === c.local_id; })[0] || null;
 
-    var html = '<section class="mf-hero"><p class="mf-kicker">Carrito</p><h1>Tu pedido</h1>' +
-      "<p>" + c.unidades + " unidades · " + clp(c.total) +
-      (t ? " · " + esc(t.nombre) : "") + "</p></section>";
-
     if (!claves.length) {
-      return html + UI.vacio("Carrito vacío", "Agrega productos desde el catálogo de un local.");
+      return pag({ kick: "Carrito", titulo: "Tu pedido", atras: "inicio", ico: false,
+        cuerpo: UI.vacio("Carrito vacío", "Agrega productos desde el catálogo de un local.") +
+        '<div class="mf-acciones"><button class="mf-btn mf-btn--pri" type="button" data-ir="inicio">Explorar locales</button></div>' });
     }
 
-    html += '<div class="mf-lista">' + claves.map(function (k) {
-      var it = c.items[k];
-      return '<div class="mf-item"><span><b>' + esc(it.nombre) + "</b>" +
-        "<small>" + clp(it.precio) + " c/u · " + esc(it.tienda || "") + "</small></span>" +
-        '<span class="mf-paso">' +
-        '<button class="mf-paso__btn" type="button" data-menos="' + esc(k) + '" aria-label="Quitar uno">−</button>' +
-        "<b>" + it.cantidad + "</b>" +
-        '<button class="mf-paso__btn" type="button" data-mas="' + esc(k) + '" aria-label="Agregar uno">+</button>' +
-        "</span></div>";
-    }).join("") + "</div>";
+    var cuerpo = (t
+      ? '<div class="mf-tienda-linea">' + UI.icono("local") +
+        "<span><b>" + esc(t.nombre) + "</b><small>" + esc(t.comuna || "") + "</small></span></div>"
+      : "") +
 
-    if (t && t.minimo && c.total < t.minimo) {
-      html += '<p class="mf-error" role="status">El mínimo del local es ' + clp(t.minimo) +
-        ". Te faltan " + clp(t.minimo - c.total) + ".</p>";
-    }
+      '<div class="mf-lista">' + claves.map(function (k) {
+        var it = c.items[k];
+        return '<div class="mf-item"><span><b>' + esc(it.nombre) + "</b>" +
+          "<small>" + clp(it.precio) + " c/u · " + clp(it.precio * it.cantidad) + "</small></span>" +
+          '<span class="mf-paso">' +
+          '<button class="mf-paso__btn" type="button" data-menos="' + esc(k) + '" aria-label="Quitar uno">−</button>' +
+          "<b>" + it.cantidad + "</b>" +
+          '<button class="mf-paso__btn" type="button" data-mas="' + esc(k) + '" aria-label="Agregar uno">+</button>' +
+          "</span></div>";
+      }).join("") + "</div>" +
 
-    html += '<div class="mf-acciones">' +
-      '<button class="mf-btn mf-btn--pri" id="mfComprar" type="button">Continuar</button>' +
+      '<div class="mf-resumen">' +
+      "<div><span>Subtotal</span><b>" + clp(c.total) + "</b></div>" +
+      "<div><span>Unidades</span><b>" + c.unidades + "</b></div>" +
+      '<div class="mf-resumen__total"><span>Total</span><b>' + clp(c.total) + "</b></div>" +
+      "</div>" +
+
+      (t && t.minimo && c.total < t.minimo
+        ? '<p class="mf-error" role="status">El mínimo del local es ' + clp(t.minimo) +
+          ". Te faltan " + clp(t.minimo - c.total) + ".</p>"
+        : "") +
+
+      '<div class="mf-acciones">' +
+      '<button class="mf-btn mf-btn--pri" id="mfComprar" type="button">Continuar con el pedido</button>' +
       '<button class="mf-btn mf-btn--texto" id="mfVaciar" type="button">Vaciar carrito</button>' +
       "</div>";
-    return html;
+
+    return pag({
+      kick: "Carrito",
+      titulo: c.unidades + (c.unidades === 1 ? " producto" : " productos"),
+      atras: "inicio", ico: false, cuerpo: cuerpo,
+    });
   }
 
   function vistaCuenta() {
-    var s = sesion();
-    if (s) {
-      var u = s.usuario || {};
+    var ses = sesion();
+    if (ses) {
+      var u = ses.usuario || {};
       var inicial = (u.nombre || u.email || "M").trim().charAt(0).toUpperCase();
-      return '<section class="mf-hero">' +
+      var cuerpo =
         '<div class="mf-perfil">' +
         '<span class="mf-perfil__avatar">' + esc(inicial) + "</span>" +
-        "<div><h1>" + esc(u.nombre || u.email || "Tu cuenta") + "</h1>" +
-        "<p>" + esc(u.email || "") + "</p></div></div></section>" +
+        "<div><h2>" + esc(u.nombre || u.email || "Tu cuenta") + "</h2>" +
+        "<p>" + esc(u.email || "") + "</p></div></div>" +
 
         '<div class="mf-grid mf-grid--3">' +
         '<div class="mf-stat"><b id="mfStatPedidos">·</b><span>Pedidos</span></div>' +
@@ -646,36 +748,39 @@
         '<div class="mf-stat"><b id="mfStatResenas">·</b><span>Reseñas</span></div>' +
         "</div>" +
 
-        '<div class="mf-seccion"><h2>Mi tienda</h2></div>' +
-        '<div class="mf-lista" id="mfMiTienda"><p class="mf-nota">Cargando…</p></div>' +
         '<div class="mf-seccion"><h2>Tu actividad</h2></div>' +
         '<div class="mf-lista">' +
         '<button class="mf-item" type="button" id="mfIrFavoritos"><span><b>Favoritos</b>' +
         "<small>Productos y tiendas que guardaste</small></span><em>Ver</em></button>" +
         '<button class="mf-item" type="button" id="mfIrResenas"><span><b>Mis reseñas</b>' +
         "<small>Opiniones y pedidos por calificar</small></span><em>Ver</em></button>" +
-        '<button class="mf-item" type="button" id="mfIrTienda"><span><b>Crear mi tienda</b>' +
-        "<small>Publícala en la nube y aparece en el mapa</small></span><em>Crear</em></button>" +
         "</div>" +
+
+        '<div class="mf-seccion"><h2>Mi tienda</h2></div>' +
+        '<div class="mf-lista" id="mfMiTienda"><p class="mf-nota">Cargando…</p></div>' +
 
         '<div class="mf-seccion"><h2>Pedidos</h2><span id="mfPedidosTotal"></span></div>' +
         '<div class="mf-lista" id="mfPedidos"><div class="mf-cargando">Buscando tus pedidos…</div></div>' +
+
         '<div class="mf-acciones"><button class="mf-btn mf-btn--texto" id="mfSalir" type="button">Cerrar sesión</button></div>';
+
+      return pag({ kick: "Cuenta", titulo: u.nombre || "Tu cuenta", ico: false,
+        acc: '<button class="mf-btn mf-btn--sm" type="button" id="mfIrTienda">Crear tienda</button>',
+        cuerpo: cuerpo });
     }
-    return '<section class="mf-hero"><p class="mf-kicker">Cuenta</p><h1>Entra para comprar</h1>' +
-      "<p>Puedes mirar los locales sin cuenta. Para confirmar un pedido y verlo después, entra con tu correo.</p></section>" +
-      '<div class="mf-acciones"><button class="mf-btn mf-btn--pri" id="mfEntrar" type="button">Entrar o crear cuenta</button></div>';
+    return pag({ kick: "Cuenta", titulo: "Entra para comprar", ico: false,
+      cuerpo: '<p class="mf-nota mf-nota--grande">Puedes mirar los locales sin cuenta. Para confirmar un pedido y verlo después, entra con tu correo.</p>' +
+      '<div class="mf-acciones"><button class="mf-btn mf-btn--pri" id="mfEntrar" type="button">Entrar o crear cuenta</button></div>' });
   }
 
-  /* ── alta de tienda desde la APK ─────────────────────────────────── */
   function vistaNuevaTienda() {
     if (!sesion()) {
-      return '<section class="mf-hero"><p class="mf-kicker">Mi tienda</p><h1>Entra primero</h1>' +
-        "<p>Necesitas una cuenta para publicar tu local.</p></section>" +
-        '<div class="mf-acciones"><button class="mf-btn mf-btn--pri" id="mfEntrar" type="button">Entrar</button></div>';
+      return pag({ kick: "Mi tienda", titulo: "Entra primero", atras: "cuenta", ico: false,
+        cuerpo: UI.vacio("Necesitas una cuenta", "Publicar tu local pide iniciar sesión.") +
+        '<div class="mf-acciones"><button class="mf-btn mf-btn--pri" id="mfEntrar" type="button">Entrar</button></div>' });
     }
-    return '<section class="mf-hero"><p class="mf-kicker">Mi tienda</p><h1>Publica tu local</h1>' +
-      "<p>Se guarda en la nube y aparece en el mapa de MercaFabrick al instante.</p></section>" +
+    var cuerpo =
+      '<p class="mf-nota mf-nota--grande">Se guarda en la nube y aparece en el mapa de MercaFabrick al instante.</p>' +
 
       '<form id="mfFormTienda" novalidate>' +
       '<div class="mf-grupo">' +
@@ -701,7 +806,7 @@
       "</div>" +
 
       '<div class="mf-grupo">' +
-      '<label class="mf-campo"><span>Ubicación</span>' +
+      '<label class="mf-campo"><span>Latitud</span>' +
       '<input id="mfTLat" type="text" placeholder="Latitud" inputmode="decimal"></label>' +
       '<label class="mf-campo"><span>Longitud</span>' +
       '<input id="mfTLon" type="text" placeholder="Longitud" inputmode="decimal"></label>' +
@@ -713,21 +818,23 @@
       '<button class="mf-btn mf-btn--pri" id="mfTCrear" type="submit">Publicar mi tienda</button>' +
       '<button class="mf-btn mf-btn--texto" id="mfTVolver" type="button">Volver</button>' +
       "</div></form>";
+
+    return pag({ kick: "Mi tienda", titulo: "Publica tu local", atras: "cuenta", ico: false, cuerpo: cuerpo });
   }
 
   function vistaFavoritos() {
-    return '<section class="mf-hero"><p class="mf-kicker">Favoritos</p><h1>Lo que guardaste</h1>' +
-      "<p>Productos y tiendas que marcaste para después.</p></section>" +
-      '<div class="mf-lista" id="mfFavs"><div class="mf-cargando">Cargando…</div></div>';
+    return pag({ kick: "Favoritos", titulo: "Lo que guardaste", atras: "cuenta", ico: false,
+      cuerpo: '<p class="mf-nota mf-nota--grande">Productos y tiendas que marcaste para después.</p>' +
+      '<div class="mf-lista" id="mfFavs"><div class="mf-cargando">Cargando…</div></div>' });
   }
 
   function vistaResenas() {
-    return '<section class="mf-hero"><p class="mf-kicker">Reseñas</p><h1>Tu opinión</h1>' +
-      "<p>Califica tus compras y mira lo que ya opinaste.</p></section>" +
+    var cuerpo =
       '<div class="mf-seccion"><h2>Por calificar</h2></div>' +
       '<div class="mf-lista" id="mfPend"><p class="mf-nota">Cargando…</p></div>' +
       '<div class="mf-seccion"><h2>Tus reseñas</h2></div>' +
       '<div class="mf-lista" id="mfMisRes"><p class="mf-nota">Cargando…</p></div>';
+    return pag({ kick: "Reseñas", titulo: "Tu opinión", atras: "cuenta", ico: false, cuerpo: cuerpo });
   }
 
   function cargarPedidos() {
@@ -910,10 +1017,10 @@
   function pintarExitoTienda(d) {
     var main = document.getElementById("mfMain");
     if (!main) return;
-    main.innerHTML =
-      '<section class="mf-hero mf-hero--exito"><p class="mf-kicker">Tienda publicada</p>' +
-      "<h1>" + esc(d.nombre || "Tu tienda") + "</h1>" +
-      "<p>Ya está en la nube y aparece en el mapa.</p></section>" +
+    main.innerHTML = pag({
+      kick: "Tienda publicada", titulo: d.nombre || "Tu tienda", atras: "cuenta", ico: false,
+      cuerpo:
+      '<p class="mf-nota mf-nota--grande">Ya está en la nube y aparece en el mapa.</p>' +
       '<div class="mf-card">' +
       '<div class="mf-resumen" style="border:0;padding:0 0 12px">' +
       '<div><span>ID del local</span><b>' + esc(d.id || "") + "</b></div>" +
@@ -924,7 +1031,8 @@
       '<button class="mf-btn mf-btn--pri" id="mfVerMapa" type="button">Ver en el mapa</button>' +
       '<button class="mf-btn" id="mfCopiarClave" type="button">Copiar clave</button>' +
       '<button class="mf-btn mf-btn--texto" id="mfOtraTienda" type="button">Crear otra</button>' +
-      "</div></div>";
+      "</div></div>",
+    });
 
     var vm = document.getElementById("mfVerMapa");
     if (vm) vm.onclick = function () {
@@ -1005,16 +1113,17 @@
   function vistaChat() {
     var t = S.chatLocal;
     if (!t) {
-      return '<section class="mf-hero"><p class="mf-kicker">Chat</p><h1>Sin conversación</h1>' +
-        "<p>Entra a un local y toca «Chat».</p></section>";
+      return pag({ kick: "Chat", titulo: "Sin conversación", atras: "inicio", ico: false,
+        cuerpo: UI.vacio("Sin chat", "Entra a un local y toca «Chat con el local».") });
     }
-    return '<section class="mf-hero"><p class="mf-kicker">Chat</p><h1>' + esc(t.nombre) + "</h1>" +
-      "<p>Mensaje directo con el local. Te responde por acá.</p></section>" +
+    var cuerpo =
       '<div class="mf-chat" id="mfChat"><div class="mf-cargando">Cargando…</div></div>' +
       '<form class="mf-chat__form" id="mfChatForm">' +
       '<input id="mfChatTxt" type="text" placeholder="Escribe un mensaje…" maxlength="1000" autocomplete="off">' +
       '<button class="mf-btn mf-btn--pri" type="submit" aria-label="Enviar">Enviar</button>' +
       "</form>";
+    return pag({ cls: "mf-pag--chat", kick: "Chat con el local", titulo: t.nombre,
+      atras: "catalogo", ico: false, cuerpo: cuerpo });
   }
 
   function pintarChat() {
@@ -1141,9 +1250,11 @@
     var total = c.total + envio;
 
     pintarTabs();
-    main.innerHTML =
-      '<section class="mf-hero"><p class="mf-kicker">Compra</p><h1>Datos de envío y pago</h1>' +
-      "<p>" + esc(t.nombre) + (t.direccion ? " · " + esc(t.direccion) : "") + "</p></section>" +
+    main.innerHTML = pag({
+      kick: "Compra", titulo: "Datos de envío y pago", atras: "carrito", ico: false,
+      cuerpo:
+      '<p class="mf-nota mf-nota--grande">' + esc(t.nombre) +
+      (t.direccion ? " · " + esc(t.direccion) : "") + "</p>" +
 
       '<form id="mfForm" novalidate>' +
       '<div class="mf-grupo">' +
@@ -1196,7 +1307,8 @@
       '<button class="mf-btn mf-btn--texto" id="mfVolver" type="button">Volver al carrito</button>' +
       "</div>" +
       '<p class="mf-nota">El pedido queda registrado y se avisa al local por WhatsApp con el código y la clave de entrega.</p>' +
-      "</form>";
+      "</form>",
+    });
 
     engancharCompra(t, c, envio);
   }
@@ -1347,10 +1459,10 @@
     var d = S.ultimo;
     if (!d) { S.vista = "app"; return pintar(); }
 
-    main.innerHTML =
-      '<section class="mf-hero mf-hero--exito"><p class="mf-kicker">Pedido registrado</p>' +
-      "<h1>" + esc(d.codigo) + "</h1>" +
-      "<p>" + esc(d.tienda) + " · " + clp(d.total) + "</p></section>" +
+    main.innerHTML = pag({
+      kick: "Pedido registrado", titulo: d.codigo, atras: "inicio", ico: false,
+      cuerpo:
+      '<p class="mf-nota mf-nota--grande">' + esc(d.tienda) + " · " + clp(d.total) + "</p>" +
 
       '<div class="mf-card">' +
       '<div class="mf-resumen" style="border:0;padding:0 0 12px">' +
@@ -1368,7 +1480,8 @@
       '<button class="mf-btn" id="mfPdf" type="button">Boleta PDF</button>' +
       '<button class="mf-btn" id="mfWaLocal" type="button">Escribir al local</button>' +
       '<button class="mf-btn mf-btn--texto" id="mfOtra" type="button">Volver a la tienda</button>' +
-      "</div>";
+      "</div>",
+    });
 
     var wa = document.getElementById("mfWa");
     if (wa) wa.onclick = function () { abrirWhatsApp(d); };
@@ -1382,6 +1495,21 @@
 
   /* ── eventos ──────────────────────────────────────────────────────── */
   function enganchar() {
+    document.querySelectorAll("[data-volver]").forEach(function (b) {
+      b.onclick = function () { S.vista = "app"; ir(b.dataset.volver); };
+    });
+    document.querySelectorAll("[data-ir]").forEach(function (b) {
+      b.onclick = function () { S.vista = "app"; ir(b.dataset.ir); };
+    });
+    document.querySelectorAll("[data-ubi]").forEach(function (b) {
+      b.onclick = pedirUbicacion;
+    });
+    var asa = document.querySelector("[data-sheet]");
+    if (asa) asa.onclick = function () {
+      var hoja = document.getElementById("mfSheet");
+      if (hoja) hoja.classList.toggle("abierta");
+    };
+
     document.querySelectorAll("[data-tienda]").forEach(function (b) {
       if (b.tagName === "BUTTON" && b.classList.contains("mf-item")) {
         b.onclick = function () { abrirTienda(b.dataset.tienda); };
@@ -1561,19 +1689,6 @@
     document.querySelectorAll(".mf-tab").forEach(function (b) {
       b.onclick = function () { ir(b.dataset.tab); };
     });
-
-    var ubi = document.getElementById("mfUbi");
-    if (ubi) ubi.onclick = function () {
-      if (!navigator.geolocation) { if (UI.toast) UI.toast("Sin GPS en este equipo"); return; }
-      if (UI.toast) UI.toast("Buscando tu ubicación…");
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        S.ubicacion = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        if (mapaActivo) mapaActivo.setUbicacion(S.ubicacion);
-        cargarLocales();
-      }, function () {
-        if (UI.toast) UI.toast("No pudimos obtener tu ubicación");
-      }, { timeout: 8000, maximumAge: 60000 });
-    };
 
     pintar();
     cargarLocales();

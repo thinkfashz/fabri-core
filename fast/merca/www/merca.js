@@ -61,6 +61,7 @@
     mas: '<svg ' + TRAZO + '><path d="M12 5v14M5 12h14"/></svg>',
     menos: '<svg ' + TRAZO + '><path d="M5 12h14"/></svg>',
     buscar: '<svg ' + TRAZO + '><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    atras: '<svg ' + TRAZO + '><path d="m15 6-6 6 6 6"/></svg>',
     chevron: '<svg ' + TRAZO + '><path d="m9 6 6 6-6 6"/></svg>',
     check: '<svg ' + TRAZO + '><path d="M20 6 9 17l-5-5"/></svg>',
     cubo: '<svg ' + TRAZO + '><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7l8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
@@ -82,51 +83,43 @@
       ? '<span class="mf-chip mf-chip--abierto">Abierto</span>'
       : '<span class="mf-chip mf-chip--cerrado">Cerrado</span>';
 
-    var lugar = [t.direccion || t.comuna || "", t.dist_km != null ? Number(t.dist_km).toFixed(1) + " km" : ""]
-      .filter(Boolean).join(" · ");
+    var km = t.dist_km != null ? Number(t.dist_km).toFixed(1) + " km" : "";
+    var lugar = [t.direccion || t.comuna || ""].filter(Boolean).join(" · ");
 
     var entrega = [];
     if (Array.isArray(t.entrega) && t.entrega.indexOf("delivery") >= 0) {
       entrega.push("Delivery" + (Number(t.envio) > 0 ? " " + clp(t.envio) : " gratis"));
     }
     if (!Array.isArray(t.entrega) || t.entrega.indexOf("retiro") >= 0) entrega.push("Retiro");
-    if (Number(t.minimo) > 0) entrega.push("mínimo " + clp(t.minimo));
 
     var nProd = Array.isArray(t.catalogo) ? t.catalogo.length : 0;
+    var fondo = t.logo
+      ? '<img class="mf-card__foto" src="' + esc(t.logo) + '" alt="" loading="lazy">'
+      : '<span class="mf-card__foto mf-card__foto--vacia">' + icono("local") + "</span>";
 
     return (
       '<article class="mf-card mf-card--tienda" role="button" tabindex="0" aria-label="' +
       esc(t.nombre) + ", " + esc(t.comuna || "") + '" data-tienda="' + esc(t.id || "") + '">' +
-
-      '<div class="mf-card__top">' +
-      (t.logo
-        ? '<img class="mf-card__logo" src="' + esc(t.logo) + '" alt="" loading="lazy">'
-        : '<span class="mf-card__logo mf-card__logo--vacia">' + icono("local") + "</span>") +
-      '<div class="mf-card__id">' +
-      '<div class="mf-card__nombre">' + esc(t.nombre) + "</div>" +
-      (t.rubro ? '<span class="mf-card__rubro">' + esc(t.rubro) + "</span>" : "") +
-      "</div>" + chip +
+      '<div class="mf-card__banda">' + fondo +
+      '<span class="mf-card__estado' + (abierto ? " on" : "") + '">' + (abierto ? "Abierto" : "Cerrado") + "</span>" +
+      (km ? '<span class="mf-card__km">' + esc(km) + "</span>" : "") +
       "</div>" +
-
-      (lugar
-        ? '<div class="mf-card__meta"><span class="mf-card__ico">' + icono("ubicacion") +
-          "</span><span>" + esc(lugar) + "</span></div>"
-        : "") +
-
-      (t.horario
-        ? '<div class="mf-card__meta"><span class="mf-card__ico">' + icono("reloj") +
-          "</span><span>" + esc(t.horario) + "</span></div>"
-        : "") +
-
-      '<div class="mf-card__meta"><span class="mf-card__ico">' + icono("envio") +
-      "</span><span>" + esc(entrega.join(" · ")) + "</span></div>" +
-
+      '<div class="mf-card__cue">' +
+      '<div class="mf-card__nombre">' + esc(t.nombre) + "</div>" +
+      '<div class="mf-card__rubro">' + esc(t.rubro || "Local") +
+      (t.comuna ? " · " + esc(t.comuna) : "") + "</div>" +
+      (lugar ? '<div class="mf-card__meta"><span class="mf-card__ico">' + icono("ubicacion") +
+        "</span><span>" + esc(lugar) + "</span></div>" : "") +
+      (t.horario ? '<div class="mf-card__meta"><span class="mf-card__ico">' + icono("reloj") +
+        "</span><span>" + esc(t.horario) + "</span></div>" : "") +
+      '<div class="mf-card__tags">' +
+      entrega.map(function (e) { return '<span class="mf-tag">' + esc(e) + "</span>"; }).join("") +
+      (Number(t.minimo) > 0 ? '<span class="mf-tag">mínimo ' + clp(t.minimo) + "</span>" : "") +
+      "</div>" +
       '<div class="mf-card__pie">' +
-      "<small>" + (nProd ? nProd + " productos" : "Sin catálogo publicado") + "</small>" +
-      '<button class="mf-btn mf-btn--pri mf-btn--sm" type="button" data-tienda="' + esc(t.id || "") + '">' +
-      (nProd ? "Ver productos" : "Ver local") +
-      "</button></div>" +
-      "</article>"
+      "<small>" + (nProd ? nProd + " productos" : "Sin catálogo") + "</small>" +
+      '<span class="mf-card__cta">' + (nProd ? "Ver productos" : "Ver local") + icono("chevron") + "</span>" +
+      "</div></div></article>"
     );
   }
 
@@ -141,30 +134,35 @@
     var stock = p.stock === null || p.stock === undefined ? null : Number(p.stock);
     var agotado = stock !== null && stock <= 0;
     var sku = p.sku || p.codigo || "";
+    var pct = oferta && lista > 0 ? Math.round((1 - precio / lista) * 100) : 0;
 
-    var imagen = p.imagen
+    var media = p.imagen
       ? '<img class="mf-prod__img" src="' + esc(p.imagen) + '" alt="" loading="lazy">'
       : '<span class="mf-prod__img mf-prod__img--vacia">' + icono("producto") + "</span>";
 
     return (
-      '<article class="mf-prod' + (agotado ? " mf-prod--agotado" : "") + '" data-producto="' + esc(sku) + '">' +
-      '<div class="mf-prod__fila">' + imagen +
-      '<div class="mf-prod__info">' +
+      '<article class="mf-prod' + (agotado ? " mf-prod--agotado" : "") +
+      '" data-producto="' + esc(sku) + '">' +
+      '<div class="mf-prod__media">' + media +
+      (pct > 0 ? '<span class="mf-prod__badge mf-prod__badge--of">−' + pct + "%</span>" : "") +
+      (p.destacado && pct === 0 ? '<span class="mf-prod__badge mf-prod__badge--dest">★ Destacado</span>' : "") +
+      (agotado ? '<span class="mf-prod__badge mf-prod__badge--ag">Agotado</span>' : "") +
+      '<button class="mf-add" type="button" data-agregar="' + esc(sku) + '"' +
+      (agotado ? " disabled" : "") + ' aria-label="Agregar ' + esc(p.nombre) + '">' +
+      icono(agotado ? "cerrar" : "mas") + "</button>" +
+      "</div>" +
+      '<div class="mf-prod__cue">' +
+      (p.categoria ? '<span class="mf-prod__cat">' + esc(p.categoria) + "</span>" : "") +
       '<div class="mf-prod__nombre">' + esc(p.nombre) + "</div>" +
       '<div class="mf-prod__precios">' +
       '<span class="mf-prod__precio">' + clp(precio) + "</span>" +
       (oferta ? '<s class="mf-prod__antes">' + clp(lista) + "</s>" : "") +
-      (p.destacado ? '<span class="mf-prod__dest" title="Destacado">' + icono("estrella") + "</span>" : "") +
       "</div>" +
-      (stock !== null
-        ? '<small class="mf-prod__stock">' +
-          (agotado ? "Agotado" : stock <= 5 ? "Quedan " + stock : "Stock " + stock) + "</small>"
+      (stock !== null && !agotado
+        ? '<small class="mf-prod__stock' + (stock <= 5 ? " low" : "") + '">' +
+          (stock <= 5 ? "Quedan " + stock : "En stock") + "</small>"
         : "") +
-      "</div></div>" +
-      '<button class="mf-add" type="button" data-agregar="' + esc(sku) + '"' +
-      (agotado ? " disabled" : "") + ' aria-label="Agregar ' + esc(p.nombre) + '">' +
-      icono(agotado ? "cerrar" : "mas") + "</button>" +
-      "</article>"
+      "</div></article>"
     );
   }
 

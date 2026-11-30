@@ -1,6 +1,6 @@
 /* MercaFabrick · mapa interactivo (mapa.js)
    --------------------------------------------------------------------------
-   Mapa oscuro estilo CARTO + Leaflet, con:
+   Mapa oscuro (Esri Dark Gray, sin clave) + Leaflet, con:
      · capas (locales, mi ubicación, ruta)
      · acercar / alejar / centrar
      · GPS en vivo (watchPosition) y coordenadas al día
@@ -20,8 +20,13 @@
 (function () {
   "use strict";
 
-  var TILE_URL = "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-  var CREDITO = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; CARTO';
+  /* Esri Dark Gray: mapa oscuro real y sin clave. (CARTO exige API key desde
+     2025 y devuelve una tesela con la marca «API KEY REQUIRED».) La capa
+     `Reference` son las etiquetas transparentes, encima de la base. */
+  var TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+  var TILE_ETIQ = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+  var TILE_SAT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  var CREDITO = '© <a href="https://www.esri.com/" target="_blank">Esri</a>, HERE, Garmin, OpenStreetMap contributors';
 
   function montar(contenedor, opts) {
     if (!contenedor || typeof L === "undefined") return null;
@@ -74,12 +79,19 @@
       maxZoom: 19,
     }).setView(centro, 15);
 
-    var capas = L.tileLayer(TILE_URL, {
-      subdomains: "abcd",
-      maxZoom: 20,
+    var capaBase = L.tileLayer(TILE_URL, {
+      maxZoom: 19,
       detectRetina: true,
-      opacity: 0.92,
+      opacity: 0.95,
+      crossOrigin: true,
     }).addTo(map);
+    var capaEtiq = L.tileLayer(TILE_ETIQ, {
+      maxZoom: 19,
+      detectRetina: true,
+      opacity: 0.85,
+      crossOrigin: true,
+    }).addTo(map);
+    var capaSat = null;
 
     /* Crédito propio (atención: las teselas son de OSM/CARTO). */
     var credito = L.control.attribution({ position: "bottomright", prefix: false }).addTo(map);
@@ -205,7 +217,8 @@
     capasBox.innerHTML =
       '<label><input type="checkbox" data-capa="locales" checked> Locales</label>' +
       '<label><input type="checkbox" data-capa="usuario" checked> Mi ubicación</label>' +
-      '<label><input type="checkbox" data-capa="ruta" checked> Ruta</label>';
+      '<label><input type="checkbox" data-capa="ruta" checked> Ruta</label>' +
+      '<label><input type="checkbox" data-capa="satelite"> Satélite</label>';
     contenedor.appendChild(capasBox);
 
     /* Coordenadas */
@@ -242,9 +255,24 @@
           if (circuloUsuario) map.removeLayer(circuloUsuario);
         }
       } else {
+        if (k === "satelite") {
+          if (capaSat) map.removeLayer(capaSat);
+          if (capaBase) capaBase.setOpacity(0.95);
+          if (capaEtiq) capaEtiq.setOpacity(0.85);
+          contenedor.classList.remove("mf-mapa--satelite");
+        }
         if (k === "locales") grupoLocales.addTo(map);
         if (k === "ruta") grupoRuta.addTo(map);
         if (k === "usuario") pintarUsuario();
+        if (k === "satelite") {
+          if (!capaSat) {
+            capaSat = L.tileLayer(TILE_SAT, { maxZoom: 19, detectRetina: true, crossOrigin: true });
+          }
+          capaSat.addTo(map);
+          if (capaBase) capaBase.setOpacity(0);
+          if (capaEtiq) capaEtiq.setOpacity(0.25);
+          contenedor.classList.add("mf-mapa--satelite");
+        }
       }
     });
 

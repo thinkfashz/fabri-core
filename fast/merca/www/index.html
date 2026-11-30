@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./merca.css">
 <link rel="stylesheet" href="./tienda3d.css">
 <link rel="stylesheet" href="./vendor/leaflet.css">
-<script>window.MF_VERSION = "1.4.2";</script>
+<script>window.MF_VERSION = "1.4.3";</script>
 <script>
 /* Captura cualquier fallo de la interfaz y lo pinta en pantalla. Sin esto, un
    error de JavaScript deja la WebView en negro y parece que la app se cerró. */
@@ -44,16 +44,7 @@ window.addEventListener("unhandledrejection", function (e) {
 </head>
 <body>
 
-<header class="mf-top">
-  <div class="mf-marca">
-    <span class="mf-marca__ico" aria-hidden="true">M</span>
-    <span class="mf-marca__txt"><b>MercaFabrick</b><small id="mfSub">tu barrio, en stock</small></span>
-  </div>
-  <button class="mf-chip--ubi" id="mfUbi" type="button" aria-label="Centrar en mi ubicación">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-    <span>Mi ubicación</span>
-  </button>
-</header>
+
 
 <div id="mfAuth"></div>
 

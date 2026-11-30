@@ -887,8 +887,9 @@ body.mf-auth-bloqueado .mf-main {
   font-family: var(--mf-fuente);
 }
 .mf-mapa .leaflet-tile-pane {
-  filter: brightness(1.02) contrast(1.06) saturate(0.85);
+  filter: contrast(1.06) saturate(0.92);
 }
+.mf-mapa--satelite .leaflet-tile-pane { filter: none; }
 .mf-mapa .leaflet-control-attribution {
   background: rgba(0, 0, 0, 0.55) !important;
   color: rgba(255, 255, 255, 0.55) !important;
@@ -1156,3 +1157,537 @@ body.mf-chat-open .mf-tabbar { display: none; }
 }
 .mf-chat__form input:focus { outline: none; border-color: rgba(200, 255, 0, 0.5); }
 .mf-chat__form .mf-btn { width: auto; min-height: 46px; padding: 0 18px; flex: 0 0 auto; }
+
+/* ==========================================================================
+   19. Pantallas independientes
+   Cada vista es una página completa: encabezado propio (con «volver» cuando
+   es una subpágina) y cuerpo con scroll propio. Sólo una a la vez.
+   ========================================================================== */
+
+.mf-top { display: none; }   /* el encabezado vive en cada página */
+
+#mfMain.mf-main {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.mf-pag {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  animation: mf-pag-entra 0.34s var(--mf-ease);
+}
+@keyframes mf-pag-entra {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@media (prefers-reduced-motion: reduce) { .mf-pag { animation: none; } }
+
+.mf-pag__top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: calc(env(safe-area-inset-top) + 8px) var(--mf-pad) 10px;
+  background: var(--mf-glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--mf-line);
+  z-index: 20;
+}
+
+/* Encabezado flotante (mapa): va sobre el mapa, en vidrio */
+.mf-pag__top--flota {
+  position: absolute;
+  left: 12px; right: 12px;
+  top: calc(env(safe-area-inset-top) + 10px);
+  min-height: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--mf-line-2);
+  border-radius: 20px;
+  background: rgba(12, 12, 16, 0.82);
+  box-shadow: var(--mf-sombra);
+}
+
+.mf-pag__izq { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+
+.mf-volver {
+  width: 36px; height: 36px;
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--mf-line);
+  background: var(--mf-glass-2);
+  color: var(--mf-txt);
+  cursor: pointer;
+}
+.mf-volver:active { background: rgba(255, 255, 255, 0.14); }
+.mf-volver svg { width: 20px; height: 20px; }
+
+.mf-pag__ico {
+  width: 34px; height: 34px;
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  border-radius: 11px;
+  background: var(--mf-lima);
+  color: var(--mf-lima-ink);
+  box-shadow: 0 4px 14px rgba(200, 255, 0, 0.26);
+}
+.mf-pag__ico svg { width: 19px; height: 19px; }
+
+.mf-pag__id { min-width: 0; }
+.mf-pag__kick {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mf-txt-3);
+}
+.mf-pag__id h1 {
+  margin: 1px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 56vw;
+}
+.mf-pag__acc { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+
+.mf-pag__cuerpo {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px var(--mf-pad) calc(var(--mf-tab-h) + 30px);
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+/* ── Portada de Inicio ─────────────────────────────────────────────────── */
+.mf-portada {
+  padding: 18px;
+  border-radius: var(--mf-r-xl);
+  border: 1px solid var(--mf-line);
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200, 255, 0, 0.18), transparent 62%),
+    var(--mf-card);
+  box-shadow: var(--mf-sombra-sm);
+}
+.mf-portada h2 {
+  margin: 6px 0 16px;
+  font-size: 22px;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+.mf-portada__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.mf-portada__stats b {
+  display: block;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--mf-lima);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.mf-portada__stats span { font-size: 11px; color: var(--mf-txt-2); font-weight: 600; }
+.mf-portada__acts { display: flex; gap: 8px; margin-top: 16px; }
+.mf-portada__acts .mf-btn { flex: 1 1 0; }
+
+/* ── Tarjeta de local renovada ─────────────────────────────────────────── */
+.mf-grid--tiendas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 380px) { .mf-grid--tiendas { grid-template-columns: 1fr; } }
+
+.mf-card--tienda { padding: 0; overflow: hidden; gap: 0; }
+.mf-card--tienda .mf-card__banda {
+  position: relative;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(200, 255, 0, 0.22), rgba(90, 217, 232, 0.14));
+}
+.mf-card__foto { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mf-card__foto--vacia svg { width: 32px; height: 32px; color: rgba(200, 255, 0, 0.7); }
+.mf-card__estado, .mf-card__km {
+  position: absolute;
+  top: 8px;
+  padding: 3px 8px;
+  border-radius: var(--mf-r-pill);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--mf-txt-2);
+}
+.mf-card__estado { left: 8px; }
+.mf-card__estado.on { color: var(--mf-verde); }
+.mf-card__km { right: 8px; color: var(--mf-lima); font-variant-numeric: tabular-nums; }
+.mf-card__cue { padding: 12px 13px 13px; display: flex; flex-direction: column; gap: 6px; }
+.mf-card__cue .mf-card__nombre { font-size: 15.5px; white-space: normal; }
+.mf-card__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.mf-tag {
+  padding: 3px 8px;
+  border-radius: var(--mf-r-pill);
+  background: var(--mf-card-2);
+  border: 1px solid var(--mf-line);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--mf-txt-2);
+}
+/* Pie apilado: contador arriba, CTA a todo el ancho tipo píldora lima.
+   En 2 columnas una fila sola se recortaba, por eso en columna. */
+.mf-card__pie {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  border-top: 1px dashed var(--mf-line);
+  padding-top: 11px;
+  margin-top: 3px;
+}
+.mf-card__pie small {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mf-txt-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-card__pie .mf-btn { display: none; }
+.mf-card__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--mf-r-pill);
+  background: var(--mf-lima);
+  color: var(--mf-lima-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mf-card__cta svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.mf-card--tienda:active .mf-card__cta { background: var(--mf-lima-2); }
+
+/* ── Ficha de la tienda en el catálogo ─────────────────────────────────── */
+.mf-tienda-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--mf-r);
+  border: 1px solid var(--mf-line);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(200, 255, 0, 0.14), transparent 60%),
+    var(--mf-card);
+  box-shadow: var(--mf-sombra-sm);
+}
+.mf-tienda-card__top { display: flex; align-items: center; gap: 11px; }
+.mf-tienda-card__logo {
+  width: 48px; height: 48px;
+  border-radius: 15px;
+  object-fit: cover;
+  background: var(--mf-bg-2);
+  border: 1px solid var(--mf-line);
+  display: grid; place-items: center;
+  color: var(--mf-lima);
+  flex: 0 0 auto;
+}
+.mf-tienda-card__logo svg { width: 22px; height: 22px; }
+.mf-tienda-card__nom { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.mf-tienda-card__sub { font-size: 12.5px; color: var(--mf-txt-2); }
+.mf-tienda-card__top .mf-chip { margin-left: auto; }
+.mf-tienda-card__meta { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--mf-txt-2); }
+.mf-tienda-card__meta span { display: flex; align-items: center; gap: 7px; }
+.mf-tienda-card__meta svg { width: 15px; height: 15px; color: var(--mf-txt-3); flex: 0 0 auto; }
+.mf-tienda-card__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ── Barra de búsqueda y categorías (pegajosas) ───────────────────────── */
+.mf-tools {
+  position: sticky;
+  top: -16px;
+  z-index: 12;
+  margin: 4px -16px 0;
+  padding: 12px 16px 10px;
+  background: var(--mf-bg);
+  border-bottom: 1px solid var(--mf-line);
+}
+.mf-buscador {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: var(--mf-r-pill);
+  background: var(--mf-card-2);
+  border: 1px solid var(--mf-line);
+}
+.mf-buscador:focus-within { border-color: rgba(200, 255, 0, 0.5); box-shadow: 0 0 0 3px rgba(200, 255, 0, 0.10); }
+.mf-buscador__ico { display: inline-flex; color: var(--mf-txt-3); flex: 0 0 auto; }
+.mf-buscador__ico svg { width: 17px; height: 17px; }
+.mf-buscador input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--mf-txt);
+  font-size: 15.5px;
+}
+.mf-buscador input:focus { outline: none; }
+
+.mf-chips--rail {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.mf-chips--rail::-webkit-scrollbar { display: none; }
+.mf-chip-f {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--mf-r-pill);
+  background: var(--mf-card-2);
+  border: 1px solid var(--mf-line);
+  color: var(--mf-txt-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.mf-chip-f i {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--mf-r-pill);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--mf-txt-3);
+  font-variant-numeric: tabular-nums;
+}
+.mf-chip-f[aria-pressed="true"] { background: var(--mf-lima); border-color: var(--mf-lima); color: var(--mf-lima-ink); }
+.mf-chip-f[aria-pressed="true"] i { background: rgba(0, 0, 0, 0.20); color: var(--mf-lima-ink); }
+
+/* ── Producto en grilla (foto arriba) ──────────────────────────────────── */
+.mf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mf-prod { padding: 0; overflow: hidden; gap: 0; position: relative; }
+.mf-prod__media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(150deg, var(--mf-card-2), var(--mf-bg-2));
+}
+.mf-prod__img { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; display: block; }
+.mf-prod__img--vacia svg { width: 42px; height: 42px; color: var(--mf-txt-3); opacity: 0.5; }
+.mf-prod__badge {
+  position: absolute;
+  top: 8px; left: 8px;
+  padding: 3px 8px;
+  border-radius: var(--mf-r-pill);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mf-prod__badge--of { background: var(--mf-lima); color: var(--mf-lima-ink); border-color: transparent; }
+.mf-prod__badge--dest { background: rgba(0, 0, 0, 0.66); color: var(--mf-lima); }
+.mf-prod__badge--ag { background: rgba(0, 0, 0, 0.7); color: var(--mf-txt-2); }
+.mf-prod__media .mf-add { position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; }
+.mf-prod__media .mf-add svg { width: 17px; height: 17px; }
+.mf-prod__cue { padding: 10px 11px 13px; display: flex; flex-direction: column; gap: 3px; }
+.mf-prod__cat {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mf-txt-3);
+}
+.mf-prod__cue .mf-prod__nombre { font-size: 13.5px; -webkit-line-clamp: 2; min-height: 35px; }
+.mf-prod__cue .mf-prod__precios { margin-top: 3px; }
+.mf-prod__cue .mf-prod__precio { font-size: 16.5px; }
+.mf-prod__stock.low { color: var(--mf-lima); font-weight: 700; }
+.mf-prod--agotado { opacity: 0.6; }
+
+/* ── Botón de icono en el encabezado ───────────────────────────────────── */
+.mf-iconbtn {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--mf-line);
+  background: var(--mf-card-2);
+  color: var(--mf-txt);
+  cursor: pointer;
+}
+.mf-iconbtn:active { background: rgba(255, 255, 255, 0.12); }
+.mf-iconbtn svg { width: 19px; height: 19px; }
+
+/* ── Mapa a pantalla completa + hoja inferior ──────────────────────────── */
+.mf-pag--mapa .mf-pag__cuerpo { padding: 0; max-width: none; overflow: hidden; position: relative; }
+.mf-mapa--full {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
+  border: 0;
+}
+.mf-mapa--full .mf-mapa__ficha { bottom: calc(46vh + 12px); }
+
+.mf-sheet {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: calc(var(--mf-tab-h) + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  max-height: 42vh;
+  padding-bottom: 6px;
+  background: rgba(11, 11, 15, 0.94);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  backdrop-filter: saturate(180%) blur(22px);
+  border-top: 1px solid var(--mf-line-2);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.5);
+  transition: max-height var(--mf-dur) var(--mf-ease);
+}
+.mf-sheet.abierta { max-height: 74vh; }
+.mf-sheet__asa {
+  width: 100%;
+  padding: 9px 0 5px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.mf-sheet__asa i { display: block; width: 44px; height: 4px; border-radius: 999px; background: var(--mf-line-2); }
+.mf-sheet__tit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 8px;
+  font-size: 13.5px;
+}
+.mf-sheet__tit span {
+  padding: 2px 8px;
+  border-radius: var(--mf-r-pill);
+  background: rgba(200, 255, 0, 0.14);
+  color: var(--mf-lima);
+  font-size: 11px;
+  font-weight: 800;
+}
+.mf-sheet__cuerpo { overflow-y: auto; padding: 0 8px 6px; -webkit-overflow-scrolling: touch; }
+
+.mf-fila-mapa {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 10px;
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  color: var(--mf-txt);
+  text-align: left;
+  cursor: pointer;
+}
+.mf-fila-mapa:active { background: rgba(255, 255, 255, 0.06); }
+.mf-fila-mapa__punto {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--mf-rojo);
+  box-shadow: 0 0 0 4px rgba(255, 69, 58, 0.16);
+  flex: 0 0 auto;
+}
+.mf-fila-mapa__punto.on { background: var(--mf-lima); box-shadow: 0 0 0 4px rgba(200, 255, 0, 0.16); }
+.mf-fila-mapa span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.mf-fila-mapa b { display: block; font-size: 14.5px; letter-spacing: -0.01em; }
+.mf-fila-mapa small {
+  display: block;
+  font-size: 12px;
+  color: var(--mf-txt-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-fila-mapa em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mf-txt-3);
+  flex: 0 0 auto;
+}
+
+/* ── Detalles de página ────────────────────────────────────────────────── */
+.mf-nota--grande { font-size: 14.5px; line-height: 1.5; margin: 0 0 16px; }
+.mf-perfil h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+.mf-perfil p { margin: 3px 0 0; font-size: 13px; color: var(--mf-txt-2); }
+.mf-tienda-linea {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--mf-r-sm);
+  background: var(--mf-card);
+  border: 1px solid var(--mf-line);
+  color: var(--mf-lima);
+  margin-bottom: 12px;
+}
+.mf-tienda-linea svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.mf-tienda-linea b { display: block; color: var(--mf-txt); font-size: 14.5px; }
+.mf-tienda-linea small { color: var(--mf-txt-2); font-size: 12px; }
+
+/* El mapa ocupa toda la página: la lista baja con la hoja */
+.mf-pag--mapa .mf-mapa__controles { top: calc(env(safe-area-inset-top) + 66px); }
+.mf-pag--mapa .mf-mapa__capas { top: calc(env(safe-area-inset-top) + 66px); }
+
+/* ── 20. Correcciones de la revisión visual ─────────────────────────────── */
+
+/* El visor 3D vive fuera de las páginas: sólo se muestra cuando está abierto. */
+#mfT3D { display: none; }
+body.en-tienda #mfT3D { display: block; }
+
+/* La foto del local puede ser <img> o <span> con el icono. */
+.mf-card__foto { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mf-card__foto--vacia { display: grid; place-items: center; object-fit: contain; }
+.mf-card__banda > .mf-card__foto--vacia { position: absolute; inset: 0; }
+
+.mf-card__pie small { white-space: nowrap; }
+.mf-card__cta { white-space: nowrap; flex: 0 0 auto; }
+
+/* En pantallas angostas el botón de ubicación se reduce a icono. */
+@media (max-width: 430px) {
+  .mf-pag__acc .mf-chip--ubi span { display: none; }
+  .mf-pag__acc .mf-chip--ubi { padding: 0 11px; }
+  .mf-pag__id h1 { max-width: 56vw; }
+}

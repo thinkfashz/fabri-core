@@ -5,7 +5,7 @@
 > en efectivo o por transferencia y avisa el pedido al local por WhatsApp con
 > una boleta PDF. No reemplaza ni toca `cl.fabrick.core`.
 
-Estado: **1.4.2** (`versionCode` 9). Fuente en `fast/merca/`.
+Estado: **1.4.3** (`versionCode` 10). Fuente en `fast/merca/`.
 
 ## 1. Qué hace (y qué no)
 
@@ -80,9 +80,14 @@ Inicio / Mapa ──► Catálogo (tienda) ──► Carrito ──► Compra
 
 ## 5. Mapa oscuro interactivo
 
-Leaflet + teselas **CARTO dark_all** (oscuro, elegante), sin claves:
+Leaflet + teselas **Esri Dark Gray** (base oscura) y **Dark Gray Reference**
+(etiquetas transparentes encima), sin claves:
 
-- **Capas**: locales, mi ubicación y ruta (checkboxes en el mapa).
+> CARTO (`dark_all`) exige API key desde 2025 y devuelve una tesela con la
+> marca «API KEY REQUIRED»; por eso se cambió a Esri. La capa opcional
+> **Satélite** (`World_Imagery`) se activa con el checkbox del mismo nombre.
+
+- **Capas**: locales, mi ubicación, ruta y satélite (checkboxes en el mapa).
 - **Zoom**: botones + / − y rueda; **modo 3D** que inclina el mapa en
   perspectiva (botón con el cubo).
 - **GPS en vivo**: `watchPosition` actualiza el punto azul y las coordenadas.
@@ -211,7 +216,32 @@ bash build-merca.sh            # ~2-4 min (d8 es lo más lento)
 - Entrega fuera de Termux: copiar a `/storage/emulated/0/Download/`.
 - Prueba final en el teléfono del usuario: aquí no hay Android para ejecutar.
 
-## 13. Pendiente / límites
+## 13. Rediseño 1.4.3: cada pantalla es una página
+
+Antes todas las vistas se pintaban dentro del mismo `main` con un solo
+encabezado global. Ahora **cada vista es una página completa**:
+
+- Helper `pag({kick, titulo, atras, ico, acc, cuerpo})` en `merca-app.js`:
+  devuelve `<section class="mf-pag">` con su **encabezado propio**
+  (`.mf-pag__top`) y su **cuerpo con scroll propio** (`.mf-pag__cuerpo`).
+- `atras` agrega el botón `data-volver` de las subpáginas (catálogo, carrito,
+  compra, chat, favoritos, reseñas, nueva tienda, exito).
+- Handlers nuevos en `enganchar()`: `data-volver`, `data-ir`, `data-ubi`
+  (ubicación) y `data-sheet` (asas de la hoja del mapa).
+- `#mfMain` pasa a `position: fixed; inset: 0` y el header global `.mf-top`
+  desaparece del `index.html` (el encabezado vive en cada página).
+- El mapa es **una página a sangre**: encabezado flotante en vidrio sobre el
+  mapa, hoja inferior (`.mf-sheet`) con la lista de locales pegada al tabbar.
+- **Inicio** tiene portada con stats locales/abiertos/con catálogo y dos CTAs.
+- **Catálogo** nuevo: ficha de la tienda, buscador + chips de categoría
+  pegajosos (`.mf-tools`), sección de ofertas y productos en **grilla de 2
+  columnas** con foto cuadrada, badge de descuento y `+` flotante.
+- Tarjeta de local renovada: banda con foto/estado/km, metadatos y CTA tipo
+  píldora lima a todo el ancho.
+- Sin errores de consola ni desborde horizontal (verificado en headless
+  390×844); el chat oculta el tabbar.
+
+## 14. Pendiente / límites
 
 - La boleta PDF y el permiso de ubicación solo se validan en dispositivo.
 - El pago es efectivo o transferencia; no hay pasarela.
