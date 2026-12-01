@@ -425,8 +425,15 @@
     if (window.mfMostrarError) window.mfMostrarError(donde + ": " + ((e && e.stack) || e));
   }
 
+  /* El mapa no se destruye al salir de la pantalla: se pausa (GPS y
+     observer) y se guarda su nodo. Al volver se reinserta tal cual, con las
+     teselas ya pintadas, en vez de reconstruirlo desde cero. */
+  var mapaVivo = null;
+
   function destruirVisores() {
-    if (mapaActivo && mapaActivo.destruir) { try { mapaActivo.destruir(); } catch (e) {} }
+    if (mapaVivo && mapaVivo.api && mapaVivo.api.ocultar) {
+      try { mapaVivo.api.ocultar(); } catch (e) {}
+    }
     mapaActivo = null;
   }
 
@@ -462,12 +469,6 @@
     document.body.classList.toggle("mf-chat-open", S.tab === "chat");
 
     var html = "";
-    var aviso = "";
-    if (S.error) aviso += '<p class="mf-error" role="alert">' + esc(S.error) + "</p>";
-    if (S.cargando) aviso += '<div class="mf-cargando" aria-live="polite">Cargando tu barrio…</div>';
-    /* El aviso vive dentro del cuerpo de la página: ahí es donde hay scroll. */
-    if (aviso) html = html.replace('<div class="mf-pag__cuerpo">', '<div class="mf-pag__cuerpo">' + aviso);
-
     if (S.tab === "inicio") html += vistaInicio();
     else if (S.tab === "mapa") html += vistaMapa();
     else if (S.tab === "catalogo") html += vistaCatalogo();
@@ -478,8 +479,21 @@
     else if (S.tab === "chat") html += vistaChat();
     else html += vistaCuenta();
 
+    /* El aviso (error o cargando) vive dentro del cuerpo de la página:
+       ahí es donde hay scroll. Se inyecta recién cuando la vista ya existe,
+       porque es el único momento en que está el contenedor. */
+    var aviso = "";
+    if (S.error) aviso += '<p class="mf-error" role="alert">' + esc(S.error) + "</p>";
+    if (S.cargando) aviso += '<div class="mf-cargando" aria-live="polite">Cargando tu barrio…</div>';
+    if (aviso) {
+      html = html.indexOf('<div class="mf-pag__cuerpo">') >= 0
+        ? html.replace('<div class="mf-pag__cuerpo">', '<div class="mf-pag__cuerpo">' + aviso)
+        : html;
+    }
+
     main.innerHTML = html || UI.vacio("Sin datos", "Todavía no hay nada que mostrar.");
     enganchar();
+    vigilarScroll();
     montarMapa();
   }
 
@@ -1184,6 +1198,18 @@
   function montarMapa() {
     var cont = document.getElementById("mfMapa");
     if (!cont || !window.MercaMapa) return;
+
+    if (mapaVivo && mapaVivo.cont && mapaVivo.api) {
+      /* Ya hay un mapa pintado: se reinserta en el hueco de esta página. */
+      if (mapaVivo.cont !== cont && cont.parentNode) {
+        cont.parentNode.replaceChild(mapaVivo.cont, cont);
+      }
+      mapaActivo = mapaVivo.api;
+      if (mapaActivo.setLocales) mapaActivo.setLocales(S.locales);
+      if (mapaActivo.mostrar) mapaActivo.mostrar();
+      return;
+    }
+
     mapaActivo = MercaMapa.montar(cont, {
       locales: S.locales,
       ubicacion: S.ubicacion,
@@ -1191,7 +1217,23 @@
         if (UI.toast) UI.toast(l.nombre);
       },
       alVerCatalogo: function (l) { abrirTienda(l.id); },
+      /* Navegando: la hoja y la ficha ceden el sitio al panel de recorrido.
+         La clase va en la PÁGINA, no en #mfMapa: el mapa tiene
+         `isolation: isolate` (contexto de apilado propio), así que un
+         selector dentro de él no alcanza a la hoja, que es su hermana. */
+      alNavegar: function (on) {
+        var pg = cont.closest ? cont.closest(".mf-pag") : null;
+        (pg || cont).classList.toggle("mf-mapa--nav", !!on);
+      },
+      alSinUbicacion: function () {
+        if (UI.toast) {
+          UI.toast("Activa tu ubicación para calcular la ruta");
+        }
+      },
     });
+    if (mapaActivo && mapaActivo.contenedor) {
+      mapaVivo = { cont: mapaActivo.contenedor, api: mapaActivo };
+    }
   }
 
   /* El visor 3D es el de la nube (tienda3d.js): un súper caminable a pantalla
@@ -1494,6 +1536,94 @@
   }
 
   /* ── eventos ──────────────────────────────────────────────────────── */
+  /* Hoja inferior del mapa: se puede arrastrar. Sigue el dedo 1:1, con
+     resistencia en los extremos (rubber band) y al soltar proyecta la
+     velocidad para abrirse o cerrarse de un golpe. */
+  function arrastrarHoja(hoja, asa) {
+    var CERRADO = 150;
+    var movio = 0, y0 = 0, hBase = 0, hUlt = 0, tUlt = 0, v = 0, activo = false;
+
+    function rango() {
+      var max = Math.max(220, Math.round(window.innerHeight * 0.74));
+      var min = Math.min(CERRADO, max);
+      return { min: min, max: max };
+    }
+    function resistencia(sobre) { return Math.min(60, sobre * 0.3); }
+
+    function empezar(ev) {
+      if (ev.button != null && ev.button !== 0) return;
+      activo = true;
+      movio = 0;
+      y0 = ev.clientY;
+      hBase = hoja.offsetHeight;
+      hUlt = hBase;
+      tUlt = ev.timeStamp || Date.now();
+      v = 0;
+      hoja.classList.add("arrastrando");
+      try { asa.setPointerCapture(ev.pointerId); } catch (e) {}
+    }
+
+    function mover(ev) {
+      if (!activo) return;
+      var dy = ev.clientY - y0;
+      movio = Math.max(movio, Math.abs(dy));
+      var r = rango();
+      var h = hBase - dy;
+      if (h < r.min) h = r.min - resistencia(r.min - h);
+      else if (h > r.max) h = r.max + resistencia(h - r.max);
+      hoja.style.maxHeight = h + "px";
+
+      var ahora = ev.timeStamp || Date.now();
+      var dt = Math.max(1, ahora - tUlt);
+      v = (h - hUlt) / dt;            // px/ms: positivo = se abre
+      tUlt = ahora; hUlt = h;
+    }
+
+    function terminar() {
+      if (!activo) return;
+      activo = false;
+      hoja.classList.remove("arrastrando");
+      var r = rango();
+      var h = hoja.offsetHeight;
+      var proyectado = h + v * 140;   // inercia al soltar
+      hoja.style.maxHeight = "";
+      hoja.classList.toggle("abierta", proyectado > (r.min + r.max) / 2);
+    }
+
+    asa.addEventListener("pointerdown", empezar);
+    asa.addEventListener("pointermove", mover);
+    asa.addEventListener("pointerup", terminar);
+    asa.addEventListener("pointercancel", terminar);
+
+    asa.onclick = function () {
+      if (movio > 6) { movio = 0; return; }   // fue un arrastre, no un toque
+      movio = 0;
+      hoja.classList.toggle("abierta");
+    };
+
+    /* El encabezado gana su hairline recién cuando el contenido pasa por
+       debajo: antes es sólo vidrio, más limpio. */
+    var cuerpo = hoja.closest(".mf-pag__cuerpo");
+    var top = hoja.closest(".mf-pag") && hoja.closest(".mf-pag").querySelector(".mf-pag__top");
+    if (cuerpo && top) {
+      cuerpo.addEventListener("scroll", function () {
+        top.classList.toggle("mf-pag__top--sombra", cuerpo.scrollTop > 4);
+      }, { passive: true });
+    }
+  }
+
+  /* El encabezado gana su hairline cuando el cuerpo hace scroll. */
+  function vigilarScroll() {
+    var pag = document.querySelector(".mf-pag");
+    if (!pag) return;
+    var top = pag.querySelector(".mf-pag__top");
+    var cuerpo = pag.querySelector(".mf-pag__cuerpo");
+    if (!top || !cuerpo) return;
+    cuerpo.addEventListener("scroll", function () {
+      top.classList.toggle("mf-pag__top--sombra", cuerpo.scrollTop > 4);
+    }, { passive: true });
+  }
+
   function enganchar() {
     document.querySelectorAll("[data-volver]").forEach(function (b) {
       b.onclick = function () { S.vista = "app"; ir(b.dataset.volver); };
@@ -1504,11 +1634,11 @@
     document.querySelectorAll("[data-ubi]").forEach(function (b) {
       b.onclick = pedirUbicacion;
     });
-    var asa = document.querySelector("[data-sheet]");
-    if (asa) asa.onclick = function () {
-      var hoja = document.getElementById("mfSheet");
-      if (hoja) hoja.classList.toggle("abierta");
-    };
+    var hoja = document.getElementById("mfSheet");
+    if (hoja) {
+      var asa = hoja.querySelector("[data-sheet]");
+      if (asa) arrastrarHoja(hoja, asa);
+    }
 
     document.querySelectorAll("[data-tienda]").forEach(function (b) {
       if (b.tagName === "BUTTON" && b.classList.contains("mf-item")) {

@@ -95,9 +95,74 @@ Leaflet + teselas **Esri Dark Gray** (base oscura) y **Dark Gray Reference**
 - **Tiempo de recorrido**: al elegir un local se muestra distancia y minutos
   estimados a pie y en auto, y se puede trazar la ruta punteada.
 - **Selección**: pin → ficha con nombre, rubro, dirección, apertura, tiempos y
-  botones «Ver productos» / «Ruta». Debajo, la lista completa.
+  botones «Ver productos» / «Cómo llegar». Debajo, la lista completa.
 - Si las teselas no cargan (sin red), el mapa sigue mostrando los pines sobre
   el fondo oscuro y la lista funciona igual.
+
+### 5.1 Caché de teselas en el celular (1.4.4)
+
+El mapa abre **al instante** en la segunda apertura y sigue dibujando sin red:
+
+- Cada tesela que baja se guarda en **IndexedDB** (`mf-mapa`, tabla `teselas`,
+  keyPath `k`, índice `ts`), con respaldo en un `Map` en memoria.
+- Tope **2000 teselas** con descarte LRU: si se llena, se van las más viejas.
+- `abrir()` es defensivo: si la base existe sin la tabla (una versión anterior
+  corrupta), la cierra y la reabre con `version+1`. Repara bases envenenadas.
+- Escritura en **lotes de 64** dentro de una sola transacción: 84 teselas
+  sueltas tardaban ~6 s y casi no completaban; así el mapa queda pintado.
+- Semáforo de descargas (`MAX_EN_VUELO = 6`): sin él se disparan ~90 peticiones
+  de golpe y el navegador las encola todas detrás de la primera.
+- **Prefetch** del anillo de 1 tesela tras `moveend` + 900 ms (tope 36 celdas),
+  sólo si la pestaña está visible y el usuario no pidió ahorro de datos.
+- El mapa **no se destruye** entre páginas (`mapaVivo`): vuelve tal cual, con
+  sus teselas ya pintadas, y la vista se recuerda en `localStorage`.
+
+Medido en el teléfono: `red = 84 → 5 → 0` peticiones en tres aperturas
+con perfil persistente, y `teselas = 44 → 60 → 60`.
+
+### 5.2 Pines y rutas dibujados en canvas (1.4.4)
+
+Los locales y la ruta no son elementos DOM: se dibujan en un `<canvas>` propio
+(`mapa-canvas.js`), que cubre el mapa sin capturar el toque (así el arrastre
+sigue funcionando):
+
+- **Pines**: círculo con degradado lima, logo del local recortado en círculo
+  (con `crossOrigin`) o iniciales si no hay logo, anillo vivo si está abierto,
+  halo al seleccionarlo y etiqueta con el nombre.
+- **Ruta**: doble trazo (sombra + halo lima) y un flujo animado que corre en el
+  sentido del recorrido.
+- Todo se redibuja al mover el mapa y sólo anima cuando algo se mueve; nunca si
+  el usuario pidió `prefers-reduced-motion`.
+- El toque se escucha en el contenedor, con umbral de 9 px para no confundir un
+  paneo con una selección.
+
+### 5.3 Navegación paso a paso con rutas reales (1.4.4)
+
+Botón **«Cómo llegar»** en la ficha del local: navegador tipo Google Maps pero
+con software **abierto y gratuito, sin clave ni registro**.
+
+| Modo | Motor | Datos |
+|---|---|---|
+| Auto | OSRM (`router.project-osrm.org`) | OpenStreetMap |
+| Bicicleta | `routing.openstreetmap.de/routed-bike` | OpenStreetMap |
+| A pie | `routing.openstreetmap.de/routed-foot` | OpenStreetMap |
+
+- Los tres devuelven `Access-Control-Allow-Origin: *` (verificado), así que la
+  WebView los pide directo.
+- **Tiempos reales** calculados por la red vial, no estimados por distancia en
+  línea recta. La ficha muestra los tres a la vez.
+- **«Iniciar recorrido»**: sigue el GPS (`watchPosition`), recalcula la ruta
+  desde donde estás cada 20 s o 120 m recorridos, y si te sales más de 400 m.
+- **Maniobra siguiente** con flecha (gira a la izquierda/derecha, rotonda, en U,
+  rampa…) y su distancia, más **tiempo restante y hora de llegada**.
+- **Aviso de llegada** al quedar a 35 m del local.
+- Al navegar, la hoja de locales y la ficha ceden el sitio al panel de recorrido
+  (la clase `mf-mapa--nav` va en la página, no en `#mfMapa`: el mapa tiene
+  `isolation: isolate` y un selector interno no alcanza a la hoja).
+
+Verificado en el harness: `Auto=2 min · Bicicleta=6 min · A pie=11 min`,
+maniobra «Sal hacia Agustinas · 175 m», ETA 4 min / llega 18:34 / 2,2 km
+restantes, y estado de llegada «✓ Llegaste · Almacén Doña Rosa».
 
 ## 6. Visor 3D del mercado (el de la nube)
 
@@ -243,6 +308,7 @@ encabezado global. Ahora **cada vista es una página completa**:
 
 ## 14. Pendiente / límites
 
-- La boleta PDF y el permiso de ubicación solo se validan en dispositivo.
+- La boleta PDF, el permiso de ubicación y el GPS real solo se validan en
+  dispositivo (aquí el GPS es simulado y no hay WebGL).
 - El pago es efectivo o transferencia; no hay pasarela.
 - Un pedido por local: el carrito se vacía si se cambia de tienda (con aviso).

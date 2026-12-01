@@ -212,6 +212,32 @@
       b.classList.toggle("activo", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
+    moverCapsula();
+  }
+
+  /* La cápsula translúcida se desliza hasta la pestaña activa con la curva
+     iOS: es la única cosa que se mueve en la barra, y no salta. */
+  function moverCapsula() {
+    var nav = document.getElementById("mfTabs");
+    var caps = document.getElementById("mfCaps");
+    if (!nav || !caps) return;
+    var activo = nav.querySelector(".mf-tab.activo");
+    if (!activo) { caps.style.opacity = "0"; return; }
+    var rn = nav.getBoundingClientRect();
+    var ra = activo.getBoundingClientRect();
+    if (!ra.width) return;
+    caps.style.width = ra.width + "px";
+    caps.style.transform = "translateX(" + (ra.left - rn.left) + "px)";
+    caps.style.opacity = "1";
+  }
+
+  if (window.addEventListener) {
+    window.addEventListener("resize", moverCapsula, { passive: true });
+    window.addEventListener("orientationchange", function () {
+      setTimeout(moverCapsula, 240);
+    }, { passive: true });
+    /* La barra puede reacomodarse al cargar las fuentes/los iconos. */
+    window.addEventListener("load", function () { setTimeout(moverCapsula, 60); });
   }
 
   function pintarTop(titulo, sub) {

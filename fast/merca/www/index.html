@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./merca.css">
 <link rel="stylesheet" href="./tienda3d.css">
 <link rel="stylesheet" href="./vendor/leaflet.css">
-<script>window.MF_VERSION = "1.4.3";</script>
+<script>window.MF_VERSION = "1.4.4";</script>
 <script>
 /* Captura cualquier fallo de la interfaz y lo pinta en pantalla. Sin esto, un
    error de JavaScript deja la WebView en negro y parece que la app se cerró. */
@@ -53,6 +53,7 @@ window.addEventListener("unhandledrejection", function (e) {
 </main>
 
 <nav class="mf-tabbar" id="mfTabs" role="tablist" aria-label="Secciones">
+  <i class="mf-tabbar__caps" id="mfCaps" aria-hidden="true"></i>
   <button class="mf-tab activo" data-tab="inicio" role="tab" aria-selected="true">
     <span class="mf-tab__ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>
     <span>Inicio</span>
@@ -325,6 +326,9 @@ window.addEventListener("unhandledrejection", function (e) {
 <script src="./tienda3d.js"></script>
 <script src="./merca.js"></script>
 <script src="./vendor/leaflet.js"></script>
+<script src="./rutas.js"></script>
+<script src="./mapa-canvas.js"></script>
+<script src="./navegacion.js"></script>
 <script src="./mapa.js"></script>
 <script src="./auth.js"></script>
 <script src="./merca-app.js"></script>

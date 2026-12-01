@@ -6,7 +6,41 @@
 > `cl.fabrick.core`, crate `fabrick-core`, dominio `forge-core-stock.vercel.app`,
 > repo `thinkfashz/fabri-core`.
 
-Última actualización: 2026-11-30
+Última actualización: 2026-12-01
+
+## Sesión 2026-12-01 · MercaFabrick 1.4.4: mapa con caché, pines en canvas y navegación real
+
+- **Caché de teselas en el celular**: cada tesela que baja se guarda en
+  IndexedDB (`mf-mapa` / tabla `teselas`, keyPath `k`, índice `ts`, tope 2000
+  con LRU) y en un `Map` de respaldo. Escritura en **lotes de 64** en una sola
+  transacción (antes 84 transacciones sueltas tardaban ~6 s y casi no
+  completaban) y semáforo de 6 descargas en vuelo. `abrir()` repara bases
+  viejas sin la tabla reabriendo con `version+1`. Medido: `red = 84 → 5 → 0`
+  en tres aperturas, `teselas = 44 → 60 → 60`.
+- **Mapa vivo entre páginas**: el mapa no se destruye al cambiar de pantalla
+  (`mapaVivo`), vuelve con sus teselas ya pintadas y recuerda la vista en
+  `localStorage["mf.mapa.vista"]`. Prefetch del anillo de 1 tesela tras
+  `moveend` + 900 ms (tope 36 celdas, sólo con la pestaña visible).
+- **Pines y ruta en canvas** (`mapa-canvas.js`): los locales se dibujan con su
+  logo (o iniciales), anillo vivo si están abiertos, halo al seleccionar y
+  etiqueta con el nombre; la ruta lleva sombra, halo lima y flujo animado. El
+  canvas no captura el toque (el arrastre sigue funcionando) y el toque se
+  escucha en el contenedor con umbral de 9 px.
+- **Navegación paso a paso con rutas reales** (`rutas.js` + `navegacion.js`):
+  auto por OSRM, bici y a pie por `routing.openstreetmap.de`, los tres sin
+  clave y con CORS `*`. Tiempos reales de la red vial, maniobra siguiente con
+  flecha, ETA y hora de llegada, recálculo cada 20 s / 120 m (o si te sales
+  >400 m) y aviso de llegada a 35 m. Botón «Cómo llegar» en la ficha.
+- **Acabado premium**: cápsula translúcida que se desliza en el tabbar
+  (`moverCapsula`), panel de capas plegable por defecto, hoja arrastrable.
+- **Verificado en harness** (390×844, `--force-prefers-reduced-motion`):
+  `Auto=2 min · Bicicleta=6 min · A pie=11 min`, maniobra «Sal hacia Agustinas
+  · 175 m», ETA 4 min / llega 18:34 / 2,2 km restantes, llegada
+  «✓ Llegaste · Almacén Doña Rosa», 24 teselas pintadas, cero errores de consola.
+- **APK 1.4.4** (`versionCode` 11): `/storage/emulated/0/Download/MercaFabrick-1.4.4.apk`,
+  3,0 MB, md5 `20b80a891022405a5f7d73a46fcca44f`, firma `959b85cc…` verificada.
+- **Pendiente**: GPS real, WebGL del visor 3D y arrastre de la hoja sólo se
+  validan en el teléfono.
 
 ## Sesión 2026-11-30 · MercaFabrick 1.4.3: rediseño de pantallas
 
