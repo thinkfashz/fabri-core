@@ -42,6 +42,12 @@
   var mapaActivo = null;
 
   function esc(t) { return UI.esc ? UI.esc(String(t == null ? "" : t)) : String(t == null ? "" : t); }
+
+  /* Iniciales para el logo de una tarjeta sin imagen. */
+  function iniciales(nombre) {
+    var p = String(nombre || "?").trim().split(/\s+/);
+    return ((p[0] || "?")[0] + (p[1] ? p[1][0] : "")).toUpperCase();
+  }
   function clp(n) { return UI.clp ? UI.clp(n) : "$" + Number(n || 0); }
 
   /* ── sesión y dispositivo ─────────────────────────────────────────── */
@@ -581,24 +587,40 @@
         cuerpo: UI.vacio("Sin locales", "No hay tiendas publicadas todavía.") });
     }
 
-    var filas = S.locales.map(function (t) {
+    var tarjetas = S.locales.map(function (t) {
       var d = t.dist_km != null ? Number(t.dist_km).toFixed(1) + " km" : "";
-      return '<button class="mf-fila-mapa" type="button" data-tienda="' + esc(t.id) + '">' +
-        '<span class="mf-fila-mapa__punto' + (t.abierto ? " on" : "") + '"></span>' +
-        "<span><b>" + esc(t.nombre) + "</b>" +
-        "<small>" + esc(t.rubro || "Local") + " · " + esc(t.direccion || t.comuna || "") +
-        (d ? " · " + d : "") + "</small></span>" +
-        '<em>' + (t.abierto ? "Abierto" : "Cerrado") + "</em></button>";
+      var logo = t.logo
+        ? '<img class="mf-mcard__logo" src="' + esc(t.logo) + '" alt="" loading="lazy">'
+        : '<span class="mf-mcard__logo mf-mcard__logo--vacia">' + iniciales(t.nombre) + "</span>";
+      return '<button class="mf-mcard' + (t.abierto ? " on" : "") + '" type="button" ' +
+        'role="listitem" data-tienda-mapa="' + esc(t.id) + '">' +
+        '<span class="mf-mcard__top">' + logo +
+        '<span class="mf-mcard__id"><b>' + esc(t.nombre) + "</b>" +
+        "<small>" + esc(t.rubro || "Local") + "</small></span>" +
+        '<span class="mf-mcard__estado' + (t.abierto ? " on" : "") + '">' +
+        (t.abierto ? "Abierto" : "Cerrado") + "</span></span>" +
+        '<span class="mf-mcard__pie"><span>' + esc(t.direccion || t.comuna || "") + "</span>" +
+        (d ? "<em>" + d + "</em>" : "") + "</span>" +
+        "</button>";
     }).join("");
 
     var cuerpo =
       '<div class="mf-mapa mf-mapa--full" id="mfMapa" aria-label="Mapa de los locales"></div>' +
-      '<div class="mf-sheet" id="mfSheet">' +
-      '<button class="mf-sheet__asa" type="button" data-sheet aria-label="Abrir o cerrar la lista">' +
-      "<i></i></button>" +
-      '<div class="mf-sheet__tit"><b>Locales en el mapa</b><span>' + S.locales.length + "</span></div>" +
-      '<div class="mf-sheet__cuerpo">' + filas + "</div>" +
-      "</div>";
+      '<section class="mf-cards" id="mfCards" aria-label="Locales cerca">' +
+      '<header class="mf-cards__head">' +
+      '<div class="mf-cards__tit"><span>Cerca de ti</span><b>' +
+      S.locales.length + (S.locales.length === 1 ? " local" : " locales") + "</b></div>" +
+      '<button class="mf-cards__x" type="button" data-cards-cerrar aria-label="Ocultar la lista">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+      'stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+      "</header>" +
+      '<div class="mf-cards__pista" role="list">' + tarjetas + "</div>" +
+      "</section>" +
+      '<button class="mf-cards-pill" id="mfCardsPill" type="button" data-cards-abrir ' +
+      'aria-label="Ver los locales">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h12"/></svg>' +
+      "<b>" + S.locales.length + "</b> locales</button>";
 
     return pag({
       cls: "mf-pag--mapa", flota: true,
@@ -1195,6 +1217,16 @@
   }
 
   /* ── mapa y 3D ────────────────────────────────────────────────────── */
+
+  /* La ficha del local vive dentro de #mfMapa, que tiene `isolation: isolate`;
+     un selector interno no alcanza a las tarjetas, que son hermanas. Por eso
+     el estado se marca en la página. */
+  function marcarFicha(on) {
+    var mapa = document.getElementById("mfMapa");
+    var pg = mapa && mapa.closest ? mapa.closest(".mf-pag") : null;
+    if (pg) pg.classList.toggle("mf-mapa--ficha", !!on);
+  }
+
   function montarMapa() {
     var cont = document.getElementById("mfMapa");
     if (!cont || !window.MercaMapa) return;
@@ -1214,7 +1246,9 @@
       locales: S.locales,
       ubicacion: S.ubicacion,
       alElegir: function (l) {
-        if (UI.toast) UI.toast(l.nombre);
+        /* El canvas avisa con `null` cuando se toca el mapa sin pin: no es
+           un local, sólo se cierra la ficha. */
+        marcarFicha(!!l);
       },
       alVerCatalogo: function (l) { abrirTienda(l.id); },
       /* Navegando: la hoja y la ficha ceden el sitio al panel de recorrido.
@@ -1539,78 +1573,6 @@
   /* Hoja inferior del mapa: se puede arrastrar. Sigue el dedo 1:1, con
      resistencia en los extremos (rubber band) y al soltar proyecta la
      velocidad para abrirse o cerrarse de un golpe. */
-  function arrastrarHoja(hoja, asa) {
-    var CERRADO = 150;
-    var movio = 0, y0 = 0, hBase = 0, hUlt = 0, tUlt = 0, v = 0, activo = false;
-
-    function rango() {
-      var max = Math.max(220, Math.round(window.innerHeight * 0.74));
-      var min = Math.min(CERRADO, max);
-      return { min: min, max: max };
-    }
-    function resistencia(sobre) { return Math.min(60, sobre * 0.3); }
-
-    function empezar(ev) {
-      if (ev.button != null && ev.button !== 0) return;
-      activo = true;
-      movio = 0;
-      y0 = ev.clientY;
-      hBase = hoja.offsetHeight;
-      hUlt = hBase;
-      tUlt = ev.timeStamp || Date.now();
-      v = 0;
-      hoja.classList.add("arrastrando");
-      try { asa.setPointerCapture(ev.pointerId); } catch (e) {}
-    }
-
-    function mover(ev) {
-      if (!activo) return;
-      var dy = ev.clientY - y0;
-      movio = Math.max(movio, Math.abs(dy));
-      var r = rango();
-      var h = hBase - dy;
-      if (h < r.min) h = r.min - resistencia(r.min - h);
-      else if (h > r.max) h = r.max + resistencia(h - r.max);
-      hoja.style.maxHeight = h + "px";
-
-      var ahora = ev.timeStamp || Date.now();
-      var dt = Math.max(1, ahora - tUlt);
-      v = (h - hUlt) / dt;            // px/ms: positivo = se abre
-      tUlt = ahora; hUlt = h;
-    }
-
-    function terminar() {
-      if (!activo) return;
-      activo = false;
-      hoja.classList.remove("arrastrando");
-      var r = rango();
-      var h = hoja.offsetHeight;
-      var proyectado = h + v * 140;   // inercia al soltar
-      hoja.style.maxHeight = "";
-      hoja.classList.toggle("abierta", proyectado > (r.min + r.max) / 2);
-    }
-
-    asa.addEventListener("pointerdown", empezar);
-    asa.addEventListener("pointermove", mover);
-    asa.addEventListener("pointerup", terminar);
-    asa.addEventListener("pointercancel", terminar);
-
-    asa.onclick = function () {
-      if (movio > 6) { movio = 0; return; }   // fue un arrastre, no un toque
-      movio = 0;
-      hoja.classList.toggle("abierta");
-    };
-
-    /* El encabezado gana su hairline recién cuando el contenido pasa por
-       debajo: antes es sólo vidrio, más limpio. */
-    var cuerpo = hoja.closest(".mf-pag__cuerpo");
-    var top = hoja.closest(".mf-pag") && hoja.closest(".mf-pag").querySelector(".mf-pag__top");
-    if (cuerpo && top) {
-      cuerpo.addEventListener("scroll", function () {
-        top.classList.toggle("mf-pag__top--sombra", cuerpo.scrollTop > 4);
-      }, { passive: true });
-    }
-  }
 
   /* El encabezado gana su hairline cuando el cuerpo hace scroll. */
   function vigilarScroll() {
@@ -1634,10 +1596,45 @@
     document.querySelectorAll("[data-ubi]").forEach(function (b) {
       b.onclick = pedirUbicacion;
     });
-    var hoja = document.getElementById("mfSheet");
-    if (hoja) {
-      var asa = hoja.querySelector("[data-sheet]");
-      if (asa) arrastrarHoja(hoja, asa);
+    var cards = document.getElementById("mfCards");
+    var pill = document.getElementById("mfCardsPill");
+    if (cards) {
+      var plegar = function (off) {
+        cards.classList.toggle("mf-cards--off", !!off);
+        if (pill) pill.classList.toggle("mf-cards-pill--on", !!off);
+      };
+      var x = cards.querySelector("[data-cards-cerrar]");
+      if (x) x.onclick = function () { plegar(true); };
+      if (pill) pill.onclick = function () { plegar(false); };
+
+      document.querySelectorAll("[data-tienda-mapa]").forEach(function (b) {
+        b.onclick = function () {
+          var id = b.dataset.tiendaMapa;
+          if (!mapaActivo || !mapaActivo.seleccionar) return;
+          document.querySelectorAll(".mf-mcard.sel").forEach(function (o) {
+            if (o !== b) o.classList.remove("sel");
+          });
+          b.classList.add("sel");
+          mapaActivo.seleccionar(id);
+        };
+      });
+
+      /* El carrusel se pega a la tarjeta activa cuando eliges desde el mapa.
+         El escucha se registra una sola vez: `enganchar` corre en cada render
+         y si no, se acumularían listeners sobre tarjetas ya destruidas. */
+      if (window.addEventListener && !S._mfLocal) {
+        S._mfLocal = true;
+        window.addEventListener("mf:local", function (ev) {
+          var id = ev.detail && ev.detail.id;
+          var cont = document.getElementById("mfCards");
+          if (!id || !cont) return;
+          var b = cont.querySelector('[data-tienda-mapa="' + id + '"]');
+          if (!b) return;
+          document.querySelectorAll(".mf-mcard.sel").forEach(function (o) { o.classList.remove("sel"); });
+          b.classList.add("sel");
+          try { b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+        });
+      }
     }
 
     document.querySelectorAll("[data-tienda]").forEach(function (b) {

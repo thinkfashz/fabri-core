@@ -8,6 +8,28 @@
 
 Última actualización: 2026-12-01
 
+## Sesión 2026-12-01 · MercaFabrick 1.4.5: tarjetas flotantes y arreglo del crash
+
+- **Crash real en el teléfono**: `TypeError: Cannot read properties of null
+  (reading 'nombre')` en `merca-app.js` al tocar el mapa vacío. El canvas
+  avisa `alElegir(null)`; la app lo trataba como local. Ahora `null` sólo
+  cierra la tarjeta (y `marcarFicha` mueve el estado a la página).
+- **Lista del mapa → tarjetas flotantes**: carrusel horizontal con
+  scroll-snap, vidrio, logo o iniciales, estado y distancia; se cierran con
+  la × y se reabren con una píldora. Al elegir un local, su tarjeta sustituye
+  al carrusel y el pin queda con halo.
+- Se retiró la hoja arrastrable (`mf-sheet`) y su `arrastrarHoja`.
+- **Crédito OSM/Esri** en una franja propia entre tarjetas y tabbar (antes
+  quedaba encima de la barra); durante la navegación sube al centro.
+- La ficha del local es ahora una tarjeta flotante con logo, chips de tiempo
+  y botón de cerrar.
+- **Verificado en harness** (390×844): tarjetas 232 px, carrusel 482/374 con
+  scroll, ficha abre/cierra, píldora funciona, tocar el mapa vacío no lanza
+  errores, navegación sigue ocultando las tarjetas.
+- **APK 1.4.5** (`versionCode` 12): `/storage/emulated/0/Download/MercaFabrick-1.4.5.apk`,
+  3,0 MB, md5 `0cdfb2faa2068d7fea54b2d22571cf68`, firma `959b85cc…` verificada.
+
+
 ## Sesión 2026-12-01 · MercaFabrick 1.4.4: mapa con caché, pines en canvas y navegación real
 
 - **Caché de teselas en el celular**: cada tesela que baja se guarda en

@@ -94,8 +94,13 @@ Leaflet + teselas **Esri Dark Gray** (base oscura) y **Dark Gray Reference**
 - **Coordenadas** al pie, actualizadas al mover el mapa.
 - **Tiempo de recorrido**: al elegir un local se muestra distancia y minutos
   estimados a pie y en auto, y se puede trazar la ruta punteada.
-- **Selección**: pin → ficha con nombre, rubro, dirección, apertura, tiempos y
-  botones «Ver productos» / «Cómo llegar». Debajo, la lista completa.
+- **Selección**: pin → tarjeta flotante con logo, nombre, rubro, dirección,
+  apertura, tiempos y botones «Ver productos» / «Cómo llegar».
+- **Lista de locales**: tarjetas flotantes de vidrio sobre el mapa, en
+  carrusel horizontal con scroll-snap (sección 24). Cada una trae logo o
+  iniciales, estado y distancia. Se cierran con la × o con la «píldora»
+  para volver a abrirlas; al elegir un local el carrusel cede el sitio a su
+  tarjeta. El crédito de OSM/Esri vive en su propia franja bajo las tarjetas.
 - Si las teselas no cargan (sin red), el mapa sigue mostrando los pines sobre
   el fondo oscuro y la lista funciona igual.
 
@@ -305,6 +310,13 @@ encabezado global. Ahora **cada vista es una página completa**:
   píldora lima a todo el ancho.
 - Sin errores de consola ni desborde horizontal (verificado en headless
   390×844); el chat oculta el tabbar.
+
+## 13.1 Corrección 1.4.5: tocar el mapa vacío ya no rompe la app
+
+El canvas avisa `alElegir(null)` cuando se toca el mapa sin pin. La app lo
+trataba como un local (`l.nombre`) y lanzaba `TypeError` → pantalla de error.
+Ahora `null` sólo cierra la tarjeta. Verificado tocando cuatro puntos del
+mapa con la tarjeta abierta: se cierra, vuelven las tarjetas y no hay errores.
 
 ## 14. Pendiente / límites
 

@@ -423,12 +423,20 @@
         l.abierto === false ? "Cerrado" : "Abierto",
       ].filter(Boolean).join(" · ");
 
+      var logo = l.logo
+        ? '<img class="mf-ficha__logo" src="' + l.logo + '" alt="">'
+        : '<span class="mf-ficha__logo mf-ficha__logo--vacia">' + iniciales(l.nombre) + "</span>";
+
       ficha.classList.remove("mf-oculto");
       ficha.innerHTML =
-        "<b>" + (l.nombre || "Local") + "</b>" +
-        "<small>" + datos + "</small>" +
+        '<button class="mf-ficha__x" type="button" data-cerrar aria-label="Cerrar">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+        'stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+        '<div class="mf-ficha__top">' + logo +
+        '<div class="mf-ficha__txt"><b>' + (l.nombre || "Local") + "</b>" +
+        "<small>" + datos + "</small></div></div>" +
         (t ? '<div class="mf-mapa__tiempos">' +
-          "<span>" + (km).toFixed(1) + " km en línea recta</span>" +
+          "<span>" + (km).toFixed(1) + " km</span>" +
           "<span>~" + t.pie + " min a pie</span>" +
           "<span>~" + t.auto + " min auto</span></div>" : "") +
         '<div class="mf-mapa__acciones">' +
@@ -440,6 +448,16 @@
         if (typeof opts.alVerCatalogo === "function") opts.alVerCatalogo(l);
       };
       ficha.querySelector("[data-ruta]").onclick = function () { trazarRuta(l); };
+      ficha.querySelector("[data-cerrar]").onclick = function () {
+        if (capaPines) capaPines.elegir(null);
+        elegir(null);
+      };
+    }
+
+    /* Iniciales para el logo cuando el local no tiene imagen. */
+    function iniciales(nombre) {
+      var p = String(nombre || "?").trim().split(/\s+/);
+      return ((p[0] || "?")[0] + (p[1] ? p[1][0] : "")).toUpperCase();
     }
 
     /* Abre el navegador real: pide la ruta a OSRM/OpenStreetMap (sin clave)
@@ -452,6 +470,9 @@
       }
       if (!conCoordenadas(l)) return;
       ficha.classList.add("mf-oculto");
+      /* Las tarjetas flotantes viven fuera del mapa y quedarían encima del
+         panel de ruta: se pliegan mientras dure la navegación. */
+      if (typeof opts.alNavegar === "function") opts.alNavegar(true);
       if (navActivo) { navActivo.destruir(); navActivo = null; }
       if (!window.MercaNav) return;
 
@@ -469,7 +490,9 @@
         alTerminar: function () {
           if (navActivo) { navActivo.destruir(); navActivo = null; }
           if (typeof opts.alNavegar === "function") opts.alNavegar(false);
-          if (seleccion) pintarFicha(seleccion);
+          /* Vuelve la tarjeta del local si había uno elegido; si no, la lista. */
+          pintarFicha(seleccion);
+          if (typeof opts.alElegir === "function") opts.alElegir(seleccion || null);
         },
       });
     }
@@ -486,6 +509,11 @@
     function elegir(l) {
       seleccion = l;
       pintarFicha(l);
+      if (l && window.dispatchEvent && window.CustomEvent) {
+        try {
+          window.dispatchEvent(new CustomEvent("mf:local", { detail: { id: l.id } }));
+        } catch (e) {}
+      }
       if (typeof opts.alElegir === "function") opts.alElegir(l);
     }
 
@@ -769,6 +797,7 @@
         for (var i = 0; i < locales.length; i++) {
           if (String(locales[i].id) === String(id)) { l = locales[i]; break; }
         }
+        if (!id) { if (capaPines) capaPines.elegir(null); elegir(null); return true; }
         if (!l || !conCoordenadas(l)) return false;
         if (capaPines) capaPines.elegir(l);
         elegir(l);
