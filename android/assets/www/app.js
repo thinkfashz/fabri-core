@@ -7340,6 +7340,10 @@ async function integracionCanjear() {
       localStorage.setItem("fabrick.nube.url", url);
       localStorage.setItem("fabrick.nube.local", String(d.local_id || ""));
       localStorage.setItem("fabrick.nube.clave", String(d.clave || ""));
+      // «Tienda y CRM» usa su propia copia: al vincular, queda conectada sin
+      // que el dueño tenga que volver a escribir el identificador y la clave.
+      if (d.local_id) localStorage.setItem("fcore.tienda.local", String(d.local_id));
+      if (d.clave) localStorage.setItem("fcore.tienda.clave", String(d.clave));
     } catch (e) { /* modo privado */ }
     const local = document.getElementById("intLocal");
     const clave = document.getElementById("intClave");

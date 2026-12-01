@@ -470,6 +470,20 @@ El formato del webhook es el mismo en los dos caminos, así que un receptor
 - Los envíos corren en un hilo aparte (`avisosProbar` / `avisarPedido`) y
   confirman por `window.FabriAvisos.resultado(...)` / `avisado(...)`: un SMTP
   lento no congela la pantalla.
+- **Vinculación en un paso**: al canjear el código de «Vincular la APK» en
+  Integración, la app guarda `local_id` y clave también para «Tienda y CRM»;
+  la pestaña queda conectada sin volver a escribir nada.
+- **SMS realista**: antes de enviar se mira el estado de la SIM; sin tarjeta o
+  con PIN pendiente se avisa en vez de dar por enviado un mensaje que se
+  quedaría en cola.
+
+Cómo activarlo (resumen):
+
+1. Vincular la APK: Integración → pegar el código del panel
+   (`/panel/negocio/conexion/` → «Generar código para la APK»).
+2. Tienda y CRM → Avisos: activar el canal, escribir los datos y **Guardar**.
+3. Probar cada canal; el resultado real aparece bajo los botones.
+4. Tienda y CRM → Pedidos → «Actualizar pedidos» y «Revisar nuevos y avisar».
 
 Límites conocidos:
 

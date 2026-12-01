@@ -72,6 +72,16 @@
   function cfg() {
     var local = String(leer(K.local, "") || "").trim();
     var clave = String(leer(K.clave, "") || "").trim();
+    // Si la APK se vinculó desde Integración (código «Vincular la APK»), la
+    // conexión ya quedó guardada: se reutiliza aquí sin volver a escribirla.
+    if (!local || !clave) {
+      var l2 = String(leer("fabrick.nube.local", "") || "").trim();
+      var c2 = String(leer("fabrick.nube.clave", "") || "").trim();
+      if (l2 && c2) {
+        if (!local) local = l2;
+        if (!clave) clave = c2;
+      }
+    }
     return local && clave ? { local: local, clave: clave } : null;
   }
 

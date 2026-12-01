@@ -202,6 +202,23 @@ final class Avisos {
         if (texto == null || texto.trim().isEmpty()) {
             return new Hecho(false, "SMS: no hay nada que decir");
         }
+        // Sin tarjeta o con PIN pendiente el mensaje se queda en cola y el
+        // dueño creería que salió. Se dice antes de intentar.
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager)
+                    ctx.getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm != null) {
+                int estado = tm.getSimState();
+                if (estado == android.telephony.TelephonyManager.SIM_STATE_ABSENT
+                        || estado == android.telephony.TelephonyManager.SIM_STATE_PIN_REQUIRED
+                        || estado == android.telephony.TelephonyManager.SIM_STATE_PUK_REQUIRED
+                        || estado == android.telephony.TelephonyManager.SIM_STATE_NETWORK_LOCKED) {
+                    return new Hecho(false, "SMS: la SIM no está lista (sin tarjeta o con PIN)");
+                }
+            }
+        } catch (Throwable ignorado) {
+            // Equipos sin telefonía: se intenta igual y el error dirá por qué.
+        }
         try {
             SmsManager sm;
             if (Build.VERSION.SDK_INT >= 31) {

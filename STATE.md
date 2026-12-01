@@ -41,6 +41,11 @@ Verificado en la JVM: `Smtp.java` y `HttpAviso.java` compilan y funcionan
 contra un SMTP falso (asunto con tilde, cuerpo con punto) y un receptor que
 verifica la firma HMAC (`/tmp/testaviso`).
 
+Vinculación: al canjear el código de «Vincular la APK» (Integración), la app
+guarda también `fcore.tienda.local`/`fcore.tienda.clave`, y `cfg()` de
+`tienda.js` usa `fabrick.nube.*` como respaldo: «Tienda y CRM» queda conectada
+sin escribir de nuevo. El SMS revisa el estado de la SIM antes de enviar.
+
 Pendiente de probar en el teléfono: SMS real (SIM + permiso), SMTP real con las
 credenciales del usuario y el teclado.
 
