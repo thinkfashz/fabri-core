@@ -36,6 +36,9 @@
     vista3d: false,
     chatLocal: null,
     ubicacion: null,
+    /* Tienda emparejada por el enlace (25): token acotado + secreto del chat.
+       Vive en localStorage y sobrevive reinicios; no es la clave del dueño. */
+    enlace: null,
   };
 
   var UI = window.MercaUI || {};
@@ -452,6 +455,7 @@
     favoritos: ["MercaFabrick", "favoritos"],
     resenas: ["MercaFabrick", "mis reseñas"],
     chat: ["MercaFabrick", "chat"],
+    conectar: ["MercaFabrick", "conectar mi tienda"],
   };
 
   function pintarTabs() {
@@ -483,6 +487,7 @@
     else if (S.tab === "favoritos") html += vistaFavoritos();
     else if (S.tab === "resenas") html += vistaResenas();
     else if (S.tab === "chat") html += vistaChat();
+    else if (S.tab === "conectar") html += vistaConectar();
     else html += vistaCuenta();
 
     /* El aviso (error o cargando) vive dentro del cuerpo de la página:
@@ -792,6 +797,17 @@
         "<small>Opiniones y pedidos por calificar</small></span><em>Ver</em></button>" +
         "</div>" +
 
+        '<div class="mf-seccion"><h2>Enlace con mi tienda</h2></div>' +
+        '<div class="mf-lista">' +
+        (S.enlace && S.enlace.local
+          ? '<button class="mf-item" type="button" data-vertienda="' + esc(String(S.enlace.local.id)) + '">' +
+            "<span><b>" + esc(S.enlace.local.nombre || "Mi tienda") + "</b>" +
+            "<small>Conectada · el chat va cifrado de extremo a extremo</small></span><em>Ver</em></button>"
+          : '<button class="mf-item" type="button" data-conectar>' +
+            "<span><b>Conectar con mi tienda</b>" +
+            "<small>Une esta app con la tienda creada en FORGE CORE STOCK</small></span><em>Conectar</em></button>") +
+        "</div>" +
+
         '<div class="mf-seccion"><h2>Mi tienda</h2></div>' +
         '<div class="mf-lista" id="mfMiTienda"><p class="mf-nota">Cargando…</p></div>' +
 
@@ -806,7 +822,18 @@
     }
     return pag({ kick: "Cuenta", titulo: "Entra para comprar", ico: false,
       cuerpo: '<p class="mf-nota mf-nota--grande">Puedes mirar los locales sin cuenta. Para confirmar un pedido y verlo después, entra con tu correo.</p>' +
-      '<div class="mf-acciones"><button class="mf-btn mf-btn--pri" id="mfEntrar" type="button">Entrar o crear cuenta</button></div>' });
+      '<div class="mf-acciones"><button class="mf-btn mf-btn--pri" id="mfEntrar" type="button">Entrar o crear cuenta</button></div>' +
+      /* El enlace no necesita cuenta: une esta app con la tienda del dueño. */
+      '<div class="mf-seccion"><h2>Enlace con mi tienda</h2></div>' +
+      '<div class="mf-lista">' +
+      (S.enlace && S.enlace.local
+        ? '<button class="mf-item" type="button" data-vertienda="' + esc(String(S.enlace.local.id)) + '">' +
+          "<span><b>" + esc(S.enlace.local.nombre || "Mi tienda") + "</b>" +
+          "<small>Conectada · el chat va cifrado de extremo a extremo</small></span><em>Ver</em></button>"
+        : '<button class="mf-item" type="button" data-conectar>' +
+          "<span><b>Conectar con mi tienda</b>" +
+          "<small>Une esta app con la tienda creada en FORGE CORE STOCK</small></span><em>Conectar</em></button>") +
+      "</div>" });
   }
 
   function vistaNuevaTienda() {
@@ -1152,7 +1179,13 @@
       return pag({ kick: "Chat", titulo: "Sin conversación", atras: "inicio", ico: false,
         cuerpo: UI.vacio("Sin chat", "Entra a un local y toca «Chat con el local».") });
     }
+    var en = enlaceDeTienda(t.id);
+    var candado = en
+      ? '<p class="mf-chat__cifrado">' + UI.icono("candado") +
+        "<span>Cifrado de extremo a extremo: sólo tú y el local pueden leerlo.</span></p>"
+      : "";
     var cuerpo =
+      candado +
       '<div class="mf-chat" id="mfChat"><div class="mf-cargando">Cargando…</div></div>' +
       '<form class="mf-chat__form" id="mfChatForm">' +
       '<input id="mfChatTxt" type="text" placeholder="Escribe un mensaje…" maxlength="1000" autocomplete="off">' +
@@ -1165,7 +1198,11 @@
   function pintarChat() {
     var caja = document.getElementById("mfChat");
     if (!caja || !S.chatLocal) return;
-    api({ accion: "mensajes_listar", local_id: S.chatLocal.id, limite: 60 }).then(function (r) {
+    var en = enlaceDeTienda(S.chatLocal.id);
+    var pedido = { accion: "mensajes_listar", local_id: S.chatLocal.id, limite: 60 };
+    if (en) pedido.enlace = en.token;
+
+    api(pedido).then(function (r) {
       if (!r.ok) {
         caja.innerHTML = '<p class="mf-nota">El chat no está disponible: ' + esc(motivo(r)) + "</p>";
         return;
@@ -1175,14 +1212,25 @@
         caja.innerHTML = '<p class="mf-nota">Aún no hay mensajes. Saluda al local.</p>';
         return;
       }
-      var yo = (sesion() || {}).usuario || {};
-      caja.innerHTML = ms.map(function (m) {
+      /* Cada burbuja se descifra por separado: si un mensaje viejo quedó en
+         claro (o con otra clave), se muestra igual en vez de romper el hilo. */
+      var partes = ms.map(function (m) {
         var mio = m.autor === "cliente";
-        return '<div class="mf-burbuja' + (mio ? " mf-burbuja--mia" : "") + '">' +
-          "<small>" + esc(mio ? "Tú" : (m.nombre || "Local")) + "</small>" +
-          "<p>" + esc(m.texto) + "</p></div>";
-      }).join("");
-      caja.scrollTop = caja.scrollHeight;
+        if (en && m.cifrado === "aes-gcm" && m.iv) {
+          return descifrarChat(en, m.texto, m.iv)
+            .then(function (t) { return { m: m, mio: mio, t: t }; })
+            .catch(function () { return { m: m, mio: mio, t: "(no se pudo descifrar)" }; });
+        }
+        return Promise.resolve({ m: m, mio: mio, t: m.texto || "" });
+      });
+      Promise.all(partes).then(function (lista) {
+        caja.innerHTML = lista.map(function (x) {
+          return '<div class="mf-burbuja' + (x.mio ? " mf-burbuja--mia" : "") + '">' +
+            "<small>" + esc(x.mio ? "Tú" : (x.m.nombre || "Local")) + "</small>" +
+            "<p>" + esc(x.t) + "</p></div>";
+        }).join("");
+        caja.scrollTop = caja.scrollHeight;
+      });
     });
   }
 
@@ -1191,9 +1239,30 @@
     var inp = document.getElementById("mfChatTxt");
     var txt = inp ? inp.value.trim() : "";
     if (!txt || !S.chatLocal) return;
+    var en = enlaceDeTienda(S.chatLocal.id);
     if (inp) inp.value = "";
-    api({ accion: "mensaje_enviar", local_id: S.chatLocal.id, texto: txt }).then(function (r) {
-      if (!r.ok) { if (UI.toast) UI.toast(motivo(r)); return; }
+
+    var envio;
+    if (en) {
+      /* Cifrado en el teléfono: al servidor sólo le llega el sobre. */
+      envio = cifrarChat(en, txt).then(function (c) {
+        return api({
+          accion: "mensaje_enviar", local_id: S.chatLocal.id, enlace: en.token,
+          cifrado: c.cifrado, iv: c.iv, texto: c.texto,
+        });
+      }).catch(function () {
+        return { ok: false, d: { error: "No se pudo cifrar el mensaje." } };
+      });
+    } else {
+      envio = Promise.resolve(api({ accion: "mensaje_enviar", local_id: S.chatLocal.id, texto: txt }));
+    }
+
+    envio.then(function (r) {
+      if (!r.ok) {
+        if (UI.toast) UI.toast(motivo(r));
+        if (inp) inp.value = txt;
+        return;
+      }
       pintarChat();
     });
   }
@@ -1214,6 +1283,226 @@
       }, 5000);
     };
     latir();
+  }
+
+  /* ── 25 · enlace entre apps y chat cifrado ──────────────────────────
+     El enlace empareja esta app con la tienda creada en FORGE CORE STOCK (y
+     con la nube). Trae dos cosas:
+       · `token`   → credencial acotada a esa tienda (sólo chat y catálogo),
+       · `secreto` → clave del chat; nunca sale de los dos teléfonos.
+     De ese secreto se deriva, con HKDF-SHA256, una clave AES-GCM. El servidor
+     guarda únicamente el sobre cifrado y su IV. */
+  var CLAVE_ENLACE = "mf.enlace";
+  var CODIGO_ENLACE = /[?&]enlace=([^&#]+)/;
+
+  function b64aBytes(b64) {
+    var s = String(b64 || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function bytesAB64(buf) {
+    var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    var s = "";
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+
+  function b64u(buf) {
+    return bytesAB64(buf).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function enlaceLeer() {
+    try {
+      var e = JSON.parse(localStorage.getItem(CLAVE_ENLACE) || "null");
+      if (e && e.token && e.secreto && e.local && e.local.id) return e;
+    } catch (x) { /* dato viejo o corrupto: se ignora */ }
+    return null;
+  }
+
+  function enlaceGuardar(e) {
+    try { localStorage.setItem(CLAVE_ENLACE, JSON.stringify(e)); } catch (x) {}
+    S.enlace = e || null;
+  }
+
+  function enlaceBorrar() {
+    try { localStorage.removeItem(CLAVE_ENLACE); } catch (x) {}
+    S.enlace = null;
+    clavesChat = {};
+  }
+
+  function enlaceDeTienda(id) {
+    return S.enlace && S.enlace.local && String(S.enlace.local.id) === String(id) ? S.enlace : null;
+  }
+
+  function codigoDeUrl() {
+    try {
+      var m = CODIGO_ENLACE.exec(location.search || "");
+      if (m) return decodeURIComponent(m[1]);
+      if (window.__enlacePendiente) return String(window.__enlacePendiente);
+    } catch (e) { /* sin location */ }
+    return "";
+  }
+
+  var clavesChat = {};
+
+  function claveChat(enlace) {
+    var id = String(enlace.local.id);
+    if (clavesChat[id]) return clavesChat[id];
+    if (!window.crypto || !crypto.subtle) {
+      return Promise.reject(new Error("este WebView no tiene WebCrypto"));
+    }
+    clavesChat[id] = (async function () {
+      var base = await crypto.subtle.importKey(
+        "raw", b64aBytes(enlace.secreto), "HKDF", false, ["deriveKey"]
+      );
+      var sal = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fabrick:" + id));
+      return crypto.subtle.deriveKey(
+        { name: "HKDF", hash: "SHA-256", salt: sal, info: new TextEncoder().encode("chat-v1") },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+      );
+    })();
+    return clavesChat[id];
+  }
+
+  function cifrarChat(enlace, texto) {
+    return claveChat(enlace).then(function (k) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle
+        .encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(texto))
+        .then(function (buf) {
+          return { cifrado: "aes-gcm", iv: b64u(iv), texto: b64u(buf) };
+        });
+    });
+  }
+
+  function descifrarChat(enlace, texto, iv) {
+    return claveChat(enlace).then(function (k) {
+      return crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64aBytes(iv) }, k, b64aBytes(texto)
+      );
+    }).then(function (buf) { return new TextDecoder().decode(buf); });
+  }
+
+  /* ── pantalla «Conectar con mi tienda» ─────────────────────────────── */
+
+  function vistaConectar() {
+    var e = S.enlace;
+    if (e) {
+      var l = e.local;
+      return pag({
+        kick: "Enlace", titulo: l.nombre || "Mi tienda", atras: "cuenta", ico: false,
+        cuerpo:
+          '<div class="mf-enlace-ok">' +
+          '<span class="mf-enlace-ok__ico">' + UI.icono("candado") + "</span>" +
+          "<div><b>" + esc(l.nombre || "Mi tienda") + "</b>" +
+          "<small>" + esc(l.direccion || l.comuna || "conectada") + "</small></div></div>" +
+          '<p class="mf-nota">Esta app está conectada con la tienda creada en FORGE CORE STOCK. ' +
+          "El chat va cifrado de extremo a extremo: ni la nube puede leerlo.</p>" +
+          '<div class="mf-acciones">' +
+          '<button class="mf-btn mf-btn--pri" type="button" data-vertienda="' + esc(String(l.id)) + '">Ver en el mapa</button>' +
+          '<button class="mf-btn mf-btn--texto" type="button" data-desconectar>Desconectar</button>' +
+          "</div>" +
+          '<p class="mf-nota mf-nota--chica">Para volver a conectar hace falta un enlace nuevo desde la app maestra.</p>',
+      });
+    }
+    return pag({
+      kick: "Enlace", titulo: "Conectar con mi tienda", atras: "cuenta", ico: false,
+      cuerpo:
+        '<p class="mf-nota mf-nota--grande">En la app <b>FORGE CORE STOCK</b> elige tu tienda y toca ' +
+        "«Generar enlace». Escribe acá el código que aparece (E-XXXX-XXXX) y las dos apps quedan unidas.</p>" +
+        '<form class="mf-enlace-form" id="mfEnlaceForm">' +
+        '<input id="mfEnlaceCodigo" type="text" inputmode="text" autocapitalize="characters" ' +
+        'spellcheck="false" autocomplete="off" maxlength="12" placeholder="E-XXXX-XXXX" ' +
+        'aria-label="Código del enlace">' +
+        '<button class="mf-btn mf-btn--pri" type="submit">Conectar</button>' +
+        "</form>" +
+        '<div id="mfEnlaceAviso" role="status"></div>' +
+        '<div class="mf-enlace-pasos">' +
+        "<div><b>1</b><span>Crea la tienda en la app maestra (con su ubicación).</span></div>" +
+        "<div><b>2</b><span>Toca «Generar enlace» y copia el código.</span></div>" +
+        "<div><b>3</b><span>Escribe el código acá. El mapa se centra en tu tienda.</span></div>" +
+        "</div>" +
+        '<p class="mf-nota mf-nota--chica">El enlace sirve una sola vez y caduca a los 10 minutos. ' +
+        "Si se vence, genera otro.</p>",
+    });
+  }
+
+  function cansar(mensaje, malo) {
+    var av = document.getElementById("mfEnlaceAviso");
+    if (!av) { if (UI.toast) UI.toast(mensaje); return; }
+    av.innerHTML = '<p class="' + (malo ? "mf-error" : "mf-nota") + '">' + esc(mensaje) + "</p>";
+  }
+
+  function canjearEnlace(codigo) {
+    var c = String(codigo || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (c.length < 5) { cansar("El código tiene 8 caracteres: E-XXXX-XXXX.", true); return Promise.resolve(false); }
+    cansar("Conectando con tu tienda…");
+    var yo = (sesion() || {}).usuario || {};
+    return api({
+      accion: "enlace_canjear", codigo: c, plataforma: "merca",
+      nombre: yo.nombre || yo.email || "Cliente",
+    }).then(function (r) {
+      if (!r.ok) {
+        cansar(motivo(r), true);
+        return false;
+      }
+      var d = r.d || {};
+      enlaceGuardar({
+        token: d.enlace.token,
+        secreto: d.enlace.secreto,
+        desde: Date.now(),
+        local: d.local,
+      });
+      /* La tienda puede no estar todavía en la lista cargada: se agrega para
+         que el mapa tenga su pin en cuanto se abra. */
+      var ya = S.locales.some(function (x) { return String(x.id) === String(d.local.id); });
+      if (!ya) S.locales.push(d.local);
+      if (UI.toast) UI.toast("Conectado con " + (d.local.nombre || "tu tienda"));
+      ir("mapa");
+      setTimeout(function () {
+        if (mapaActivo && mapaActivo.seleccionar) mapaActivo.seleccionar(d.local.id);
+      }, 800);
+      return true;
+    });
+  }
+
+  function engancharConectar() {
+    var form = document.getElementById("mfEnlaceForm");
+    if (form) {
+      form.onsubmit = function (ev) {
+        ev.preventDefault();
+        var inp = document.getElementById("mfEnlaceCodigo");
+        canjearEnlace(inp ? inp.value : "");
+      };
+      var inp = document.getElementById("mfEnlaceCodigo");
+      if (inp) {
+        try { inp.focus(); } catch (e) {}
+      }
+    }
+    var desconectar = document.querySelector("[data-desconectar]");
+    if (desconectar) {
+      desconectar.onclick = function () {
+        if (!window.confirm("¿Desconectar esta app de la tienda? El chat cifrado dejará de abrirse.")) return;
+        enlaceBorrar();
+        if (UI.toast) UI.toast("Desconectada");
+        ir("cuenta");
+      };
+    }
+    document.querySelectorAll("[data-vertienda]").forEach(function (b) {
+      b.onclick = function () {
+        ir("mapa");
+        setTimeout(function () {
+          if (mapaActivo && mapaActivo.seleccionar) mapaActivo.seleccionar(b.dataset.vertienda);
+        }, 600);
+      };
+    });
+    document.querySelectorAll("[data-conectar]").forEach(function (b) {
+      b.onclick = function () { ir("conectar"); };
+    });
   }
 
   /* ── mapa y 3D ────────────────────────────────────────────────────── */
@@ -1587,6 +1876,7 @@
   }
 
   function enganchar() {
+    engancharConectar();
     document.querySelectorAll("[data-volver]").forEach(function (b) {
       b.onclick = function () { S.vista = "app"; ir(b.dataset.volver); };
     });
@@ -1822,10 +2112,23 @@
   }
 
   function iniciar() {
+    S.enlace = enlaceLeer();
     try { arrancarInterfaz(); } catch (e) { reportar("iniciar", e); }
+
+    /* `merca://enlace/E-XXXX-XXXX` (Android) o `?enlace=` (nube): se abre la
+       pantalla de conexión y se canjea sin que el usuario copie nada. */
+    var codigo = codigoDeUrl();
+    if (codigo) {
+      S.tab = "conectar";
+      try { pintar(); } catch (e) { reportar("enlace", e); }
+      setTimeout(function () { canjearEnlace(codigo); }, 80);
+    }
   }
 
-  window.MercaApp = { iniciar: iniciar, cargar: cargarLocales, ir: ir, estado: S };
+  window.MercaApp = {
+    iniciar: iniciar, cargar: cargarLocales, ir: ir, estado: S,
+    canjearEnlace: canjearEnlace, enlace: enlaceLeer,
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
 })();

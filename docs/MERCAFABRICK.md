@@ -206,6 +206,9 @@ Canal directo cliente ↔ local, sobre la misma API (HTTPS + sesión + dispositi
 - En la APK: botón «Chat con el local» en el catálogo y «Escribir al local»
   tras el pedido. Hilo con burbujas, envío y **polling cada 5 s**.
 - El dueño responde desde el panel/FORGE con la clave del local (misma API).
+- Desde 1.4.6 el mismo chat viaja **cifrado de extremo a extremo** cuando la
+  app está emparejada por el enlace (§14): el servidor guarda el sobre y su
+  IV, nunca el texto.
 
 ## 8. Mi tienda y reseñas del local
 
@@ -282,6 +285,9 @@ bash build-merca.sh            # ~2-4 min (d8 es lo más lento)
 ```
 
 - La versión se lee **solo** del manifest (`versionCode`/`versionName`).
+- La app maestra se compila aparte: `bash build-fast.sh` →
+  `out/FORGE-CORE-STOCK-1.2.1.apk` (la versión de ese build vive en
+  `build-fast.sh`, no en el manifest).
 - El build verifica que `assets/merca/www/index.html` quedó dentro del APK.
 - Entrega fuera de Termux: copiar a `/storage/emulated/0/Download/`.
 - Prueba final en el teléfono del usuario: aquí no hay Android para ejecutar.
@@ -318,7 +324,134 @@ trataba como un local (`l.nombre`) y lanzaba `TypeError` → pantalla de error.
 Ahora `null` sólo cierra la tarjeta. Verificado tocando cuatro puntos del
 mapa con la tarjeta abierta: se cierra, vuelven las tarjetas y no hay errores.
 
-## 14. Pendiente / límites
+## 14. El enlace que une las tres piezas (1.4.6)
+
+Un solo código empareja **FORGE CORE STOCK (app maestra)**, **MercaFabrick** y
+la **nube**, sin cuentas cruzadas ni claves compartidas a mano.
+
+```
+app maestra ──(clave de la tienda)──► enlace_crear ──► E-7K2M-9Q4  (10 min, un uso)
+                                                          │
+              merca://enlace/E7K2M9Q4  ◄──────────────────┤
+              https://…/conectar.html?enlace=E7K2M9Q4 ◄────┘
+                                                          │
+MercaFabrick ──(canje)──► token acotado a la tienda + secreto del chat
+```
+
+### 14.1 Qué recibe cada parte
+
+| Paso | Quién | Qué pasa |
+|---|---|---|
+| 1 | app maestra | `local_crear` con el GPS del teléfono: la tienda queda en la nube con lat/lon y aparece en el mapa de MercaFabrick. |
+| 2 | app maestra | `enlace_crear` (con la clave de la tienda) devuelve el código **una vez** y el secreto del chat. El código se muestra como `E-XXXX-XXXX`. |
+| 3 | app maestra | «Compartir» manda el texto con el código y el deep link; «Abrir MercaFabrick» lanza `merca://enlace/…`. |
+| 4 | MercaFabrick | Escribe el código (o lo recibe por el deep link / la página web) y lo canjea. Recibe un **token acotado** y el secreto, guarda ambos en `localStorage` (`mf.enlace`) y centra el mapa en la tienda. |
+| 5 | ambas | El chat se cifra en el teléfono con HKDF-SHA256 + AES-GCM-256. La nube sólo ve `cifrado="aes-gcm"`, el IV y el sobre. |
+
+### 14.2 El token no es la clave del dueño
+
+El canje entrega un token de `mercado_enlace_tokens` que **sólo** sirve para
+el chat y la lectura del catálogo de esa tienda. No puede subir catálogo,
+cambiar precios ni borrar productos (probado: `productos_subir` con el token
+devuelve 401). La clave del dueño nunca sale del teléfono que creó la tienda.
+
+### 14.3 El servidor no puede reconstruir el secreto
+
+- Al crear el enlace, el secreto se guarda como **sobre** cifrado con una clave
+  derivada del propio código (`sha256("sobre:" + codigo)`), más su hash.
+- Al canjear se descifra **una vez**, se entrega y se borra
+  (`secreto_sobre = ''`).
+- Después, ni leyendo la base entera se puede abrir el chat. Por eso
+  **el enlace es de un solo uso**: si se pierde, se genera otro.
+
+La clave del hilo se deriva igual en las dos apps:
+
+```
+sal   = SHA-256("fabrick:" + local_id)
+clave = HKDF-SHA256(secreto, sal, "chat-v1", 32 bytes)   → AES-GCM-256
+```
+
+En Kotlin vive en `fast/lite/Sec.kt` (`hkdf`, `claveChat`, `cifrarChat`,
+`descifrarChat`); en la web, en `merca-app.js` con WebCrypto. La
+compatibilidad se probó en las dos direcciones (WebCrypto → Node y Node →
+WebCrypto) con el backend real.
+
+### 14.4 Acciones nuevas de la API
+
+| Acción | Quién | Para qué |
+|---|---|---|
+| `enlace_crear` | dueño (clave) | genera el código y devuelve el secreto una vez |
+| `enlace_canjear` | público (el código es la credencial) | canjea: token acotado + secreto + ficha de la tienda |
+| `enlace_estado` | dueño (clave) | enlaces y dispositivos conectados (sin secretos) |
+| `enlace_revocar` | dueño (clave) | corta un token (`token_id`) o un enlace entero (`enlace_id`) |
+| `avisos_estado` | público | qué canales de aviso están configurados (sí/no) |
+| `mensaje_enviar` / `mensajes_listar` | token de enlace, clave o cuenta | chat; aceptan `cifrado`, `iv` y `enlace_id` |
+
+Tablas: `mercado_enlaces` (código y sobre), `mercado_enlace_tokens`
+(dispositivos) y las columnas `cifrado`, `iv`, `enlace_id` en
+`mercado_mensajes`.
+
+### 14.5 En las apps
+
+- **App maestra** (1.2.1): «Crear mi tienda aquí» (nombre, rubro, dirección,
+  comuna, teléfono y «Usar mi ubicación»), «Enlace con MercaFabrick»
+  (generar, compartir, abrir) y «Pedidos y chat» (ver pedidos, elegir un hilo,
+  leer y responder cifrado). La cuenta de la nube usa el mismo correo y
+  contraseña de la app; su token se guarda cifrado con el Keystore.
+- **MercaFabrick** (1.4.6): pantalla «Conectar con mi tienda» (código),
+  sección «Enlace con mi tienda» en Cuenta, acceso desde el login para
+  invitados, banner de candado en el chat, deep link `merca://enlace/…` y
+  `?enlace=` en la URL.
+- **Nube**: `web/conectar.html` formatea el código, lo copia y ofrece
+  «Abrir en MercaFabrick».
+
+### 14.6 Límites
+
+- El secreto sólo existe en el teléfono que generó el enlace. Si el dueño
+  responde desde **otro** equipo, ese equipo no puede descifrar el hilo: la
+  app lo dice («este hilo se creó en otro equipo»).
+- El código caduca a los 10 minutos y se quema al primer canje.
+- Cambiar de teléfono obliga a generar un enlace nuevo.
+
+## 15. Avisos del pedido: webhook, SMS y correo
+
+Tres canales **opcionales** que se disparan al crear el pedido y al cambiar de
+estado. Todos son *fail-safe*: si uno falla, el pedido ya está guardado y la
+respuesta no cambia (`api/_avisos.ts`).
+
+| Canal | Proveedor | Variables |
+|---|---|---|
+| Webhook | cualquiera (n8n, Zapier, Make…) | `WEBHOOK_PEDIDOS_URL`, `WEBHOOK_PEDIDOS_SECRETO` |
+| SMS | [httpSMS](https://github.com/NdoleStudio/httpsms) (un Android como pasarela) | `HTTPSMS_API_KEY`, `HTTPSMS_FROM` |
+| Correo | [Resend](https://resend.com) | `RESEND_API_KEY`, `AVISOS_EMAIL_FROM` |
+
+- **Webhook**: `POST` JSON con `X-Fabrick-Evento` (`pedido.creado` /
+  `pedido.estado`) y `X-Fabrick-Firma: t=<epoch>,v1=<hex>`, donde
+  `hex = HMAC-SHA256(secreto, "<t>.<cuerpo>")`. El receptor debe rechazar
+  `t` con más de 5 minutos de antigüedad (evita repetición).
+- **SMS**: al comprador en cada hito (`creado`, `listo`, `entregado`,
+  `cancelado`); al local sólo cuando entra un pedido nuevo. httpSMS exige
+  número E.164 (`+56912345678`).
+- **Correo**: confirmación al comprador **sólo al crear** (HTML simple, sin
+  imágenes remotas) con el enlace de seguimiento. Es opcional: el campo
+  `email` del pedido no es obligatorio.
+- `avisos_estado` dice qué está configurado sin revelar claves.
+
+Verificación de la firma en el receptor:
+
+```js
+// `cuerpo` es el string CRUDO del request (no lo vuelvas a serializar).
+const partes = Object.fromEntries(
+  String(req.headers['x-fabrick-firma'] || '').split(',').map((p) => p.split('='))
+);
+const t = Number(partes.t), v1 = String(partes.v1 || '');
+if (!t || Math.abs(Date.now() / 1000 - t) > 300) throw new Error('aviso viejo');
+const esperado = crypto.createHmac('sha256', SECRETO).update(`${t}.${cuerpo}`).digest('hex');
+const a = Buffer.from(v1, 'hex'), b = Buffer.from(esperado, 'hex');
+if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('firma inválida');
+```
+
+## 16. Pendiente / límites
 
 - La boleta PDF, el permiso de ubicación y el GPS real solo se validan en
   dispositivo (aquí el GPS es simulado y no hay WebGL).

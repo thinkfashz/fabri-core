@@ -24,6 +24,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
@@ -52,6 +53,13 @@ class LiteActivity : Activity() {
     private var tiendaMsg = ""
     private var tiendaOk = true
     private var tiendaOcupado = false
+    /* 25 · enlace, hilos y chat cifrado */
+    private var enlaceCodigo = ""
+    private var enlaceNota = ""
+    private var hilos = listOf<Triple<String, String, String>>()
+    private var chatCon = ""
+    private var chatLineas = listOf<String>()
+    private var pedidosLineas = listOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +74,7 @@ class LiteActivity : Activity() {
         db = Db.get(this)
         auth = Auth(this)
         vault = Vault(this)
+        Shop.recordarEquipo(this)
         prefs = getSharedPreferences("fabri_settings", MODE_PRIVATE)
         accent = when (prefs.getString("accent", "lima")) {
             "cian" -> C.CYAN; "violeta" -> C.VIOLET; "ambar" -> C.WARN; else -> C.ACC
@@ -175,12 +184,32 @@ class LiteActivity : Activity() {
             val r = if (first) auth.register(e, name.text.toString(), p).map { it to "" } else auth.login(e, p)
             r.onSuccess {
                 db.metric("logins", 1.0)
+                /* La cuenta del dispositivo se replica en la nube con las
+                   mismas credenciales: es lo que permite publicar la tienda
+                   (el servidor exige dueño). Si no hay red, la app sigue
+                   funcionando y se reintenta al crear la tienda. */
+                val correo = it.first.email
+                val nombre = if (first) name.text.toString().trim() else correo.substringBefore("@")
+                val clave = p
+                pool.execute {
+                    val cn = Shop.asegurarCuentaNube(this, db, correo, clave, nombre)
+                    ui.post {
+                        if (!cn.ok) status.text = cn.texto
+                        else toast("Cuenta lista en la nube")
+                    }
+                }
                 renderAuthAfterLogin(it.first.email)
             }.onFailure { status.text = it.message }
         }
         v.addView(Ui.row(this, btn))
 
-        v.addView(Ui.card(this, "Cómo se guarda", "PBKDF2-HMAC-SHA256 · 120.000 iteraciones · sal única. El token de sesión se almacena hasheado (SHA-256) y vence a los 30 días.", "seguro"))
+        v.addView(Ui.card(this, "Cómo se guarda",
+            "PBKDF2-HMAC-SHA256 · 120.000 iteraciones · sal única. El token de sesión se guarda hasheado (SHA-256) y vence a los 30 días.",
+            "seguro"))
+        v.addView(Ui.text(this,
+            "La misma cuenta se usa para publicar tu tienda en la nube. Al crearla aceptas los " +
+                "términos vigentes en forge-core-stock.vercel.app/terminos.html.",
+            11.5f, C.MUTED))
         content.addView(v)
     }
 
@@ -410,8 +439,107 @@ class LiteActivity : Activity() {
 
         val cfg = Shop.leer(db)
         if (cfg == null) {
-            box.addView(Ui.card(this, "Conectar con mi tienda",
-                "El identificador y la clave están en el panel del negocio → Conexión.", "sin conectar", false))
+            /* La app maestra crea la tienda: nombre, ubicación del GPS y listo.
+               Al crearla se guarda su id + clave (cifrada con el Keystore) y ya
+               aparece en el mapa de MercaFabrick. */
+            box.addView(Ui.card(this, "Crear mi tienda aquí",
+                "Esta es la app maestra: crea la tienda con la ubicación del teléfono y la publica en la nube.",
+                "maestra", true))
+            if (tiendaMsg.isNotBlank()) {
+                box.addView(Ui.text(this, tiendaMsg, 12.5f, if (tiendaOk) C.OK else C.ERR))
+            }
+            /* Sin sesión de nube no se puede publicar: el servidor exige
+               dueño. La cuenta es la misma de esta app (correo + contraseña),
+               así que se activa una vez desde acá. */
+            if (Shop.tokenNube(db) == null) {
+                box.addView(Ui.text(this,
+                    "Confirma tu cuenta de la nube (la misma de esta app) para publicar la tienda.",
+                    11.5f, C.MUTED))
+                val nEmail = Ui.field(this, Shop.cuentaNube(db).ifBlank { "correo@dominio.cl" })
+                val nPass = Ui.field(this, "contraseña de la cuenta", password = true)
+                nEmail.inputType = android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                box.addView(nEmail)
+                box.addView(nPass)
+                box.addView(Ui.button(this, "Activar cuenta en la nube", false) {
+                    if (tiendaOcupado) return@button
+                    val correo = nEmail.text.toString().trim()
+                    val clave = nPass.text.toString()
+                    if (correo.isBlank() || clave.isBlank()) {
+                        tiendaOk = false; tiendaMsg = "Escribe tu correo y contraseña."; render(); return@button
+                    }
+                    trabajo("Activando tu cuenta en la nube…") {
+                        val r = Shop.asegurarCuentaNube(
+                            this@LiteActivity, db, correo, clave, correo.substringBefore("@")
+                        )
+                        if (r.ok) { tiendaOk = true; tiendaMsg = "Cuenta lista: ya puedes crear tu tienda." }
+                        r
+                    }
+                })
+            }
+
+            val nNombre = Ui.field(this, "Nombre del local")
+            val nRubro = Ui.field(this, "Rubro (almacén, botillería…)")
+            val nDir = Ui.field(this, "Dirección")
+            val nComuna = Ui.field(this, "Comuna")
+            val nTel = Ui.field(this, "+56 9 …")
+            var lat = 0.0
+            var lon = 0.0
+            val ubi = Ui.text(this, "Ubicación: sin fijar", 11.5f, C.MUTED)
+            listOf(nNombre, nRubro, nDir, nComuna, nTel).forEach { box.addView(it) }
+            box.addView(ubi)
+            box.addView(Ui.row(this,
+                Ui.button(this, "Usar mi ubicación", false) {
+                    val u = ubicacionActual()
+                    if (u == null) {
+                        ubi.text = "Sin GPS todavía: concede el permiso y toca de nuevo."
+                        return@button
+                    }
+                    lat = u.first; lon = u.second
+                    ubi.text = "Ubicación: " + "%.5f".format(lat) + ", " + "%.5f".format(lon)
+                    toast("Ubicación lista")
+                },
+                Ui.button(this, if (tiendaOcupado) "Creando…" else "Crear mi tienda", true) {
+                    if (tiendaOcupado) return@button
+                    val nombre = nNombre.text.toString().trim()
+                    if (nombre.length < 2) {
+                        tiendaOk = false; tiendaMsg = "Escribe el nombre del local."; render(); return@button
+                    }
+                    if (lat == 0.0 || lon == 0.0) {
+                        tiendaOk = false; tiendaMsg = "Falta la ubicación: toca «Usar mi ubicación»."; render(); return@button
+                    }
+                    if (Shop.tokenNube(db) == null) {
+                        tiendaOk = false; tiendaMsg = "Activa tu cuenta en la nube (arriba) antes de crear la tienda."; render(); return@button
+                    }
+                    trabajo("Creando mi tienda en la nube…") {
+                        val r = Shop.crearTienda(
+                            this@LiteActivity, db, nombre,
+                            nRubro.text.toString().trim(),
+                            nDir.text.toString().trim(),
+                            nComuna.text.toString().trim(),
+                            nTel.text.toString().trim(), lat, lon
+                        )
+                        if (r.ok) {
+                            val id = r.json?.optString("id").orEmpty()
+                            val clave = r.json?.optString("clave").orEmpty()
+                            if (id.isNotBlank() && clave.isNotBlank()) {
+                                val nueva = Shop.Cfg(id, clave)
+                                Shop.guardar(db, nueva)
+                                db.kvPut("shop.ultimo", System.currentTimeMillis().toString())
+                                Shop.asegurar(db, this@LiteActivity, nueva)
+                            } else {
+                                return@trabajo Shop.Resp(false, r.ms, "La nube no devolvió la clave de la tienda.")
+                            }
+                        }
+                        r
+                    }
+                }
+            ))
+            box.addView(Ui.text(this,
+                "La tienda se crea con tus coordenadas reales: si el GPS no está disponible, abre el panel web y fíjala en el mapa.",
+                11.5f, C.MUTED))
+
+            box.addView(Ui.card(this, "Ya tengo una tienda",
+                "El identificador y la clave están en el panel del negocio → Conexión.", "conectar", false))
             if (tiendaMsg.isNotBlank()) {
                 box.addView(Ui.text(this, tiendaMsg, 12.5f, if (tiendaOk) C.OK else C.ERR))
             }
@@ -522,6 +650,9 @@ class LiteActivity : Activity() {
             }
         })
 
+        enlaceUI(box, cfg)
+        pedidosChatUI(box, cfg)
+
         val fallos = db.raw("SELECT at, motivo FROM shop_fallos ORDER BY id DESC LIMIT 3").second
         if (fallos.isNotEmpty()) {
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -537,6 +668,184 @@ class LiteActivity : Activity() {
             "Subir manda el catálogo de este equipo a la tienda; bajar guarda el de la nube en la base local. " +
                 "Nada se borra: el equipo conserva su copia.", 11.5f, C.MUTED))
         return box
+    }
+
+    /** Última ubicación conocida del teléfono (GPS o red). Pide permiso. */
+    private fun ubicacionActual(): Pair<Double, Double>? {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            try {
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 41
+                )
+            } catch (_: Throwable) { }
+            toast("Concede la ubicación y toca otra vez")
+            return null
+        }
+        val lm = getSystemService(LOCATION_SERVICE) as? android.location.LocationManager ?: return null
+        val l = try { lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER) } catch (_: Throwable) { null }
+            ?: try { lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER) } catch (_: Throwable) { null }
+            ?: try { lm.getLastKnownLocation(android.location.LocationManager.PASSIVE_PROVIDER) } catch (_: Throwable) { null }
+        return if (l != null) l.latitude to l.longitude else null
+    }
+
+    /* ── 25 · enlace con MercaFabrick ───────────────────────────────────── */
+
+    private fun enlaceUI(box: LinearLayout, cfg: Shop.Cfg) {
+        box.addView(Ui.card(this, "Enlace con MercaFabrick",
+            "Un código une esta app maestra, la otra app y la nube. Sirve una sola vez y caduca en 10 minutos.",
+            "E2E", false))
+        if (enlaceCodigo.isNotBlank()) {
+            box.addView(Ui.text(this, enlaceCodigo, 22f, accent, true))
+        }
+        if (enlaceNota.isNotBlank()) {
+            box.addView(Ui.text(this, enlaceNota, 11.5f, C.TX2))
+        }
+        box.addView(Ui.row(this,
+            Ui.button(this, "Generar enlace", true) {
+                if (tiendaOcupado) return@button
+                trabajo("Generando el enlace…") {
+                    val r = Shop.enlaceCrear(cfg)
+                    if (r.ok) {
+                        val e = r.json?.optJSONObject("enlace")
+                        val id = e?.optString("id").orEmpty()
+                        enlaceCodigo = e?.optString("codigo").orEmpty()
+                        val secreto = e?.optString("secreto").orEmpty()
+                        enlaceNota = e?.optString("url").orEmpty()
+                        if (id.isNotBlank() && secreto.isNotBlank()) {
+                            Shop.guardarSecreto(db, id, secreto, cfg.local)
+                        }
+                    }
+                    r
+                }
+            },
+            Ui.button(this, "Compartir", false) {
+                if (enlaceCodigo.isBlank()) { toast("Genera el enlace primero"); return@button }
+                val limpio = enlaceCodigo.replace("[^A-Z0-9]".toRegex(), "")
+                val texto = "Conecta mi tienda en MercaFabrick\nCódigo: $enlaceCodigo\n" +
+                    "Abre: merca://enlace/$limpio"
+                try {
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, texto)
+                    }, "Compartir el enlace"))
+                } catch (_: Throwable) { toast("No hay apps para compartir") }
+            }
+        ))
+        box.addView(Ui.button(this, "Abrir MercaFabrick con este código", false) {
+            if (enlaceCodigo.isBlank()) { toast("Genera el enlace primero"); return@button }
+            val limpio = enlaceCodigo.replace("[^A-Z0-9]".toRegex(), "")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("merca://enlace/$limpio")))
+            } catch (_: Throwable) {
+                toast("MercaFabrick no está instalada en este equipo")
+            }
+        })
+        box.addView(Ui.text(this,
+            "El secreto del chat se guarda cifrado con el Keystore; la nube sólo ve mensajes cifrados.",
+            11.5f, C.MUTED))
+    }
+
+    /* ── 25 · pedidos y chat con los dispositivos emparejados ───────────── */
+
+    private fun pedidosChatUI(box: LinearLayout, cfg: Shop.Cfg) {
+        box.addView(Ui.card(this, "Pedidos y chat",
+            "Los pedidos entran a la nube. El chat con cada comprador va cifrado de extremo a extremo.",
+            "directo", false))
+
+        if (pedidosLineas.isNotEmpty()) {
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            pedidosLineas.take(12).forEach { col.addView(Ui.text(this, it, 12f, C.TX)) }
+            box.addView(Ui.card(this, col))
+        }
+
+        box.addView(Ui.button(this, "Ver pedidos", false) {
+            if (tiendaOcupado) return@button
+            trabajo("Leyendo pedidos…") {
+                val r = Shop.pedidos(cfg)
+                if (r.ok) {
+                    val arr = r.json?.optJSONArray("pedidos") ?: JSONArray()
+                    val lineas = ArrayList<String>()
+                    for (i in 0 until minOf(arr.length(), 12)) {
+                        val p = arr.optJSONObject(i) ?: continue
+                        lineas.add(
+                            p.optString("codigo") + " · " + p.optString("cliente").take(18) +
+                                " · $" + p.optDouble("total", 0.0).toInt() + " · " + p.optString("estado")
+                        )
+                    }
+                    pedidosLineas = lineas
+                    Shop.Resp(true, r.ms, if (lineas.isEmpty()) "Sin pedidos todavía." else "${lineas.size} pedidos recientes.", r.json)
+                } else r
+            }
+        })
+
+        if (hilos.isNotEmpty()) {
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(Ui.text(this, "Hilos conectados", 12f, C.MUTED, true))
+            hilos.forEach { h ->
+                col.addView(Ui.button(this, (if (h.first == chatCon) "● " else "") + h.second, h.first == chatCon) {
+                    chatCon = h.first
+                    chatLineas = emptyList()
+                    render()
+                })
+            }
+            box.addView(Ui.card(this, col))
+        }
+
+        box.addView(Ui.button(this, "Buscar hilos conectados", false) {
+            if (tiendaOcupado) return@button
+            trabajo("Buscando dispositivos…") {
+                val r = Shop.enlaces(cfg)
+                if (r.ok) {
+                    val arr = r.json?.optJSONArray("dispositivos") ?: JSONArray()
+                    val lista = ArrayList<Triple<String, String, String>>()
+                    for (i in 0 until arr.length()) {
+                        val d = arr.optJSONObject(i) ?: continue
+                        if (d.optBoolean("revocado")) continue
+                        val id = d.optString("enlace_id")
+                        if (id.isBlank()) continue
+                        val nombre = d.optString("nombre").ifBlank { d.optString("plataforma").ifBlank { "Dispositivo" } }
+                        lista.add(Triple(id, nombre, d.optString("plataforma")))
+                    }
+                    hilos = lista
+                    Shop.Resp(true, r.ms, if (lista.isEmpty()) "Sin dispositivos conectados todavía." else "${lista.size} hilos.", r.json)
+                } else r
+            }
+        })
+
+        if (chatCon.isNotBlank()) {
+            if (chatLineas.isNotEmpty()) {
+                val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                chatLineas.takeLast(20).forEach { col.addView(Ui.text(this, it, 12f, C.TX)) }
+                box.addView(Ui.card(this, col))
+            }
+            val entrada = Ui.field(this, "Responder al comprador…")
+            box.addView(entrada)
+            box.addView(Ui.row(this,
+                Ui.button(this, "Leer chat", false) {
+                    if (tiendaOcupado) return@button
+                    trabajo("Descifrando el chat…") {
+                        val (r, lineas) = Shop.leerChat(db, cfg, chatCon)
+                        chatLineas = lineas
+                        if (r.ok) Shop.Resp(true, r.ms, if (lineas.isEmpty()) "Sin mensajes todavía." else "${lineas.size} mensajes.", r.json) else r
+                    }
+                },
+                Ui.button(this, "Enviar cifrado", true) {
+                    if (tiendaOcupado) return@button
+                    val txt = entrada.text.toString().trim()
+                    if (txt.isBlank()) { toast("Escribe algo"); return@button }
+                    trabajo("Cifrando y enviando…") {
+                        val secreto = Shop.secreto(db, chatCon)
+                        if (secreto == null) {
+                            return@trabajo Shop.Resp(false, 0, "Este hilo se creó en otro equipo: no tengo su secreto.")
+                        }
+                        val (cuerpo, iv) = Sec.cifrarChat(Sec.claveChat(secreto, cfg.local), txt)
+                        val r = Shop.enviarCifrado(cfg, chatCon, cuerpo, iv)
+                        if (r.ok) chatLineas = chatLineas + "Tú: $txt"
+                        r
+                    }
+                }
+            ))
+        }
     }
 
     /** Ejecuta una llamada del puente fuera del hilo de la interfaz. */

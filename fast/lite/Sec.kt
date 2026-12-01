@@ -10,10 +10,12 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
+import javax.crypto.Mac
 import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Seguridad del dispositivo.
@@ -79,6 +81,63 @@ object Sec {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, master(), GCMParameterSpec(128, Base64.decode(ivB64, Base64.NO_WRAP)))
         String(c.doFinal(Base64.decode(cipherB64, Base64.NO_WRAP)))
+    } catch (_: Throwable) { null }
+
+    /* ── chat cifrado de extremo a extremo (25) ─────────────────────────
+       El secreto viaja una sola vez en el enlace (el servidor no lo guarda).
+       De ahí se deriva, con HKDF-SHA256, la clave AES-GCM del hilo. El mismo
+       cálculo hace la otra app, así que la nube sólo ve el sobre. */
+
+    /** base64url sin relleno, como lo manda el servidor. */
+    fun b64u(texto: String): ByteArray {
+        var t = texto.trim().replace('-', '+').replace('_', '/')
+        while (t.length % 4 != 0) t += "="
+        return Base64.decode(t, Base64.NO_WRAP)
+    }
+
+    fun b64u(bytes: ByteArray): String =
+        Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+
+    /** HKDF-SHA256 (RFC 5869): extrae y expande a `largo` bytes. */
+    fun hkdf(secreto: ByteArray, sal: ByteArray, info: String, largo: Int = 32): ByteArray {
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(if (sal.isEmpty()) ByteArray(32) else sal, "HmacSHA256"))
+        val prk = mac.doFinal(secreto)
+        mac.init(SecretKeySpec(prk, "HmacSHA256"))
+        val infoB = info.toByteArray(Charsets.UTF_8)
+        val out = ByteArray(largo)
+        var t = ByteArray(0)
+        var pos = 0
+        var i = 1
+        while (pos < largo) {
+            mac.reset()
+            mac.update(t); mac.update(infoB); mac.update(i.toByte())
+            t = mac.doFinal()
+            val n = minOf(t.size, largo - pos)
+            System.arraycopy(t, 0, out, pos, n)
+            pos += n; i++
+        }
+        return out
+    }
+
+    /** Clave del chat para una tienda: la misma que deriva MercaFabrick. */
+    fun claveChat(secretoB64u: String, localId: String): ByteArray {
+        val sal = MessageDigest.getInstance("SHA-256")
+            .digest(("fabrick:" + localId).toByteArray(Charsets.UTF_8))
+        return hkdf(b64u(secretoB64u), sal, "chat-v1")
+    }
+
+    fun cifrarChat(clave: ByteArray, texto: String): Pair<String, String> {
+        val iv = ByteArray(12); rnd.nextBytes(iv)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(clave, "AES"), GCMParameterSpec(128, iv))
+        return b64u(c.doFinal(texto.toByteArray(Charsets.UTF_8))) to b64u(iv)
+    }
+
+    fun descifrarChat(clave: ByteArray, cuerpo: String, iv: String): String? = try {
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(clave, "AES"), GCMParameterSpec(128, b64u(iv)))
+        String(c.doFinal(b64u(cuerpo)), Charsets.UTF_8)
     } catch (_: Throwable) { null }
 
     fun mask(secret: String): String =

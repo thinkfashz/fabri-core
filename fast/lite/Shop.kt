@@ -28,6 +28,7 @@ object Shop {
 
     private const val API = "https://fabri-api.vercel.app/api/inventario"
     private const val MERCADO = "https://fabri-api.vercel.app/api/mercado"
+    private const val AUTH = "https://fabri-api.vercel.app/api/auth"
     private const val LOTE = 200
 
     data class Cfg(val local: String, val clave: String)
@@ -68,6 +69,11 @@ object Shop {
 
     /* ── identidad del equipo ─────────────────────────────────────────── */
 
+    /** Huella que viaja en `x-dispositivo`; se fija una vez al arrancar. */
+    @Volatile private var huellaEquipo: String = "android"
+
+    fun recordarEquipo(ctx: Context) { huellaEquipo = huella(ctx) }
+
     fun huella(ctx: Context): String = try {
         val id = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID)
         if (id.isNullOrBlank()) "android-sin-id" else id
@@ -83,9 +89,17 @@ object Shop {
 
     private fun post(cuerpo: JSONObject): Resp = postA(API, cuerpo)
 
-    private fun postMercado(cuerpo: JSONObject): Resp = postA(MERCADO, cuerpo)
+    private fun postMercado(cuerpo: JSONObject, token: String? = null): Resp =
+        postA(MERCADO, cuerpo, token)
 
-    private fun postA(url: String, cuerpo: JSONObject): Resp {
+    /**
+     * POST con dos credenciales opcionales:
+     *   · `token` → sesión de la CUENTA de la nube (Bearer). La necesita
+     *     `local_crear`; el resto de las acciones de tienda usan la clave.
+     *   · `x-dispositivo` → la huella del equipo, que ata la sesión a este
+     *     teléfono (el servidor la recalcula en cada petición).
+     */
+    private fun postA(url: String, cuerpo: JSONObject, token: String? = null): Resp {
         val t0 = System.currentTimeMillis()
         var c: HttpURLConnection? = null
         return try {
@@ -96,6 +110,10 @@ object Shop {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Accept", "application/json")
+                if (!token.isNullOrBlank()) {
+                    setRequestProperty("Authorization", "Bearer " + token)
+                }
+                setRequestProperty("x-dispositivo", huellaEquipo)
             }
             c.outputStream.use { it.write(cuerpo.toString().toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
@@ -281,6 +299,198 @@ object Shop {
             .put("accion", "conexion_estado")
             .put("local_id", cfg.local)
             .put("clave", cfg.clave))
+
+    /* ── cuenta de la nube (25) ───────────────────────────────────────────
+       La tienda se publica con la CUENTA, no con un token embebido: el
+       servidor exige `dueno_id`. La cuenta es la misma del dispositivo (mismo
+       correo y contraseña); su token de sesión se guarda cifrado con el
+       Keystore y viaja como Bearer. Nunca se escribe en claro. */
+
+    fun tokenNube(db: Db): String? {
+        val c = db.kvGet("nube.c")
+        val i = db.kvGet("nube.i")
+        if (c.isBlank() || i.isBlank()) return null
+        return Sec.decrypt(c, i)
+    }
+
+    private fun guardarNube(db: Db, token: String, email: String) {
+        val (c, i) = Sec.encrypt(token)
+        db.kvPut("nube.c", c)
+        db.kvPut("nube.i", i)
+        db.kvPut("nube.email", email)
+        db.kvPut("nube.desde", System.currentTimeMillis().toString())
+    }
+
+    fun cuentaNube(db: Db): String = db.kvGet("nube.email")
+
+    fun olvidarNube(db: Db) {
+        listOf("nube.c", "nube.i", "nube.email", "nube.desde").forEach { db.kvDel(it) }
+    }
+
+    private fun guardarSesion(db: Db, email: String, r: Resp): Resp {
+        val t = r.json?.optString("token").orEmpty()
+        if (t.isBlank()) return Resp(false, r.ms, "La nube no devolvió la sesión.")
+        guardarNube(db, t, email)
+        return r
+    }
+
+    fun nubeEntrar(ctx: Context, db: Db, email: String, pass: String): Resp {
+        val r = postA(AUTH, JSONObject()
+            .put("accion", "entrar").put("email", email).put("pass", pass)
+            .put("dispositivo", huella(ctx)).put("dispositivo_etiqueta", etiqueta()))
+        return if (r.ok) guardarSesion(db, email, r) else r
+    }
+
+    fun nubeRegistrar(ctx: Context, db: Db, email: String, pass: String, nombre: String): Resp {
+        val r = postA(AUTH, JSONObject()
+            .put("accion", "registrar").put("email", email).put("pass", pass)
+            .put("nombre", nombre).put("acepta_terminos", true)
+            .put("dispositivo", huella(ctx)).put("dispositivo_etiqueta", etiqueta()))
+        return if (r.ok) guardarSesion(db, email, r) else r
+    }
+
+    /**
+     * Deja la cuenta del dispositivo también en la nube, sin pedir nada más.
+     * Primero entra; si la cuenta no existe allá, la registra aceptando los
+     * términos vigentes (la pantalla lo avisa al crear la cuenta).
+     */
+    fun asegurarCuentaNube(ctx: Context, db: Db, email: String, pass: String, nombre: String): Resp {
+        val ya = tokenNube(db)
+        if (ya != null) return Resp(true, 0, "sesión vigente", JSONObject().put("token", ya))
+        val e = nubeEntrar(ctx, db, email, pass)
+        if (e.ok) return e
+        val cod = e.json?.optString("codigo").orEmpty()
+        if (cod != "CREDENCIALES" && cod != "SIN_CUENTA" && cod != "HTTP 401") return e
+        val r = nubeRegistrar(ctx, db, email, pass, nombre)
+        if (r.ok) return r
+        if (r.json?.optString("codigo") == "YA_EXISTE") {
+            val e2 = nubeEntrar(ctx, db, email, pass)
+            if (e2.ok) return e2
+            return Resp(false, e2.ms,
+                "Tu correo ya tiene una cuenta en la nube con otra contraseña.", e2.json)
+        }
+        return r
+    }
+
+    /* ── 25 · crear tienda, enlace y chat cifrado ───────────────────────── */
+
+    /**
+     * Crea la tienda en la nube desde la app maestra. El servidor exige
+     * coordenadas reales de Chile: la ubicación sale del GPS del teléfono.
+     * Devuelve `id` y `clave` (la clave se muestra UNA vez).
+     */
+    fun crearTienda(
+        ctx: Context, db: Db, nombre: String, rubro: String, direccion: String,
+        comuna: String, telefono: String, lat: Double, lon: Double,
+    ): Resp {
+        val token = tokenNube(db)
+        if (token == null) {
+            return Resp(false, 0,
+                "Falta tu cuenta de la nube: escríbela abajo y toca «Activar cuenta en la nube».")
+        }
+        val local = JSONObject()
+            .put("nombre", nombre)
+            .put("rubro", rubro.ifBlank { "Local" })
+            .put("direccion", direccion)
+            .put("comuna", comuna)
+            .put("telefono", telefono)
+            .put("lat", lat)
+            .put("lon", lon)
+            .put("abierto", true)
+        val r = postMercado(JSONObject().put("accion", "local_crear").put("local", local), token)
+        if (!r.ok) return r
+        val id = r.json?.optString("id").orEmpty()
+        val clave = r.json?.optString("clave").orEmpty()
+        if (id.isBlank() || clave.isBlank()) {
+            return Resp(false, r.ms, "La nube no devolvió la tienda creada.")
+        }
+        return Resp(true, r.ms, "Tienda «$nombre» creada. Ya aparece en el mapa.", r.json)
+    }
+
+    /** Genera el código que empareja esta app con MercaFabrick y la nube. */
+    fun enlaceCrear(cfg: Cfg): Resp {
+        val r = postMercado(JSONObject()
+            .put("accion", "enlace_crear")
+            .put("local_id", cfg.local)
+            .put("clave", cfg.clave))
+        if (!r.ok) return r
+        val e = r.json?.optJSONObject("enlace")
+        val codigo = e?.optString("codigo").orEmpty()
+        if (codigo.isBlank()) return Resp(false, r.ms, "La nube no devolvió el enlace.")
+        return Resp(true, r.ms, codigo, r.json)
+    }
+
+    /** Dispositivos y enlaces vivos de la tienda. */
+    fun enlaces(cfg: Cfg): Resp =
+        postMercado(JSONObject()
+            .put("accion", "enlace_estado")
+            .put("local_id", cfg.local)
+            .put("clave", cfg.clave))
+
+    /** Pedidos del local (para el resumen de la app maestra). */
+    fun pedidos(cfg: Cfg, limite: Int = 30): Resp =
+        postMercado(JSONObject()
+            .put("accion", "pedidos_listar")
+            .put("local_id", cfg.local)
+            .put("clave", cfg.clave)
+            .put("limite", limite))
+
+    /** Mensajes de un hilo emparejado (el dueño responde con su clave). */
+    fun mensajes(cfg: Cfg, enlaceId: String, limite: Int = 80): Resp =
+        postMercado(JSONObject()
+            .put("accion", "mensajes_listar")
+            .put("local_id", cfg.local)
+            .put("clave", cfg.clave)
+            .put("enlace_id", enlaceId)
+            .put("limite", limite))
+
+    /** Manda un mensaje ya cifrado: la nube nunca ve el texto. */
+    fun enviarCifrado(cfg: Cfg, enlaceId: String, cuerpo: String, iv: String): Resp =
+        postMercado(JSONObject()
+            .put("accion", "mensaje_enviar")
+            .put("local_id", cfg.local)
+            .put("clave", cfg.clave)
+            .put("enlace_id", enlaceId)
+            .put("cifrado", "aes-gcm")
+            .put("iv", iv)
+            .put("texto", cuerpo))
+
+    /* ── el secreto del chat, cifrado con el Keystore ──────────────────── */
+
+    fun guardarSecreto(db: Db, enlaceId: String, secreto: String, localId: String) {
+        val (cipher, iv) = Sec.encrypt(secreto)
+        db.kvPut("enlace.c.$enlaceId", cipher)
+        db.kvPut("enlace.i.$enlaceId", iv)
+        db.kvPut("enlace.l.$enlaceId", localId)
+    }
+
+    fun secreto(db: Db, enlaceId: String): String? {
+        val c = db.kvGet("enlace.c.$enlaceId")
+        val i = db.kvGet("enlace.i.$enlaceId")
+        if (c.isBlank() || i.isBlank()) return null
+        return Sec.decrypt(c, i)
+    }
+
+    /** Abre el chat de un enlace: devuelve las líneas ya descifradas. */
+    fun leerChat(db: Db, cfg: Cfg, enlaceId: String): Pair<Resp, List<String>> {
+        val r = mensajes(cfg, enlaceId)
+        if (!r.ok) return r to emptyList()
+        val secreto = secreto(db, enlaceId)
+        val clave = if (secreto != null) Sec.claveChat(secreto, cfg.local) else null
+        val lista = r.json?.optJSONArray("mensajes") ?: JSONArray()
+        val lineas = ArrayList<String>()
+        for (i in 0 until lista.length()) {
+            val m = lista.optJSONObject(i) ?: continue
+            val autor = if (m.optString("autor") == "local") "Tú" else
+                m.optString("nombre").ifBlank { "Cliente" }
+            var texto = m.optString("texto")
+            if (m.optString("cifrado") == "aes-gcm" && clave != null) {
+                texto = Sec.descifrarChat(clave, texto, m.optString("iv")) ?: "(no se pudo descifrar)"
+            }
+            lineas.add("$autor: $texto")
+        }
+        return r to lineas
+    }
 
     /** Resumen legible del estado del puente. */
     fun resumen(r: Resp): String {

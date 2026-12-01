@@ -5415,3 +5415,82 @@ hacia adelante ni a los lados». Reparado y endurecido para uso en celular.
   → `0`; stick de cámara gira (`yaw`). WebGL no verificable aquí (SwiftShader
   pierde el contexto, `Shader Error 1282`).
 - Service worker **v34**. Deploy `vercel --prod` y verificación en vivo.
+
+## Sesión 2026-12-01 · El enlace que une app maestra + MercaFabrick + nube (1.4.6)
+
+Objetivo del usuario: que la app maestra cree la tienda con su ubicación, suba
+catálogo y maneje pedidos/chat; que esa tienda aparezca en el mapa de
+MercaFabrick y en la nube; un enlace que una las tres piezas; avisos por
+webhook, SMS y correo; chat cifrado de extremo a extremo.
+
+**Backend (`api-telefono/api/mercado.ts`, `_avisos.ts`)** — desplegado a
+`fabri-api` (producción):
+
+- Enlace `E-XXXX-XXXX` de un solo uso y 10 minutos: `enlace_crear`,
+  `enlace_canjear`, `enlace_estado`, `enlace_revocar`. El canje entrega un
+  token **acotado a la tienda** (no la clave del dueño) y el secreto del chat.
+- El secreto se guarda como sobre AES-GCM con clave derivada del código y su
+  hash; al canjear se descifra una vez y se borra (`secreto_sobre = ''`).
+- Chat con `cifrado`/`iv`/`enlace_id` en `mercado_mensajes`; el servidor nunca
+  abre el mensaje. Compatible con mensajes en claro anteriores.
+- Avisos *fail-safe* (`_avisos.ts`): webhook firmado `t=…,v1=…`
+  (HMAC-SHA256), SMS por httpSMS y correo por Resend; `avisos_estado` informa
+  qué canal está configurado. Sin variables de entorno, no rompen nada.
+- Correo opcional del comprador (`cliente_email`) para la confirmación.
+- **Bug corregido**: `entero(v, tope)` no es un valor por defecto; el chat
+  pedía `entero(limite, 50)` y recibía 0 → mostraba sólo el último mensaje.
+  Ahora usa `entero(cuerpo.limite, 100) || 50`.
+- Límite de Vercel: `vercel.json` compilaba también `_avisos.ts` como función
+  (13 > 12 del plan Hobby). El glob quedó en `api/[!_.]*.ts`.
+
+**App maestra (1.2.1, versionCode 3)**:
+
+- `Sec.kt`: HKDF-SHA256 + AES-GCM del chat (`b64u`, `hkdf`, `claveChat`,
+  `cifrarChat`, `descifrarChat`).
+- `Shop.kt`: `crearTienda` con GPS, `enlaceCrear`, `enlaces`, `pedidos`,
+  `mensajes`, `enviarCifrado`, `guardarSecreto`/`secreto`, `leerChat`.
+- **Cuenta de la nube**: `local_crear` exige dueño, así que la cuenta del
+  dispositivo se replica en `/api/auth` con el mismo correo y contraseña; el
+  token se guarda cifrado con el Keystore y viaja como Bearer con
+  `x-dispositivo`. Si no hay red, la app sigue local.
+- `MainActivity.kt`: «Crear mi tienda aquí» (nombre, rubro, dirección,
+  comuna, teléfono, «Usar mi ubicación»), «Enlace con MercaFabrick»
+  (generar/compartir/abrir) y «Pedidos y chat» (pedidos, hilos, leer y
+  responder cifrado).
+- Manifest: `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`.
+
+**MercaFabrick (1.4.6, versionCode 13)**:
+
+- `?enlace=` y `merca://enlace/CODE` (intent-filter + `singleTop`) abren la
+  pantalla, canjean y centran el mapa en la tienda.
+- Pantalla «Conectar con mi tienda», sección «Enlace con mi tienda» en Cuenta
+  y acceso desde el login para invitados («Tengo un código…»).
+- Chat cifrado con WebCrypto (HKDF + AES-GCM), banner de candado.
+- `abrirEnlace` reintenta hasta ~9 s hasta que `MercaApp` exista (el documento
+  nuevo borraba `window.__enlacePendiente`).
+
+**Nube**: `web/conectar.html` publicado en `forge-core-stock.vercel.app`
+(formatea el código, copia y abre `merca://enlace/…`).
+
+**Verificación real (no simulada)**:
+
+- `node /tmp/prueba-enlace.js` contra producción: cuenta → tienda → enlace →
+  canje → mensaje cifrado del cliente → respuesta cifrada del dueño → ambos
+  leen y descifran → segundo canje 404 → el token no puede subir catálogo
+  (401) → `enlace_estado` lista el dispositivo → borrar tienda. **TODO OK**.
+- Navegador headless (CDP) con la copia de `www`: `conectar.html` arma
+  `merca://enlace/E7K2M9Q4`; la app canjea desde `?enlace=`; el invitado llega
+  al enlace desde el login; WebCrypto → Node y Node → WebCrypto descifran
+  («mensaje desde el teléfono 📱» / «respuesta desde la nube ☁️»); cero
+  errores de consola.
+- APK: `FORGE-CORE-STOCK-1.2.1.apk` (124 KB) y `MercaFabrick-1.4.6.apk`
+  (3.1 MB) copiadas a `/storage/emulated/0/Download/`.
+
+**Pendiente**:
+
+- Probar en el teléfono: GPS real, permiso de ubicación, deep link entre apps
+  y teclado del chat. Aquí no hay Android.
+- Configurar canales si se quieren: `WEBHOOK_PEDIDOS_URL`/`_SECRETO`,
+  `HTTPSMS_API_KEY`/`HTTPSMS_FROM`, `RESEND_API_KEY`/`AVISOS_EMAIL_FROM` en
+  Vercel (`avisos_estado` debe pasar a `true`).
+- El secreto del chat sólo existe en el teléfono que generó el enlace.

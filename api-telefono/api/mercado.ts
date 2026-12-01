@@ -132,11 +132,14 @@
 // ---------------------------------------------------------------------------
 
 import type { IncomingMessage, ServerResponse } from 'http';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 // @ts-ignore: `_auth.js` es JavaScript puro, sin declaraciones de tipos.
 import { sha256hex, huellaDispositivo, iguales, dispositivo as normDispositivo } from './_auth.js';
 // @ts-ignore: `_push.js` es JavaScript puro: VAPID y cifrado Web Push sin dependencias.
 import { enviar as enviarPush } from './_push.js';
+import {
+  avisarPedido, configAvisos, telefonoE164, emailValido,
+} from './_avisos.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -342,6 +345,89 @@ function codigoVerificacion(): string {
   return s;
 }
 
+/* ── enlace entre apps (25) ─────────────────────────────────────────────── */
+
+/** Código de emparejamiento: `E` + 8 caracteres sin confundibles. */
+function codigoEnlace(): string {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = randomBytes(8);
+  let s = 'E';
+  for (let i = 0; i < 8; i++) s += abc[b[i] % abc.length];
+  return s;
+}
+
+/** Deja el código comparable: acepta minúsculas, guiones y espacios. */
+function comparableEnlace(v: unknown): string {
+  let s = String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!s) return '';
+  if (!s.startsWith('E')) s = 'E' + s;
+  return s.slice(0, 9);
+}
+
+/** Se muestra como `E-7K2M-9Q4` (legible y fácil de dictar). */
+function enlaceVisible(codigo: string): string {
+  const c = comparableEnlace(codigo).slice(1);
+  return 'E-' + c.slice(0, 4) + '-' + c.slice(4);
+}
+
+function hashEnlace(codigo: string): string {
+  return sha256hex('enlace:' + comparableEnlace(codigo));
+}
+
+function hashTokenEnlace(token: string): string {
+  return sha256hex('enlace-token:' + String(token));
+}
+
+/**
+ * Sobre del secreto: el servidor guarda el secreto cifrado con una clave que
+ * sale DEL CÓDIGO (que no guarda, sólo su hash). Al canjear se descifra una
+ * vez y se borra; desde ese momento la base no puede reconstruir la clave del
+ * chat aunque alguien la lea entera.
+ */
+function sobreSecreto(secreto: string, codigo: string): string {
+  const clave = createHash('sha256').update('sobre:' + comparableEnlace(codigo)).digest();
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', clave, iv);
+  const cuerpo = Buffer.concat([c.update(secreto, 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), cuerpo]).toString('base64url');
+}
+
+function abrirSobre(sobre: string, codigo: string): string {
+  try {
+    const b = Buffer.from(String(sobre || ''), 'base64url');
+    if (b.length < 29) return '';
+    const clave = createHash('sha256').update('sobre:' + comparableEnlace(codigo)).digest();
+    const d = createDecipheriv('aes-256-gcm', clave, b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
+  } catch (e) { return ''; }
+}
+
+/**
+ * Autoriza un token de enlace: sólo sirve para SU tienda y sólo para el chat y
+ * la lectura del catálogo. Devuelve la fila del token o null.
+ */
+async function autorizarEnlace(pool: any, localId: string, token: string) {
+  const t = texto(token, 80).trim();
+  if (!t || !localId) return null;
+  try {
+    const r = await pool.query(
+      `SELECT t.id,t.enlace_id,t.local_id,t.plataforma,t.nombre
+         FROM mercado_enlace_tokens t
+         JOIN mercado_enlaces e ON e.id = t.enlace_id
+        WHERE t.token_hash = $1 AND t.local_id = $2
+          AND t.revocado = false AND e.revocado = false
+        LIMIT 1`,
+      [hashTokenEnlace(t), localId]
+    );
+    const f = r.rows[0];
+    if (!f) return null;
+    pool.query(`UPDATE mercado_enlace_tokens SET ultimo = now() WHERE id = $1`, [f.id])
+      .catch(() => { /* la marca de vida es informativa */ });
+    return f;
+  } catch (e) { return null; }
+}
+
 /** Deja el código de verificación como se guarda: `V7K2M9Q4P`. */
 function verificacionComparable(v: unknown): string {
   let s = String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -536,6 +622,9 @@ async function asegurar(pool: any) {
       actualizado TIMESTAMPTZ NOT NULL DEFAULT now()
     )`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_mercado_productos_local ON ${T_PRODUCTOS} (local_id)`);
+  /* Correo del comprador: sólo para la confirmación del pedido. Opcional y
+     nunca obligatorio (mucha gente compra sin correo). */
+  await pool.query(`ALTER TABLE ${T_PEDIDOS} ADD COLUMN IF NOT EXISTS cliente_email TEXT NOT NULL DEFAULT ''`);
   // Descuento del producto: lo fija el dueño (0–90 %). `oferta_hasta` es un
   // unix en segundos; 0 = sin vencimiento. El porcentaje que se cobra se
   // calcula en el servidor (`dctoVigente`), nunca en el navegador.
@@ -703,6 +792,58 @@ async function asegurar(pool: any) {
     )`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_mercado_mensajes_local
                     ON mercado_mensajes (local_id, creado DESC)`);
+  /* Chat cifrado de extremo a extremo (25). `cifrado` dice cómo interpretar
+     `texto`: vacío = claro (compatibilidad); `aes-gcm` = base64 con su IV.
+     `enlace_id` separa la conversación de cada dispositivo emparejado. */
+  await pool.query(`ALTER TABLE mercado_mensajes ADD COLUMN IF NOT EXISTS cifrado TEXT NOT NULL DEFAULT ''`);
+  await pool.query(`ALTER TABLE mercado_mensajes ADD COLUMN IF NOT EXISTS iv TEXT NOT NULL DEFAULT ''`);
+  await pool.query(`ALTER TABLE mercado_mensajes ADD COLUMN IF NOT EXISTS enlace_id TEXT NOT NULL DEFAULT ''`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_mercado_mensajes_enlace
+                      ON mercado_mensajes (enlace_id, creado DESC)`);
+
+  /* ── 25 · El enlace que une las tres piezas ────────────────────────────
+     Un solo código (`E-XXXX-XXXX`) empareja la app maestra (FORGE CORE
+     STOCK), MercaFabrick y la nube. Lo genera el dueño con su clave de
+     tienda; la otra app lo canjea UNA vez (10 minutos) y recibe:
+       · un token acotado a ESA tienda (no la clave del dueño: no puede subir
+         catálogo, cambiar precios ni borrar productos),
+       · el secreto del chat, que el servidor entrega una vez y después no
+         puede recuperar.
+     Con ese secreto las dos apps derivan la misma clave AES-GCM (HKDF) y los
+     mensajes viajan cifrados: acá sólo queda el sobre. */
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS mercado_enlaces (
+      id            TEXT PRIMARY KEY,
+      local_id      TEXT NOT NULL,
+      dueno_id      TEXT NOT NULL DEFAULT '',
+      codigo_hash   TEXT NOT NULL,
+      secreto_hash  TEXT NOT NULL DEFAULT '',
+      secreto_sobre TEXT NOT NULL DEFAULT '',
+      creado        TIMESTAMPTZ NOT NULL DEFAULT now(),
+      expira        TIMESTAMPTZ NOT NULL,
+      usado         BOOLEAN NOT NULL DEFAULT false,
+      revocado      BOOLEAN NOT NULL DEFAULT false
+    )`);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_mercado_enlaces_codigo
+                      ON mercado_enlaces (codigo_hash)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_mercado_enlaces_local
+                      ON mercado_enlaces (local_id, creado DESC)`);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS mercado_enlace_tokens (
+      id         TEXT PRIMARY KEY,
+      enlace_id  TEXT NOT NULL,
+      local_id   TEXT NOT NULL,
+      token_hash TEXT NOT NULL,
+      plataforma TEXT NOT NULL DEFAULT '',
+      nombre     TEXT NOT NULL DEFAULT '',
+      creado     TIMESTAMPTZ NOT NULL DEFAULT now(),
+      ultimo     TIMESTAMPTZ,
+      revocado   BOOLEAN NOT NULL DEFAULT false
+    )`);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_mercado_enlace_tokens_hash
+                      ON mercado_enlace_tokens (token_hash)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_mercado_enlace_tokens_local
+                      ON mercado_enlace_tokens (local_id, creado DESC)`);
 
   /* C11 · Direcciones del comprador. `alias` es lo que ve primero («casa»,
      «trabajo»); lat/lon son el pin del mapa y 0 significa «sin punto». Una
@@ -1742,6 +1883,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         'direcciones_listar', 'direccion_guardar', 'direccion_borrar',
         'resenas_listar', 'resena_crear', 'resenas_mias', 'resenas_panel', 'resena_moderar',
         'ventas_serie', 'resumen',
+        'enlace_crear', 'enlace_canjear', 'enlace_estado', 'enlace_revocar', 'avisos_estado',
       ],
     });
   }
@@ -2608,7 +2750,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       let cliente_pg: any = null;
       const localId = idLocal(cuerpo.local_id);
       const rl = await pool.query(
-        `SELECT id,nombre,minimo,abierto,entrega,envio,activo FROM ${T_LOCALES} WHERE id = $1`, [localId]
+        `SELECT id,nombre,minimo,abierto,entrega,envio,activo,telefono FROM ${T_LOCALES} WHERE id = $1`, [localId]
       );
       const local = rl.rows[0];
       if (!local || !local.activo) return json(res, { ok: false, error: 'local no encontrado' }, 404);
@@ -2723,6 +2865,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       // El local tiene que poder responder: nombre y teléfono son la única
       // forma de avisar y de que el comprador recupere el pedido sin enlace.
       const nombreCliente = texto(cuerpo.cliente, 120).trim();
+      // Correo opcional: sólo para la confirmación. Nunca obligatorio.
+      const emailCompra = emailValido(cuerpo.email || cuerpo.cliente_email);
       const telefono = texto(cuerpo.telefono, 30).replace(/[^\d+]/g, '');
       if (nombreCliente.length < 2) {
         return json(res, { ok: false, codigo: 'SIN_NOMBRE', error: 'falta el nombre de quien pide' }, 400);
@@ -2806,9 +2950,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
                (id,local_id,codigo,cliente,telefono,items,subtotal,envio,total,entrega,
                 direccion,nota,estado,seguimiento,idempotencia,ahorro,
                 comuna_entrega,referencia_entrega,metodo_pago,pago_con,vuelto,clave_entrega,
-                cliente_id,verificacion)
+                cliente_id,verificacion,cliente_email)
              VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,'nuevo',$13,$14,$15,
-                     $16,$17,$18,$19,$20,$21,$22,$23)`,
+                     $16,$17,$18,$19,$20,$21,$22,$23,$24)`,
             [id, localId, codigo, nombreCliente, telefono,
               JSON.stringify(items.map((x) => ({
                 sku: x.sku, codigo: x.codigo || '', nombre: x.nombre, precio: x.precio,
@@ -2819,7 +2963,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
               subtotal, envio, total, entrega,
               direccion, nota, seguimiento, idem, ahorro,
               comunaEntrega, referenciaEntrega, pago, efectivo.dado, efectivo.vuelto, claveEntrega,
-              clienteId, verificacion]
+              clienteId, verificacion, emailCompra]
           );
           await cliente_pg.query(
             `INSERT INTO ${T_EVENTOS} (pedido_id, estado, actor, nota)
@@ -2867,6 +3011,19 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         // guardado y, si el push tarda, se corta solo.
         try { await avisarLocal(pool, localId, { codigo, total, cliente: nombreCliente, entrega }); }
         catch (e) { /* el pedido ya está guardado: el aviso es opcional */ }
+        /* Avisos externos (webhook firmado, SMS por httpSMS y correo de
+           confirmación). Van al final y con timeout propio: si un canal está
+           caído, el pedido ya existe y la respuesta no cambia. */
+        try {
+          await avisarPedido({
+            id, codigo, estado: 'nuevo', total, entrega,
+            cliente: nombreCliente, cliente_email: emailCompra,
+            telefono, local_id: localId, local_nombre: local.nombre,
+            local_telefono: local.telefono, seguimiento,
+            items: items.map((x) => ({ nombre: x.nombre, cantidad: x.cantidad })),
+            sitio: sitioPublico(),
+          }, 'creado');
+        } catch (e) { /* el pedido ya está guardado */ }
         return json(res, {
           ok: true, accion, id, codigo, seguimiento, subtotal, envio, total, ahorro, estado: 'nuevo',
           // Fase 3: el comprador necesita ver el vuelto y el código de entrega
@@ -3807,6 +3964,26 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       let avisados = 0;
       try { avisados = await avisarCambio(pool, pedidoId, estado); }
       catch (e) { /* el estado ya está guardado: el aviso es opcional */ }
+      /* SMS y webhook del cambio de estado. Sólo interesan los hitos: «listo»
+         (el comprador tiene que ir) y «entregado»/«cancelado» (cierre). */
+      try {
+        const pv = await pool.query(
+          `SELECT p.codigo,p.telefono,p.cliente,p.cliente_email,
+                  p.total::float8 AS total,p.entrega,p.seguimiento,
+                  l.nombre AS local_nombre,l.telefono AS local_telefono
+             FROM ${T_PEDIDOS} p JOIN ${T_LOCALES} l ON l.id = p.local_id
+            WHERE p.id = $1 LIMIT 1`, [pedidoId]
+        );
+        const f = pv.rows[0];
+        if (f) {
+          await avisarPedido({
+            id: pedidoId, codigo: f.codigo, estado, total: f.total, entrega: f.entrega,
+            cliente: f.cliente, cliente_email: f.cliente_email, telefono: f.telefono,
+            local_id: localId, local_nombre: f.local_nombre, local_telefono: f.local_telefono,
+            seguimiento: f.seguimiento, sitio: sitioPublico(),
+          }, 'estado');
+        }
+      } catch (e) { /* el estado ya está guardado */ }
       return json(res, {
         ok: true, accion, cambiados: 1, estado, avisados,
         ...(devueltos ? { stock_devuelto: devueltos } : {}),
@@ -4014,9 +4191,198 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
 
     /* ── C12 · Chat cliente ↔ local ─────────────────────────────────── */
+    /* ── 25 · el enlace que une las tres piezas ────────────────────────────
+       `enlace_crear` lo llama la app maestra (o el panel) con la clave de la
+       tienda. Genera un código de un solo uso y devuelve, UNA sola vez, el
+       secreto que las dos apps usarán para cifrar el chat. */
+    if (accion === 'enlace_crear') {
+      const localId = idLocal(cuerpo.local_id);
+      const { local, motivo } = await autorizarLocal(pool, req, localId, texto(cuerpo.clave, 60));
+      if (!local) return json(res, { ok: false, error: 'no autorizado', codigo: motivo }, 401);
+
+      // Un enlace vivo por tienda: al crear otro, el anterior deja de servir.
+      await pool.query(
+        `UPDATE mercado_enlaces SET revocado = true
+          WHERE local_id = $1 AND revocado = false AND usado = false`,
+        [localId]
+      ).catch(() => { /* tabla recién creada */ });
+
+      const codigo = codigoEnlace();
+      const secreto = randomBytes(32).toString('base64url');
+      const id = 'enl-' + randomBytes(12).toString('hex');
+      const expira = new Date(Date.now() + 10 * 60 * 1000);
+      await pool.query(
+        `INSERT INTO mercado_enlaces
+           (id,local_id,dueno_id,codigo_hash,secreto_hash,secreto_sobre,expira)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [id, localId, String(local.dueno_id || ''), hashEnlace(codigo),
+          sha256hex('secreto:' + secreto), sobreSecreto(secreto, codigo), expira.toISOString()]
+      );
+
+      const visible = enlaceVisible(codigo);
+      return json(res, {
+        ok: true, accion,
+        enlace: {
+          id,
+          codigo: visible,
+          /* El mismo código en tres formas: para dictar, para abrir la nube y
+             para que Android abra la otra app directamente. */
+          url: sitioPublico() + '/conectar.html?enlace=' + comparableEnlace(codigo),
+          esquema: 'merca://enlace/' + comparableEnlace(codigo),
+          expira: expira.toISOString(),
+          secreto,
+          local: { id: localId, nombre: local.nombre },
+        },
+      });
+    }
+
+    /* Canjea el enlace. Es público a propósito: el código ES la credencial.
+       Devuelve un token acotado a la tienda y el secreto del chat. */
+    if (accion === 'enlace_canjear') {
+      const codigo = comparableEnlace(cuerpo.codigo || cuerpo.enlace);
+      if (!codigo || codigo.length < 5) {
+        return json(res, { ok: false, error: 'falta el código del enlace', codigo: 'SIN_CODIGO' }, 400);
+      }
+      const r = await pool.query(
+        `SELECT e.id,e.local_id,e.secreto_sobre,e.expira,
+                l.nombre,l.marca,l.logo,l.rubro,l.direccion,l.comuna,
+                l.lat::float8 AS lat, l.lon::float8 AS lon, l.abierto,l.telefono
+           FROM mercado_enlaces e
+           JOIN ${T_LOCALES} l ON l.id = e.local_id
+          WHERE e.codigo_hash = $1 AND e.usado = false AND e.revocado = false
+            AND e.expira > now()
+          LIMIT 1`,
+        [hashEnlace(codigo)]
+      );
+      const fila = r.rows[0];
+      if (!fila) {
+        return json(res, {
+          ok: false, codigo: 'ENLACE_VENCIDO',
+          error: 'ese enlace no sirve: puede estar vencido, ya usado o haber sido reemplazado',
+        }, 404);
+      }
+      const secreto = abrirSobre(fila.secreto_sobre, codigo);
+      if (!secreto) {
+        return json(res, {
+          ok: false, codigo: 'ENLACE_DANADO',
+          error: 'el enlace está incompleto: genera uno nuevo desde la app maestra',
+        }, 409);
+      }
+      // Un solo uso: se marca y se borra el sobre en la misma escritura.
+      const u = await pool.query(
+        `UPDATE mercado_enlaces SET usado = true, secreto_sobre = ''
+          WHERE id = $1 AND usado = false RETURNING id`,
+        [fila.id]
+      );
+      if (!u.rowCount) {
+        return json(res, { ok: false, codigo: 'ENLACE_VENCIDO', error: 'ese enlace ya fue usado' }, 409);
+      }
+
+      const token = randomBytes(32).toString('base64url');
+      const tokId = 'tok-' + randomBytes(10).toString('hex');
+      await pool.query(
+        `INSERT INTO mercado_enlace_tokens (id,enlace_id,local_id,token_hash,plataforma,nombre)
+         VALUES ($1,$2,$3,$4,$5,$6)`,
+        [tokId, fila.id, fila.local_id, hashTokenEnlace(token),
+          texto(cuerpo.plataforma, 20).trim() || 'merca',
+          texto(cuerpo.nombre, 40).trim() || 'Cliente']
+      );
+
+      return json(res, {
+        ok: true, accion,
+        enlace: { id: fila.id, token, plataforma: texto(cuerpo.plataforma, 20).trim() || 'merca', secreto },
+        local: {
+          id: fila.local_id, nombre: fila.nombre, marca: fila.marca || '',
+          logo: fila.logo || '', rubro: fila.rubro, direccion: fila.direccion || '',
+          comuna: fila.comuna || '', lat: fila.lat, lon: fila.lon,
+          abierto: fila.abierto !== false, telefono: fila.telefono || '',
+        },
+      });
+    }
+
+    /* Estado del enlace para el dueño: qué dispositivos están conectados y
+       cuándo se les vio por última vez. Nunca devuelve tokens ni el secreto. */
+    if (accion === 'enlace_estado') {
+      const localId = idLocal(cuerpo.local_id);
+      const { local, motivo } = await autorizarLocal(pool, req, localId, texto(cuerpo.clave, 60));
+      if (!local) return json(res, { ok: false, error: 'no autorizado', codigo: motivo }, 401);
+      const en = await pool.query(
+        `SELECT id,creado,expira,usado,revocado FROM mercado_enlaces
+          WHERE local_id = $1 ORDER BY creado DESC LIMIT 20`, [localId]
+      );
+      const tk = await pool.query(
+        `SELECT id,enlace_id,plataforma,nombre,creado,ultimo,revocado
+           FROM mercado_enlace_tokens WHERE local_id = $1
+          ORDER BY creado DESC LIMIT 50`, [localId]
+      );
+      return json(res, {
+        ok: true, accion,
+        enlaces: en.rows.map((f: any) => ({
+          id: f.id, creado: f.creado, expira: f.expira,
+          usado: f.usado, revocado: f.revocado,
+        })),
+        dispositivos: tk.rows.map((f: any) => ({
+          id: f.id, enlace_id: f.enlace_id, plataforma: f.plataforma,
+          nombre: f.nombre, creado: f.creado, ultimo: f.ultimo, revocado: f.revocado,
+        })),
+      });
+    }
+
+    /* Corta el acceso de un dispositivo (o de un enlace entero). */
+    if (accion === 'enlace_revocar') {
+      const localId = idLocal(cuerpo.local_id);
+      const { local, motivo } = await autorizarLocal(pool, req, localId, texto(cuerpo.clave, 60));
+      if (!local) return json(res, { ok: false, error: 'no autorizado', codigo: motivo }, 401);
+      const tokenId = texto(cuerpo.token_id, 60).trim();
+      const enlaceId = texto(cuerpo.enlace_id, 60).trim();
+      let cortados = 0;
+      if (tokenId) {
+        const r = await pool.query(
+          `UPDATE mercado_enlace_tokens SET revocado = true
+            WHERE id = $1 AND local_id = $2 AND revocado = false`, [tokenId, localId]
+        );
+        cortados = r.rowCount || 0;
+      } else if (enlaceId) {
+        const r = await pool.query(
+          `UPDATE mercado_enlaces SET revocado = true
+            WHERE id = $1 AND local_id = $2 AND revocado = false`, [enlaceId, localId]
+        );
+        await pool.query(
+          `UPDATE mercado_enlace_tokens SET revocado = true
+            WHERE enlace_id = $1 AND local_id = $2 AND revocado = false`, [enlaceId, localId]
+        );
+        cortados = r.rowCount || 0;
+      } else {
+        return json(res, { ok: false, error: 'falta token_id o enlace_id' }, 400);
+      }
+      return json(res, { ok: true, accion, cortados });
+    }
+
+    /* Qué canales de aviso están configurados. Sin secretos: sólo sí o no. */
+    if (accion === 'avisos_estado') {
+      return json(res, { ok: true, accion, canales: configAvisos() });
+    }
+
+    /* ── chat (25: cifrado de extremo a extremo) ────────────────────────────
+       Tres formas de entrar:
+         · `enlace` (token del dispositivo emparejado) → hilo de ESE enlace,
+         · `clave`  (dueño)                            → puede responder en el
+                                                          hilo que indique
+                                                          `enlace_id`,
+         · `Bearer` (cuenta del comprador)             → hilo general.
+       Si `cifrado = "aes-gcm"`, `texto` es el base64 del ciphertext y `iv` su
+       vector: el servidor guarda y devuelve exactamente eso, nunca lo abre. */
     if (accion === 'mensaje_enviar') {
       const localId = idLocal(cuerpo.local_id);
-      const msg = texto(cuerpo.texto, 1000).trim();
+      const cifrado = texto(cuerpo.cifrado, 20).trim().toLowerCase();
+      const iv = texto(cuerpo.iv, 40).trim();
+      if (cifrado && cifrado !== 'aes-gcm') {
+        return json(res, { ok: false, error: 'cifrado no soportado (usa aes-gcm)' }, 400);
+      }
+      if (cifrado && !iv) {
+        return json(res, { ok: false, error: 'falta el IV del mensaje cifrado' }, 400);
+      }
+      const msg = textoLargo(cuerpo.texto, cifrado ? 8000 : 1000).trim();
       if (!localId) return json(res, { ok: false, error: 'falta el local' }, 400);
       if (!msg) return json(res, { ok: false, error: 'el mensaje va vacío' }, 400);
       const rl = await pool.query(
@@ -4025,14 +4391,31 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const local = rl.rows[0];
       if (!local || !local.activo) return json(res, { ok: false, error: 'local no encontrado' }, 404);
 
-      const acceso = await cuentaDe(pool, req);
-      const dueno = await autorizarLocal(pool, req, localId, texto(cuerpo.clave, 60));
+      const tok = await autorizarEnlace(pool, localId, texto(cuerpo.enlace, 80));
+      const acceso = tok ? { usuario: null as any } : await cuentaDe(pool, req);
+      const dueno: any = tok ? { local: null } : await autorizarLocal(pool, req, localId, texto(cuerpo.clave, 60));
+
       let autor = 'cliente';
       let usuarioId = '';
       let nombre = '';
-      if (dueno.motivo === null && dueno.local) {
+      let enlaceId = '';
+      if (tok) {
+        autor = 'cliente';
+        usuarioId = 'enlace:' + tok.id;
+        nombre = String(tok.nombre || 'Cliente');
+        enlaceId = String(tok.enlace_id);
+      } else if (dueno.local) {
         autor = 'local';
         nombre = String(dueno.local.nombre || 'Local');
+        // Responder a un hilo concreto (el de un dispositivo emparejado).
+        const pedidoEnlace = texto(cuerpo.enlace_id, 60).trim();
+        if (pedidoEnlace) {
+          const ok = await pool.query(
+            `SELECT 1 FROM mercado_enlace_tokens WHERE enlace_id = $1 AND local_id = $2 LIMIT 1`,
+            [pedidoEnlace, localId]
+          );
+          enlaceId = ok.rowCount ? pedidoEnlace : '';
+        }
       } else if (acceso.usuario) {
         usuarioId = String(acceso.usuario.id || '');
         nombre = String(acceso.usuario.nombre || acceso.usuario.email || '');
@@ -4044,15 +4427,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       }
 
       const ins = await pool.query(
-        `INSERT INTO mercado_mensajes (local_id,pedido_id,autor,usuario_id,nombre,texto)
-         VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,creado`,
-        [localId, texto(cuerpo.pedido_id, 60).trim(), autor, usuarioId, nombre, msg]
+        `INSERT INTO mercado_mensajes
+           (local_id,pedido_id,autor,usuario_id,nombre,texto,cifrado,iv,enlace_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,creado`,
+        [localId, texto(cuerpo.pedido_id, 60).trim(), autor, usuarioId, nombre, msg,
+          cifrado, cifrado ? iv : '', enlaceId]
       );
       return json(res, {
         ok: true,
         mensaje: {
           id: ins.rows[0].id, local_id: localId, pedido_id: texto(cuerpo.pedido_id, 60).trim(),
-          autor, nombre, texto: msg, creado: ins.rows[0].creado,
+          autor, nombre, texto: msg, cifrado, iv: cifrado ? iv : '',
+          enlace_id: enlaceId, creado: ins.rows[0].creado,
         },
       });
     }
@@ -4065,20 +4451,33 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       );
       if (!rl.rows[0]) return json(res, { ok: false, error: 'local no encontrado' }, 404);
 
-      const acceso = await cuentaDe(pool, req);
-      const dueno = await autorizarLocal(pool, req, localId, texto(cuerpo.clave, 60));
-      if (!dueno.local && !acceso.usuario) {
+      const tok = await autorizarEnlace(pool, localId, texto(cuerpo.enlace, 80));
+      const dueno = tok ? { local: null as any } : await autorizarLocal(pool, req, localId, texto(cuerpo.clave, 60));
+      const acceso = (tok || dueno.local) ? { usuario: null as any } : await cuentaDe(pool, req);
+      if (!tok && !dueno.local && !acceso.usuario) {
         return json(res, { ok: false, error: 'no autorizado', codigo: 'SIN_CUENTA' }, 401);
       }
-      const limite = Math.max(1, Math.min(100, entero(cuerpo.limite, 50)));
-      const m = await pool.query(
-        `SELECT id,local_id,pedido_id,autor,usuario_id,nombre,texto,creado
-           FROM mercado_mensajes WHERE local_id = $1 ORDER BY creado DESC LIMIT $2`,
-        [localId, limite]
-      );
+
+      const limite = Math.max(1, Math.min(100, entero(cuerpo.limite, 100) || 50));
+      // El dispositivo emparejado sólo ve su hilo; el dueño ve todos y puede
+      // filtrar por `enlace_id`. La cuenta ve el hilo general de la tienda.
+      const filtroEnlace = tok
+        ? String(tok.enlace_id)
+        : texto(cuerpo.enlace_id, 60).trim();
+      const m = filtroEnlace
+        ? await pool.query(
+          `SELECT id,local_id,pedido_id,autor,usuario_id,nombre,texto,cifrado,iv,enlace_id,creado
+             FROM mercado_mensajes WHERE local_id = $1 AND enlace_id = $2
+            ORDER BY creado DESC LIMIT $3`,
+          [localId, filtroEnlace, limite])
+        : await pool.query(
+          `SELECT id,local_id,pedido_id,autor,usuario_id,nombre,texto,cifrado,iv,enlace_id,creado
+             FROM mercado_mensajes WHERE local_id = $1 ORDER BY creado DESC LIMIT $2`,
+          [localId, limite]);
       return json(res, {
         ok: true,
         local: { id: localId, nombre: rl.rows[0].nombre },
+        enlace_id: filtroEnlace || '',
         mensajes: m.rows.reverse(),
       });
     }

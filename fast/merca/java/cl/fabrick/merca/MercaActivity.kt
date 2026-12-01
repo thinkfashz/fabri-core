@@ -58,9 +58,61 @@ class MercaActivity : Activity() {
     private var panelArranque: TextView? = null
     /** Ya se probó cargar desde los assets (segundo intento). */
     @Volatile private var intentoDesdeAssets = false
+    /** Código del enlace (`merca://enlace/E-XXXX-XXXX`) con el que abrieron. */
+    private var enlacePendiente: String? = null
+
+    /** Saca el código del enlace de un intent. Acepta mayúsculas y guiones. */
+    private fun codigoDeEnlace(i: Intent?): String? {
+        val d = i?.data ?: return null
+        if (!"merca".equals(d.scheme, true)) return null
+        if (!"enlace".equals(d.host, true)) return null
+        val crudo = d.lastPathSegment ?: d.getQueryParameter("enlace") ?: return null
+        return crudo.uppercase().replace(Regex("[^A-Z0-9]"), "").take(12).ifBlank { null }
+    }
+
+    /**
+     * Pasa el código a la interfaz, que abre la pantalla y lo canjea.
+     *
+     * La WebView puede tardar: si `MercaApp` todavía no existe se reintenta
+     * (hasta ~9 s) en vez de dejar el código en una variable global que el
+     * siguiente documento borra. Cuando la interfaz lo toma, se limpia el
+     * pendiente para no canjear dos veces el mismo código.
+     */
+    private fun abrirEnlace(codigo: String, intento: Int = 0) {
+        val v = web ?: return
+        val seguro = codigo.uppercase().replace(Regex("[^A-Z0-9]"), "")
+        handler.postDelayed({
+            try {
+                v.evaluateJavascript(
+                    "(function(){try{" +
+                        "if(window.MercaApp&&window.MercaApp.canjearEnlace){" +
+                        "window.MercaApp.canjearEnlace('" + seguro + "');return 'ok';}" +
+                        "window.__enlacePendiente='" + seguro + "';return 'wait';" +
+                        "}catch(e){return 'err';}})();"
+                ) { resultado ->
+                    val r = resultado ?: ""
+                    if (r.contains("ok")) {
+                        enlacePendiente = null
+                    } else if (r.contains("wait") && intento < 12) {
+                        abrirEnlace(seguro, intento + 1)
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.e("merca", "no se pudo pasar el enlace", t)
+            }
+        }, if (intento == 0) 400L else 700L)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        val c = codigoDeEnlace(intent) ?: return
+        enlacePendiente = c
+        abrirEnlace(c, 0)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enlacePendiente = codigoDeEnlace(intent)
         try {
             arrancar()
         } catch (t: Throwable) {
@@ -153,6 +205,9 @@ class MercaActivity : Activity() {
                 handler.postDelayed({
                     if (!listo && panelArranque != null) pintarDiagnostico()
                 }, 1500)
+                /* Si abrieron la app con `merca://enlace/…`, se canjea ahora
+                   que la interfaz ya existe. */
+                enlacePendiente?.let { abrirEnlace(it) }
             }
         }
 

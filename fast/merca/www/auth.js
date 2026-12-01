@@ -237,6 +237,10 @@
 
     html += '<div id="mf-error" role="alert" aria-live="polite"></div>';
     html += '<div id="mf-estado" aria-live="polite"></div>';
+    /* Salida para quien no quiere (o no puede) crear cuenta: el enlace con
+       la tienda no necesita sesión. */
+    html += '<button type="button" class="mfa-enlace" id="mfa-conectar">' +
+      "Tengo un código: conectar con mi tienda</button>";
     html += '<p class="mfa-version">MercaFabrick v' + (window.MF_VERSION || "1.2.0") + "</p>";
 
     panel.innerHTML = html;
@@ -246,6 +250,14 @@
 
   var engancharEventos = function (panel) {
     var form = panel.querySelector("#mfa-form");
+
+    var irAConectar = panel.querySelector("#mfa-conectar");
+    if (irAConectar) {
+      irAConectar.onclick = function () {
+        cerrarPantalla();
+        if (window.MercaApp && window.MercaApp.ir) window.MercaApp.ir("conectar");
+      };
+    }
 
     panel.querySelectorAll("[data-modo]").forEach(function (b) {
       b.onclick = function () {
