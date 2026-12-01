@@ -60,6 +60,16 @@ class LiteActivity : Activity() {
     private var chatCon = ""
     private var chatLineas = listOf<String>()
     private var pedidosLineas = listOf<String>()
+    /* 26 · avisos locales (SMS, correo y webhook desde este equipo) */
+    private var avIniciado = false
+    private var avSms = false
+    private var avCorreo = false
+    private var avWebhook = false
+    private var avSsl = true
+    private var avisosMsg = ""
+    private var avisosOk = true
+    private var avisosOcupado = false
+    private var pedidosDatos = listOf<JSONObject>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,7 +115,7 @@ class LiteActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(24), dp(24)))
         addView(Ui.text(this@LiteActivity, "FORGE CORE STOCK", 16f, C.TX, true).apply { letterSpacing = 0.08f }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(10) })
-        addView(Ui.text(this@LiteActivity, "v1.2.0 · ${db.ftsMode()}", 11f, C.MUTED).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(
+        addView(Ui.text(this@LiteActivity, "v1.2.2 · ${db.ftsMode()}", 11f, C.MUTED).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f })
     }
 
@@ -652,6 +662,7 @@ class LiteActivity : Activity() {
 
         enlaceUI(box, cfg)
         pedidosChatUI(box, cfg)
+        avisosUI(box, cfg)
 
         val fallos = db.raw("SELECT at, motivo FROM shop_fallos ORDER BY id DESC LIMIT 3").second
         if (fallos.isNotEmpty()) {
@@ -758,25 +769,60 @@ class LiteActivity : Activity() {
             box.addView(Ui.card(this, col))
         }
 
-        box.addView(Ui.button(this, "Ver pedidos", false) {
+        box.addView(Ui.button(this, if (tiendaOcupado) "Trabajando…" else "Ver pedidos", false) {
             if (tiendaOcupado) return@button
             trabajo("Leyendo pedidos…") {
                 val r = Shop.pedidos(cfg)
                 if (r.ok) {
                     val arr = r.json?.optJSONArray("pedidos") ?: JSONArray()
                     val lineas = ArrayList<String>()
+                    val datos = ArrayList<JSONObject>()
                     for (i in 0 until minOf(arr.length(), 12)) {
                         val p = arr.optJSONObject(i) ?: continue
+                        datos.add(p)
                         lineas.add(
                             p.optString("codigo") + " · " + p.optString("cliente").take(18) +
                                 " · $" + p.optDouble("total", 0.0).toInt() + " · " + p.optString("estado")
                         )
                     }
                     pedidosLineas = lineas
+                    pedidosDatos = datos
                     Shop.Resp(true, r.ms, if (lineas.isEmpty()) "Sin pedidos todavía." else "${lineas.size} pedidos recientes.", r.json)
                 } else r
             }
         })
+
+        /* Acciones por pedido: mover el estado sin salir de la app. Cada
+           cambio dispara el aviso local (SMS/correo/webhook) del comprador. */
+        val abiertos = pedidosDatos.filter {
+            it.optString("estado") !in listOf("entregado", "cancelado") && it.optString("id").isNotBlank()
+        }.take(6)
+        if (abiertos.isNotEmpty()) {
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(Ui.text(this, "Mover pedidos", 13f, C.TX2, true))
+            abiertos.forEach { p ->
+                val cod = p.optString("codigo").ifBlank { p.optString("id").take(8) }
+                val est = p.optString("estado").ifBlank { "nuevo" }
+                col.addView(Ui.text(this, "$cod · $est · $" + p.optDouble("total", 0.0).toInt(), 12.5f, C.TX, true))
+                col.addView(Ui.row(this,
+                    Ui.button(this, "En preparación", false) { moverPedido(cfg, p, "visto") },
+                    Ui.button(this, "Listo", false) { moverPedido(cfg, p, "listo") }
+                ))
+                col.addView(Ui.row(this,
+                    Ui.button(this, "Entregar", true) { pedirClaveEntrega(cfg, p) },
+                    Ui.button(this, "Cancelar", false) { moverPedido(cfg, p, "cancelado") }
+                ))
+            }
+            box.addView(Ui.card(this, col))
+        }
+
+        box.addView(Ui.button(this, if (avisosOcupado) "Avisando…" else "Revisar pedidos nuevos y avisar", false) {
+            if (tiendaOcupado) return@button
+            trabajo("Revisando pedidos nuevos…") { revisarPedidosNuevos(cfg) }
+        })
+        if (avisosMsg.isNotBlank() && pedidosLineas.isNotEmpty()) {
+            box.addView(Ui.text(this, avisosMsg, 12f, if (avisosOk) C.OK else C.ERR))
+        }
 
         if (hilos.isNotEmpty()) {
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -845,6 +891,271 @@ class LiteActivity : Activity() {
                     }
                 }
             ))
+        }
+    }
+
+    /* ── 26 · pedidos: mover estado y avisar ────────────────────────────── */
+
+    /**
+     * Cambia el estado de un pedido y dispara los avisos locales.
+     *
+     * El pedido ya está guardado en la nube: si un canal de aviso falla, el
+     * cambio no se pierde y el motivo queda a la vista del dueño.
+     */
+    private fun moverPedido(cfg: Shop.Cfg, pedido: JSONObject, estado: String, clave: String = "") {
+        if (tiendaOcupado) return
+        val codigo = pedido.optString("codigo").ifBlank { pedido.optString("id").take(8) }
+        trabajo("Moviendo el pedido $codigo a $estado…") {
+            pedido.put("estado", estado)
+            val r = Shop.estadoPedido(cfg, pedido.optString("id"), estado, clave)
+            if (!r.ok) return@trabajo r
+            val hechos = Avisos.avisar(this@LiteActivity, db, Avisos.leer(db), estado, pedido)
+            Shop.Resp(true, r.ms, "Pedido $codigo → $estado\n" + Avisos.resumen(hechos), r.json)
+        }
+    }
+
+    /**
+     * La entrega exige el código de 4 dígitos del comprador. Se pide en un
+     * diálogo; si el pedido no lo exige, se entrega directo.
+     */
+    private fun pedirClaveEntrega(cfg: Shop.Cfg, pedido: JSONObject) {
+        if (tiendaOcupado) return
+        if (!pedido.optBoolean("requiere_clave", false)) {
+            moverPedido(cfg, pedido, "entregado")
+            return
+        }
+        val entrada = Ui.field(this, "Código de entrega de 4 dígitos")
+        entrada.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        val caja = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        caja.addView(Ui.text(this,
+            "Pídele al comprador el código ${
+                pedido.optString("codigo").ifBlank { pedido.optString("id").take(8) }
+            }. Sin el código, la nube no cierra el pedido.", 12.5f, C.TX2))
+        caja.addView(entrada)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Entregar pedido")
+            .setView(caja)
+            .setPositiveButton("Entregar") { _, _ ->
+                val clave = entrada.text.toString().filter { it.isDigit() }.take(8)
+                if (clave.isBlank()) {
+                    toast("Falta el código de entrega")
+                } else {
+                    moverPedido(cfg, pedido, "entregado", clave)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    /**
+     * Busca pedidos que este equipo todavía no avisó y manda el aviso
+     * «creado» al comprador. La primera vez sólo marca los existentes: nadie
+     * quiere veinte SMS de pedidos viejos al configurar el local.
+     */
+    private fun revisarPedidosNuevos(cfg: Shop.Cfg): Shop.Resp {
+        val r = Shop.pedidos(cfg, 50)
+        if (!r.ok) return r
+        val arr = r.json?.optJSONArray("pedidos") ?: JSONArray()
+        val ids = ArrayList<String>()
+        for (i in 0 until arr.length()) {
+            val p = arr.optJSONObject(i) ?: continue
+            val id = p.optString("id")
+            if (id.isNotBlank()) ids.add(id)
+        }
+        val vistos = Avisos.vistos(db)
+        if (vistos.isEmpty()) {
+            Avisos.marcarVistos(db, ids)
+            return Shop.Resp(true, r.ms,
+                "Listo: marqué ${ids.size} pedido(s) existentes. Desde ahora cada pedido nuevo se avisa.", r.json)
+        }
+        val cfgAvisos = Avisos.leer(db)
+        val lineas = ArrayList<String>()
+        val avisados = ArrayList<String>()
+        for (i in 0 until arr.length()) {
+            val p = arr.optJSONObject(i) ?: continue
+            val id = p.optString("id")
+            if (id.isBlank() || id in vistos || p.optString("estado") != "nuevo") continue
+            val hechos = Avisos.avisar(this, db, cfgAvisos, "creado", p)
+            lineas.add(p.optString("codigo").ifBlank { id.take(8) } + ": " + Avisos.resumen(hechos))
+            avisados.add(id)
+        }
+        Avisos.marcarVistos(db, ids)
+        return Shop.Resp(true, r.ms,
+            if (lineas.isEmpty()) "Sin pedidos nuevos."
+            else "Avisados ${avisados.size} pedido(s):\n" + lineas.joinToString("\n"), r.json)
+    }
+
+    /* ── 26 · avisos locales: configuración y pruebas ───────────────────── */
+
+    /**
+     * Sección de avisos. Todo sale del equipo: SMS con la SIM, correo por
+     * SMTP propio y webhook firmado. Las claves se cifran con el Keystore.
+     */
+    private fun avisosUI(box: LinearLayout, cfg: Shop.Cfg) {
+        if (!avIniciado) {
+            val a = Avisos.leer(db)
+            avSms = a.sms; avCorreo = a.correo; avWebhook = a.webhook
+            avSsl = a.smtpSsl
+            avIniciado = true
+        }
+        val a = Avisos.leer(db)
+        box.addView(Ui.card(this, "Avisos desde este teléfono",
+            "SMS, correo y webhook salen del propio equipo. Sin Vercel ni pasarelas: el local avisa a su comprador.",
+            "local", true))
+
+        /* Los campos se leen una sola vez: guardar y probar usan lo que está
+           escrito ahora, no lo último guardado. */
+        val fTelefono = Ui.field(this, "Teléfono de prueba (9XXXXXXXX)", false, db.kvGet("av.prueba.tel"))
+        fTelefono.inputType = android.text.InputType.TYPE_CLASS_PHONE
+        box.addView(fTelefono)
+        box.addView(Ui.row(this,
+            Ui.button(this, (if (avSms) "● " else "") + "SMS", avSms) {
+                avSms = !avSms
+                if (avSms) pedirPermisoSms()
+                render()
+            },
+            Ui.button(this, (if (avCorreo) "● " else "") + "Correo", avCorreo) {
+                avCorreo = !avCorreo; render()
+            },
+            Ui.button(this, (if (avWebhook) "● " else "") + "Webhook", avWebhook) {
+                avWebhook = !avWebhook; render()
+            }
+        ))
+
+        val fHost = Ui.field(this, "servidor SMTP (smtp.gmail.com)", false, a.smtpHost)
+        val fPuerto = Ui.field(this, "puerto (465 SSL · 587 STARTTLS)", false, a.smtpPuerto.toString())
+        fPuerto.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        val fUsuario = Ui.field(this, "usuario SMTP (correo@dominio.cl)", false, a.smtpUsuario)
+        fUsuario.inputType = android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val fDe = Ui.field(this, "remitente visible (opcional)", false, a.smtpDe)
+        fDe.inputType = android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val fClave = Ui.field(this, if (a.tieneClave) "contraseña SMTP (guardada: deja vacío)" else "contraseña SMTP", true)
+        box.addView(fHost); box.addView(fPuerto); box.addView(fUsuario); box.addView(fDe); box.addView(fClave)
+        box.addView(Ui.row(this,
+            Ui.button(this, if (avSsl) "● SSL 465" else "○ SSL 465", avSsl) { avSsl = true; render() },
+            Ui.button(this, if (!avSsl) "● STARTTLS 587" else "○ STARTTLS 587", !avSsl) { avSsl = false; render() }
+        ))
+        if (a.tieneClave) {
+            box.addView(Ui.button(this, "Olvidar contraseña SMTP", false) {
+                Avisos.olvidarClave(db); avisosOk = true; avisosMsg = "Contraseña SMTP borrada."; render()
+            })
+        }
+
+        val fHook = Ui.field(this, "URL del webhook (https://…)", false, a.hookUrl)
+        box.addView(fHook)
+        val fSecreto = Ui.field(this, if (a.tieneSecreto) "secreto del webhook (guardado: deja vacío)" else "secreto del webhook", true)
+        box.addView(fSecreto)
+        if (a.tieneSecreto) {
+            box.addView(Ui.button(this, "Olvidar secreto del webhook", false) {
+                Avisos.olvidarSecreto(db); avisosOk = true; avisosMsg = "Secreto del webhook borrado."; render()
+            })
+        }
+
+        /** Configuración tal como está escrita en pantalla. */
+        fun delFormulario(): Avisos.Cfg = Avisos.Cfg(
+            sms = avSms, correo = avCorreo, webhook = avWebhook,
+            smtpHost = fHost.text.toString().trim(),
+            smtpPuerto = fPuerto.text.toString().toIntOrNull() ?: 465,
+            smtpSsl = avSsl,
+            smtpUsuario = fUsuario.text.toString().trim(),
+            smtpDe = fDe.text.toString().trim(),
+            hookUrl = fHook.text.toString().trim(),
+            tieneClave = a.tieneClave || fClave.text.toString().isNotBlank(),
+            tieneSecreto = a.tieneSecreto || fSecreto.text.toString().isNotBlank(),
+        )
+
+        fun guardarFormulario() {
+            db.kvPut("av.prueba.tel", fTelefono.text.toString().trim())
+            Avisos.guardar(
+                db, delFormulario(),
+                clave = fClave.text.toString().ifBlank { null },
+                secreto = fSecreto.text.toString().ifBlank { null },
+            )
+        }
+
+        box.addView(Ui.button(this, "Guardar avisos", true) {
+            guardarFormulario()
+            avisosOk = true
+            avisosMsg = "Avisos guardados en este equipo."
+            render()
+        })
+
+        box.addView(Ui.row(this,
+            Ui.button(this, if (avisosOcupado) "Probando…" else "Probar SMS", false) {
+                if (avisosOcupado) return@button
+                val tel = fTelefono.text.toString().trim()
+                if (tel.isBlank()) { avisosOk = false; avisosMsg = "Escribe un teléfono de prueba."; render(); return@button }
+                if (!Avisos.permisoSms(this)) {
+                    avisosOk = false
+                    avisosMsg = "Concede el permiso de SMS y vuelve a probar."
+                    pedirPermisoSms()
+                    render()
+                    return@button
+                }
+                guardarFormulario()
+                avisoTrabajo("Mandando SMS de prueba…") {
+                    val h = Avisos.sms(this, tel, "Prueba de ${Shop.nombreTienda(db).ifBlank { "tu tienda" }}: los avisos salen de este teléfono.")
+                    Avisos.resumen(listOf(h))
+                }
+            },
+            Ui.button(this, "Probar correo", false) {
+                if (avisosOcupado) return@button
+                guardarFormulario()
+                val c = Avisos.leer(db)
+                val para = c.smtpDe.ifBlank { c.smtpUsuario }
+                if (para.isBlank()) { avisosOk = false; avisosMsg = "Escribe el remitente o el usuario SMTP."; render(); return@button }
+                avisoTrabajo("Mandando correo de prueba…") {
+                    val h = Avisos.correo(db, c, para, "Prueba de avisos · FORGE CORE STOCK",
+                        "Este correo salió del teléfono del local, sin pasar por Vercel.\n\n— ${Shop.nombreTienda(db).ifBlank { "tu tienda" }}")
+                    Avisos.resumen(listOf(h))
+                }
+            }
+        ))
+        box.addView(Ui.button(this, "Probar webhook", false) {
+            if (avisosOcupado) return@button
+            guardarFormulario()
+            val c = Avisos.leer(db)
+            if (c.hookUrl.isBlank()) { avisosOk = false; avisosMsg = "Escribe la URL del webhook."; render(); return@button }
+            avisoTrabajo("Mandando webhook de prueba…") {
+                val datos = JSONObject()
+                    .put("evento", "prueba")
+                    .put("tienda", Shop.nombreTienda(db).ifBlank { "tu tienda" })
+                    .put("at", System.currentTimeMillis() / 1000)
+                Avisos.resumen(listOf(Avisos.webhook(db, c, "prueba", datos)))
+            }
+        })
+
+        if (avisosMsg.isNotBlank()) {
+            box.addView(Ui.text(this, avisosMsg, 12.5f, if (avisosOk) C.OK else C.ERR))
+        }
+        box.addView(Ui.text(this,
+            "El SMS usa la SIM de este equipo y el correo el SMTP que configures (Gmail exige contraseña de aplicación). " +
+                "Las claves quedan cifradas con el Keystore; nunca viajan a la nube.", 11.5f, C.MUTED))
+    }
+
+    private fun pedirPermisoSms() {
+        if (Avisos.permisoSms(this)) return
+        try { requestPermissions(arrayOf(Manifest.permission.SEND_SMS), 42) } catch (_: Throwable) { }
+    }
+
+    /** Ejecuta una prueba de aviso fuera del hilo de la interfaz. */
+    private fun avisoTrabajo(texto: String, accion: () -> String) {
+        avisosOcupado = true
+        avisosMsg = texto
+        render()
+        pool.execute {
+            val t = try { accion() } catch (e: Throwable) {
+                "✗ ${e.message ?: e.javaClass.simpleName}".take(160)
+            }
+            ui.post {
+                avisosOcupado = false
+                avisosOk = !t.contains("✗")
+                avisosMsg = t
+                render()
+            }
         }
     }
 
@@ -1317,6 +1628,7 @@ class LiteActivity : Activity() {
                 put("perm", p); put("granted", if (ok) 1 else 0); put("at", System.currentTimeMillis())
             }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
         }
+        if (requestCode == 42) { render(); return }
         tab = 4; render()
     }
 
@@ -1377,7 +1689,7 @@ class LiteActivity : Activity() {
             }
         }))
 
-        v.addView(Ui.card(this, "Sobre", "FORGE CORE STOCK 1.2.0 (build 2026-11-24) · ${packageName}\nSQLite ${db.scalar("SELECT sqlite_version()")} · ${db.ftsMode()} · ${tabs.size} módulos\nSin librerías externas: solo el SDK de Android.", "v1.2.0"))
+        v.addView(Ui.card(this, "Sobre", "FORGE CORE STOCK 1.2.2 (build 2026-12-01) · ${packageName}\nSQLite ${db.scalar("SELECT sqlite_version()")} · ${db.ftsMode()} · ${tabs.size} módulos\nSin librerías externas: solo el SDK de Android.", "v1.2.2"))
         return v
     }
 

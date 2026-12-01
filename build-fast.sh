@@ -25,6 +25,8 @@ PROJECT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 OUT=$PROJECT/fast/out
 RES=$PROJECT/fast/res
 LIB=$PROJECT/fast/lib
+VCODE=4
+VNAME=1.2.2
 T0=$(date +%s)
 
 step() { local d=$(( $(date +%s) - T0 )); printf '\033[1;33m[fabrick]\033[0m %-42s (+%ss)\n' "$1" "$d"; }
@@ -110,7 +112,7 @@ step "1/5 recursos (aapt2)"
   --manifest "$PROJECT/fast/AndroidManifest.xml" \
   --java "$OUT/gen" \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 3 --version-name 1.2.1 \
+  --version-code "$VCODE" --version-name "$VNAME" \
   "$OUT/compiled/res.zip" || die "aapt2 link falló"
 
 # ── 2/5 kotlin ───────────────────────────────────────────────────────────────
@@ -151,6 +153,6 @@ fi
 [ "${VERIFY:-0}" = "1" ] && "$BT/apksigner" verify --verbose "$OUT/forge-core-stock-lite.apk" | head -4
 
 mkdir -p "$PROJECT/out"
-APK_FINAL="$PROJECT/out/FORGE-CORE-STOCK-1.2.1.apk"
+APK_FINAL="$PROJECT/out/FORGE-CORE-STOCK-$VNAME.apk"
 cp "$OUT/forge-core-stock-lite.apk" "$APK_FINAL"
 say "APK lista: $APK_FINAL ($(du -h "$APK_FINAL" | cut -f1)) · total $(( $(date +%s) - T0 ))s"

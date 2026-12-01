@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Avisos por SMS desde el propio equipo (sin pasarela ni nube). Play
+         restringe este permiso: la app se instala por sideload. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- Crear la tienda con su ubicación real (mapa de MercaFabrick). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

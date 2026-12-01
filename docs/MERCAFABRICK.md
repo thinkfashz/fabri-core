@@ -294,8 +294,8 @@ bash build-merca.sh            # ~2-4 min (d8 es lo más lento)
 
 - La versión se lee **solo** del manifest (`versionCode`/`versionName`).
 - La app maestra se compila aparte: `bash build-fast.sh` →
-  `out/FORGE-CORE-STOCK-1.2.1.apk` (la versión de ese build vive en
-  `build-fast.sh`, no en el manifest).
+  `out/FORGE-CORE-STOCK-<versión>.apk` (la versión se define arriba en
+  `build-fast.sh` con `VCODE`/`VNAME`, no en el manifest).
 - El build verifica que `assets/merca/www/index.html` quedó dentro del APK.
 - Entrega fuera de Termux: copiar a `/storage/emulated/0/Download/`.
 - Prueba final en el teléfono del usuario: aquí no hay Android para ejecutar.
@@ -422,6 +422,56 @@ Tablas: `mercado_enlaces` (código y sobre), `mercado_enlace_tokens`
 - Cambiar de teléfono obliga a generar un enlace nuevo.
 
 ## 15. Avisos del pedido: webhook, SMS y correo
+
+Hay **dos caminos** y son excluyentes por decisión del local:
+
+| Dónde sale el aviso | Quién lo manda | Cuándo |
+|---|---|---|
+| Nube (por defecto) | `api/_avisos.ts` con webhook, httpSMS y Resend | al crear el pedido y al cambiar de estado |
+| **Teléfono (etapa 1, 1.2.2)** | la app FORGE CORE STOCK: `SmsManager`, SMTP propio y webhook firmado | al revisar pedidos nuevos y al mover el pedido |
+
+El camino local no necesita Vercel, ni Resend, ni la nube de httpSMS: el
+teléfono del local es el que avisa. Se configura en **Tienda → Avisos desde
+este teléfono**. El formato del webhook es el mismo en los dos caminos, así que
+un receptor (n8n, Zapier, un Worker) sirve sin cambios.
+
+### 15.1 Avisos locales desde la app maestra (1.2.2)
+
+| Canal | Implementación | Requisito |
+|---|---|---|
+| SMS | `SmsManager` con multipartes (`Avisos.kt`) | permiso `SEND_SMS` y una SIM con saldo |
+| Correo | cliente SMTP propio (`Smtp.kt`): EHLO, AUTH LOGIN/PLAIN, MAIL/RCPT/DATA | SMTP del proveedor (Gmail → contraseña de aplicación) |
+| Webhook | `POST` firmado (`HttpAviso.kt`) | URL `https://` y, opcional, secreto |
+
+- **Cifrado**: la contraseña SMTP y el secreto del webhook se guardan con
+  `Sec.encrypt` (AES-256-GCM, clave del Android Keystore). Nunca se escriben en
+  claro ni viajan a la nube; la interfaz sólo dice «guardada».
+- **Cifrado en tránsito**: el correo usa SSL implícito en 465 o STARTTLS en
+  587, siempre con verificación del certificado. El webhook exige `https://`
+  (sólo se permite `http://` en loopback, para pruebas).
+- **Texto del aviso**: corto y en español de Chile, con el código del pedido,
+  el total y la tienda. `listo` recuerda el código de entrega; `entregado`
+  agradece.
+- **Pedidos nuevos**: el botón «Revisar pedidos nuevos y avisar» recuerda en
+  `av.vistos` los pedidos ya avisados. La primera vez marca los existentes sin
+  mandar nada, para no inundar de SMS a los compradores antiguos.
+- **Estado del pedido**: mover a `visto`, `listo`, `entregado` o `cancelado`
+  usa `pedido_estado`. La entrega pide el código de 4 dígitos (`requiere_clave`)
+  y el aviso sale después del cambio confirmado; si un canal falla, el cambio
+  igual queda hecho y la app muestra el motivo.
+- `pedidos_listar` ahora devuelve `cliente_email` (nulo si el comprador no lo
+  dejó), que es lo que usa el correo local. No expone `clave_entrega`.
+
+Límites conocidos:
+
+- Un teléfono **no es un servidor de correo**: el correo sale por el SMTP del
+  proveedor, no por un MTA propio.
+- Play restringe `SEND_SMS`; esta APK se instala por sideload.
+- El SMS real, el permiso y el teclado sólo se validan en el dispositivo. En
+  este entorno se probaron `Smtp.kt` y `HttpAviso.kt` en la JVM contra un
+  servidor SMTP falso y un receptor que verifica la firma.
+
+### 15.2 Avisos desde la nube (camino anterior)
 
 Tres canales **opcionales** que se disparan al crear el pedido y al cambiar de
 estado. Todos son *fail-safe*: si uno falla, el pedido ya está guardado y la

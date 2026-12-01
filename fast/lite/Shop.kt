@@ -404,6 +404,9 @@ object Shop {
         if (id.isBlank() || clave.isBlank()) {
             return Resp(false, r.ms, "La nube no devolvió la tienda creada.")
         }
+        // El nombre queda en el equipo: los avisos lo usan como firma y no
+        // dependen de la nube para saber cómo se llama el local.
+        db.kvPut("shop.nombre", nombre.trim())
         return Resp(true, r.ms, "Tienda «$nombre» creada. Ya aparece en el mapa.", r.json)
     }
 
@@ -434,6 +437,28 @@ object Shop {
             .put("local_id", cfg.local)
             .put("clave", cfg.clave)
             .put("limite", limite))
+
+    /**
+     * Mueve un pedido de estado (`listo`, `entregado`, `cancelado`).
+     *
+     * El código de entrega sólo se manda al entregar: si el pedido lo exige y
+     * no viene, la nube responde 409 `CLAVE_ENTREGA` y aquí se traduce a algo
+     * que el dueño pueda resolver sin mirar códigos HTTP.
+     */
+    fun estadoPedido(cfg: Cfg, pedidoId: String, estado: String, claveEntrega: String = ""): Resp {
+        val cuerpo = JSONObject()
+            .put("accion", "pedido_estado")
+            .put("local_id", cfg.local)
+            .put("clave", cfg.clave)
+            .put("pedido_id", pedidoId)
+            .put("estado", estado)
+        val limpia = claveEntrega.filter { it.isDigit() }.take(8)
+        if (limpia.isNotBlank()) cuerpo.put("clave_entrega", limpia)
+        return postMercado(cuerpo)
+    }
+
+    /** Nombre del local guardado en este equipo (firma de los avisos). */
+    fun nombreTienda(db: Db): String = db.kvGet("shop.nombre")
 
     /** Mensajes de un hilo emparejado (el dueño responde con su clave). */
     fun mensajes(cfg: Cfg, enlaceId: String, limite: Int = 80): Resp =

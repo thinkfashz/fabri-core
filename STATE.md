@@ -5515,3 +5515,40 @@ se filtraba en silencio.
   clave mala 409 `CLAVE_ENTREGA`), pedido cerrado 409 `TERMINADO`, y
   `avisos_estado` en `false` sin romper nada.
 - `resumen` devuelve 401 a propósito: es del panel admin, no del local.
+
+### Etapa 1 · avisos locales desde el teléfono (1.2.2)
+
+El local deja de depender de la nube para avisar a sus compradores. Tres
+canales que salen del propio equipo, todos opcionales y *fail-safe*:
+
+- `fast/lite/Smtp.kt` — cliente SMTP sin librerías (EHLO, AUTH LOGIN con
+  PLAIN de respaldo, MAIL/RCPT/DATA, SSL 465 o STARTTLS 587 con verificación
+  de certificado, asunto RFC 2047, cuerpo base64). Puro JVM.
+- `fast/lite/HttpAviso.kt` — `POST` JSON y firma `t=<epoch>,v1=<hex>` sobre
+  `"<t>.<cuerpo>"`, el mismo formato que documenta `docs/MERCAFABRICK.md` §15.
+  Puro JVM; sólo acepta `https://` (loopback para pruebas).
+- `fast/lite/Avisos.kt` — configuración (`av.*`), `SmsManager`, normalización
+  de teléfonos chilenos, texto/correo del aviso, disparo por evento y control
+  de pedidos ya avisados (`av.vistos`).
+
+Otros cambios:
+
+- `SEND_SMS` en el manifest; permiso se pide desde la sección de avisos
+  (requestCode 42, sin saltar de pestaña).
+- `Shop.estadoPedido` (`pedido_estado`, clave de entrega opcional) y
+  `Shop.nombreTienda`; `crearTienda` guarda `shop.nombre`.
+- `MainActivity`: sección «Avisos desde este teléfono» (toggles, SMTP,
+  webhook, pruebas), acciones por pedido (en preparación / listo / entregar /
+  cancelar) y «Revisar pedidos nuevos y avisar».
+- `pedidos_listar` devuelve `cliente_email` (nulo si no hay), necesario para el
+  correo local. Desplegado a producción.
+- `build-fast.sh`: `VCODE`/`VNAME` arriba y el APK final se nombra con la
+  versión; ya no queda hardcodeado 1.2.1.
+
+Verificado aquí: `Smtp.kt` y `HttpAviso.kt` compilan en la JVM y funcionan
+contra un SMTP falso (asunto con tilde, cuerpo con punto) y un receptor que
+verifica la firma HMAC. APK 1.2.2 (versionCode 4, 148 KB) firmada y copiada a
+`/storage/emulated/0/Download/`.
+
+Pendiente de probar en el teléfono: SMS real (SIM + permiso), SMTP real con
+las credenciales del usuario y el teclado de los diálogos.

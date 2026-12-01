@@ -3865,6 +3865,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
                 p.entrega,p.direccion,p.comuna_entrega,p.referencia_entrega,
                 p.metodo_pago,p.pago_con::float8 AS pago_con,p.vuelto::float8 AS vuelto,
                 (p.clave_entrega <> '') AS requiere_clave,
+                NULLIF(p.cliente_email,'') AS cliente_email,
                 p.nota,p.estado,p.creado,p.actualizado,
                 COALESCE((
                   SELECT json_agg(json_build_object(
