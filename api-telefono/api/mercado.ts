@@ -1595,21 +1595,30 @@ async function autorizarLocal(pool: any, req: IncomingMessage, localId: string, 
 
 /* ── pedidos ────────────────────────────────────────────────────────────── */
 
+/**
+ * Normaliza las líneas del pedido.
+ *
+ * El servidor NO confía en el precio ni en el nombre: ambos se reemplazan por
+ * los del catálogo al cobrar (ver `pedido_crear`). Por eso basta con el `sku`
+ * (o, si el catálogo no usa SKU, el nombre) y la cantidad: exigir además
+ * `nombre` y `precio` sólo obligaba a cada cliente a mandar datos que se
+ * descartaban, y un producto de precio 0 quedaba imposible de pedir.
+ */
 function normalizarItems(crudo: unknown) {
   const lista = Array.isArray(crudo) ? crudo.slice(0, 200) : [];
   const items: any[] = [];
   for (const it of lista) {
     if (!it || typeof it !== 'object') continue;
     const f = it as Fila;
+    const sku = texto(f.sku, 60).trim();
+    const codigo = texto(f.codigo, MAX_CODIGO).trim();
     const nombre = texto(f.nombre, 160).trim();
     const precio = numero(f.precio);
     const cantidad = Math.max(1, Math.min(999, entero(f.cantidad, 999)));
-    if (!nombre || precio <= 0) continue;
+    // Sin ninguna forma de identificar el producto no hay nada que buscar.
+    if (!sku && !codigo && !nombre) continue;
     items.push({
-      sku: texto(f.sku, 60).trim(),
-      codigo: texto(f.codigo, MAX_CODIGO).trim(),
-      nombre,
-      precio,
+      sku, codigo, nombre, precio,
       cantidad,
       categoria: texto(f.categoria, 40).trim(),
       unidad: texto(f.unidad, 30).trim(),
@@ -2803,20 +2812,32 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         [localId]
       );
       const porSku = new Map<string, any>();
+      const porCodigo = new Map<string, any>();
       const porNombre = new Map<string, any>();
       for (const f of cat.rows) {
         if (f.sku) porSku.set(String(f.sku), f);
-        porNombre.set(nombreClave(f.nombre), f);
+        if (f.codigo) porCodigo.set(String(f.codigo), f);
+        // Sin nombre no se indexa: `''` haría que cualquier línea sin nombre
+        // (por ejemplo una que sólo trae código) cayera en ese producto.
+        const clave = nombreClave(f.nombre);
+        if (clave) porNombre.set(clave, f);
       }
 
       const items: any[] = [];
       for (const it of crudos) {
-        const enCat = (it.sku && porSku.get(it.sku)) || porNombre.get(nombreClave(it.nombre)) || null;
+        const enCat =
+          (it.sku && porSku.get(it.sku)) ||
+          (it.codigo && porCodigo.get(it.codigo)) ||
+          (it.nombre && porNombre.get(nombreClave(it.nombre))) ||
+          null;
         if (!enCat) {
+          // La línea pudo venir sólo con SKU o código de barras, así que el
+          // aviso nombra lo que el cliente mandó, no un `nombre` vacío.
+          const etiqueta = it.nombre || it.sku || it.codigo || 'ese producto';
           return json(res, {
             ok: false, codigo: 'NO_CATALOGO',
-            error: `«${it.nombre}» ya no está en el catálogo del local`,
-            producto: it.nombre,
+            error: `«${etiqueta}» ya no está en el catálogo del local`,
+            producto: etiqueta,
           }, 409);
         }
         const stock = enCat.stock === null || enCat.stock === undefined ? null : Number(enCat.stock);

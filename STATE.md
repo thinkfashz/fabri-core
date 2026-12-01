@@ -5494,3 +5494,24 @@ webhook, SMS y correo; chat cifrado de extremo a extremo.
   `HTTPSMS_API_KEY`/`HTTPSMS_FROM`, `RESEND_API_KEY`/`AVISOS_EMAIL_FROM` en
   Vercel (`avisos_estado` debe pasar a `true`).
 - El secreto del chat sólo existe en el teléfono que generó el enlace.
+
+### Cierre: contrato de `pedido_crear` corregido
+
+Al probar el pedido aparecía `400 el pedido no tiene productos válidos`. La
+causa: `normalizarItems` exigía `nombre` y `precio` en cada línea **aunque el
+servidor los descarta** (el precio sale del catálogo), así que `{sku, cantidad}`
+se filtraba en silencio.
+
+- Ahora basta `{ sku, cantidad }`, `{ codigo, cantidad }` o `{ nombre, cantidad }`.
+  Se exige al menos un identificador; el resto se toma del catálogo.
+- Se indexa también por `codigo` de barras y no se indexa el nombre vacío
+  (antes cualquier línea sin nombre podía caer en un producto sin nombre).
+- El error `NO_CATALOGO` nombra el SKU o el código cuando no vino el nombre
+  (antes decía `«» ya no está…`).
+- Verificado contra producción: alta de catálogo, pedido por SKU, por nombre y
+  por código de barras, precio recalculado (no se cree el del cliente), stock
+  descontado (3 → 1), sobrepedido 409 `SIN_STOCK`, idempotencia (mismo id,
+  `repetido: true`), `listo` → `entregado` con `clave_entrega` (sin clave o con
+  clave mala 409 `CLAVE_ENTREGA`), pedido cerrado 409 `TERMINADO`, y
+  `avisos_estado` en `false` sin romper nada.
+- `resumen` devuelve 401 a propósito: es del panel admin, no del local.

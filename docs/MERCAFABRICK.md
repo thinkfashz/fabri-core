@@ -70,8 +70,16 @@ Inicio / Mapa ──► Catálogo (tienda) ──► Carrito ──► Compra
         → botón WhatsApp + botón PDF
 ```
 
+- **Qué manda `items[]`**: basta `{ sku, cantidad }` (o `{ codigo, cantidad }`
+  si el catálogo usa código de barras, o `{ nombre, cantidad }` si no hay SKU).
+  El servidor busca el producto en el catálogo y **reemplaza** nombre y precio:
+  el precio que mande el cliente no se usa. Antes exigía `nombre` y `precio`
+  aunque los descartaba, y un producto de precio 0 no se podía pedir.
 - **Idempotencia**: `S.idem` se genera por intento; repetir el envío (doble
   toque o corte de red) devuelve el pedido ya creado, no lo duplica.
+- **Entrega verificada**: `pedido_estado: 'entregado'` exige el `clave_entrega`
+  de 4 dígitos que ve el comprador. Sin él responde 409 `CLAVE_ENTREGA`; un
+  pedido ya entregado no se puede mover (409 `TERMINADO`).
 - **El pedido se registra primero**: así descuenta stock, valida precios y el
   local lo ve en su panel. WhatsApp es el aviso, no el registro.
 - **Ya no se abre WhatsApp automáticamente**: se muestra la confirmación (con
