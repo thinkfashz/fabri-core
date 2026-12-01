@@ -8,6 +8,42 @@
 
 Última actualización: 2026-12-01
 
+## Sesión 2026-12-01 · APK real 0.9.74: pedidos y avisos desde el teléfono
+
+**La APK que se entrega es `cl.fabrick.core` (ícono con la letra F), compilada
+desde `android/`.** La `1.2.x` de `fast/` (`cl.fabri.core.lite`, 148 KB) no
+abre: queda como historia y ya no se copia al teléfono. Se respaldó la 0.9.73
+original en `dist/FORGE-CORE-STOCK-0.9.73-original.apk`.
+
+Nuevo en la APK real (0.9.74 / versionCode 89):
+
+- `android/java/cl/fabrick/core/Avisos.java` — configuración cifrada en la
+  Bóveda (`avisos`), SMS por `SmsManager`, correo por `Smtp`, webhook por
+  `HttpAviso`, textos del aviso y disparo por evento.
+- `Smtp.java` — cliente SMTP puro Java (EHLO, AUTH LOGIN/PLAIN, MAIL/RCPT/DATA,
+  SSL 465 / STARTTLS 587 con verificación, asunto RFC 2047, cuerpo base64).
+  Base64 propio: `java.util.Base64` pide API 26 y la app arranca en 24.
+- `HttpAviso.java` — `POST` JSON con `X-Fabrick-Evento` y
+  `X-Fabrick-Firma: t=<epoch>,v1=<hex>` sobre `"<t>.<cuerpo>"`.
+- `NativeBridge`: `avisosEstado`, `avisosGuardar`, `avisosProbar`,
+  `avisarPedido`, `avisosPermisoSms`; los envíos van en hilo aparte y confirman
+  por `window.FabriAvisos.resultado(...)` / `avisado(...)`.
+- `MainActivity`: requestCode 42 para el permiso de SMS, sin tocar el flujo de
+  cámara; avisa a la interfaz si se concedió.
+- `AndroidManifest.xml`: permiso `SEND_SMS` (se pide al activar el canal).
+- `tienda.js` / `tienda.css`: pestañas **Pedidos** y **Avisos**. Pedidos lee
+  `pedidos_listar`, mueve con `pedido_estado` (código de entrega obligatorio
+  para entregar) y avisa con `avisarPedido`. Avisos configura y prueba los tres
+  canales. «Revisar nuevos y avisar» recuerda los ya avisados en
+  `fcore.tienda.avisados`.
+
+Verificado en la JVM: `Smtp.java` y `HttpAviso.java` compilan y funcionan
+contra un SMTP falso (asunto con tilde, cuerpo con punto) y un receptor que
+verifica la firma HMAC (`/tmp/testaviso`).
+
+Pendiente de probar en el teléfono: SMS real (SIM + permiso), SMTP real con las
+credenciales del usuario y el teclado.
+
 ## Sesión 2026-12-01 · MercaFabrick 1.4.5: tarjetas flotantes y arreglo del crash
 
 - **Crash real en el teléfono**: `TypeError: Cannot read properties of null

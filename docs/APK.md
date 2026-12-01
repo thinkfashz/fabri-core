@@ -307,6 +307,15 @@ el lector. El detalle de la nube está en [INSFORGE.md](INSFORGE.md).
 
 ## 8 · Versiones
 
+> **Cuál APK es la buena.** La APK que se entrega es
+> **`FORGE-CORE-STOCK-0.9.74.apk`** (y sus sucesoras), paquete
+> **`cl.fabrick.core`**, ícono con la letra **F**. Se compila desde
+> `android/` con `bash scripts/compilar.sh` y se deja en
+> `/storage/emulated/0/Download/FORGE-CORE-STOCK.apk`.
+> **No** es la `FORGE-CORE-STOCK-1.2.x.apk` de `fast/` (paquete
+> `cl.fabri.core.lite`, 148 KB): esa variante **no abre** y quedó como
+> referencia histórica; no se entrega ni se copia al teléfono.
+
 | Versión | versionCode | Qué cambió |
 |---|---|---|
 | 0.9.7 | 22 | última que «funcionaba normal» (sin espera al núcleo) |
@@ -325,6 +334,8 @@ el lector. El detalle de la nube está en [INSFORGE.md](INSFORGE.md).
 | 0.9.25 | 40 | el módulo de inventario completo: apilador continuo, importación masiva (Eleventa/CSV/TSV/JSON), catálogo en tarjetas con miniatura y código de barras SVG, boleta con efecto de impresión, iconos SVG en línea, verificación real del sistema y limpieza de errores por versión |
 | **0.9.26** | **41** | **portada del producto**: estadísticas reales del negocio con tres gráficos d3 (ventas de 7 días, categorías, más vendidos), explicación de qué es FABRI-CORE y qué aporta a un minimarket, seis fichas con iconos animados (animateicons) y marcas retro-iluminadas (lobe-icons + simple-icons), héroe con canvas propio; el bloque técnico queda plegado en un `<details>` |
 | **0.9.27** | **42** | **equipos del local**: impresión WiFi ESC/POS real (Xprinter XP-58LLH, puerto 9100) con prueba, descubrimiento y respaldo al diálogo; lector 2D por red/HID con deduplicación; importación desde la SD de SQLite y Excel `.xlsx` con selector nativo y vista previa; guía de InsForge en la app y en `docs/INSFORGE.md`; tarjetas compactas de equipos y revisión de la UI de inventario |
+| 0.9.73 | 88 | base estable de la APK real (`cl.fabrick.core`): WebView + puente Java + núcleo Rust, tarjeta «Tienda y CRM» |
+| **0.9.74** | **89** | **pedidos y avisos desde el teléfono**: pestañas Pedidos y Avisos en «Tienda y CRM»; mover el pedido (`pedido_estado`) con código de entrega; «Revisar nuevos y avisar» sin repetir; SMS (`SmsManager`), correo (SMTP propio) y webhook firmado HMAC-SHA256, con la clave cifrada en la Bóveda |
 
 `dist/FABRI-CORE-0.9.26.apk` · **4.218.325 B** ·
 sha256 `4ef65bea9d905593f4fecf2da43b8287fe08be86b66b5ca41f8f64268aaaebc1`

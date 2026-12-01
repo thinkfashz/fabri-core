@@ -23,6 +23,7 @@
     fallos: "fcore.tienda.fallos",
     catalogo: "fcore.tienda.catalogo",
     ultimo: "fcore.tienda.ultimo",
+    avisados: "fcore.tienda.avisados",
   };
   var TD = {
     sec: "conexion",
@@ -36,6 +37,14 @@
     productos: [],
     clientes: null,
     resumen: null,
+    // Pedidos y avisos: viven en la nube (pedidos) y en la Bóveda (avisos).
+    pedidos: [],
+    nuevos: 0,
+    abiertos: 0,
+    pedidosVistos: false,
+    avisos: null,
+    avisosMsg: "",
+    avisosTipo: "",
   };
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -450,6 +459,270 @@
     "</div>";
   }
 
+  /* ── pedidos ──────────────────────────────────────────────────────────── */
+
+  var ETIQUETA = {
+    nuevo: "nuevo", visto: "en preparación", listo: "listo",
+    entregado: "entregado", cancelado: "cancelado",
+  };
+
+  /** Los pedidos ya avisados se recuerdan para no repetir el SMS/correo. */
+  function avisados() {
+    try {
+      var a = JSON.parse(leer(K.avisados, "{}") || "{}");
+      return a && typeof a === "object" ? a : {};
+    } catch (e) { return {}; }
+  }
+  function marcarAvisado(codigo) {
+    try {
+      var a = avisados();
+      a[codigo] = Date.now();
+      var claves = Object.keys(a);
+      if (claves.length > 400) {
+        claves.sort(function (x, y) { return a[x] - a[y]; });
+        for (var i = 0; i < claves.length - 400; i++) delete a[claves[i]];
+      }
+      guardar(K.avisados, JSON.stringify(a));
+    } catch (e) { /* modo privado */ }
+  }
+
+  function cargarPedidos() {
+    var c = cfg();
+    if (!c) return;
+    trabajo("Leyendo los pedidos…", function () {
+      return api(MER, { accion: "pedidos_listar", local_id: c.local, clave: c.clave, limite: 60 })
+        .then(function (r) {
+          if (!r.ok) return { ok: false, texto: motivo(r) };
+          TD.pedidos = Array.isArray(r.d.pedidos) ? r.d.pedidos : [];
+          TD.nuevos = Number(r.d.nuevos) || 0;
+          TD.abiertos = Number(r.d.abiertos) || 0;
+          TD.pedidosVistos = true;
+          return { ok: true, texto: TD.pedidos.length + " pedidos · " + TD.nuevos + " nuevos." };
+        });
+    });
+  }
+
+  /** Avisa los pedidos nuevos por los canales activos (una sola vez cada uno). */
+  function avisarNuevos() {
+    var c = cfg();
+    if (!c || !TD.pedidos.length) {
+      TD.avisosMsg = "Primero actualiza los pedidos.";
+      TD.avisosTipo = "mal";
+      pintar();
+      return;
+    }
+    var ya = avisados();
+    var pendientes = TD.pedidos.filter(function (p) {
+      return p.estado === "nuevo" && !ya[p.codigo];
+    });
+    if (!pendientes.length) {
+      TD.avisosMsg = "No hay pedidos nuevos sin avisar.";
+      TD.avisosTipo = "ok";
+      pintar();
+      return;
+    }
+    pendientes.forEach(function (p) {
+      nativo("avisarPedido", ["creado", JSON.stringify(p), TD.datos && TD.datos.tienda]);
+      marcarAvisado(p.codigo);
+    });
+    TD.avisosMsg = "Avisando " + pendientes.length + " pedido(s) nuevo(s)…";
+    TD.avisosTipo = "";
+    pintar();
+  }
+
+  function moverPedido(id, estado) {
+    var c = cfg();
+    if (!c) return;
+    var cuerpo = { accion: "pedido_estado", local_id: c.local, clave: c.clave, pedido_id: id, estado: estado };
+    if (estado === "entregado") {
+      var campo = document.querySelector('[data-clave="' + id + '"]');
+      var clave = campo ? String(campo.value || "").replace(/\D/g, "") : "";
+      if (clave) cuerpo.clave_entrega = clave;
+    }
+    trabajo("Moviendo el pedido a " + (ETIQUETA[estado] || estado) + "…", function () {
+      return api(MER, cuerpo).then(function (r) {
+        if (!r.ok) {
+          var d = r.d || {};
+          if (d.codigo === "CLAVE_ENTREGA") return { ok: false, texto: d.error || "Falta el código de entrega." };
+          return { ok: false, texto: motivo(r) };
+        }
+        var p = null;
+        TD.pedidos.forEach(function (x) { if (x.id === id) { p = x; x.estado = estado; } });
+        if (p && (estado === "listo" || estado === "entregado" || estado === "cancelado")) {
+          nativo("avisarPedido", [estado, JSON.stringify(p), TD.datos && TD.datos.tienda]);
+          if (estado === "entregado" || estado === "cancelado") marcarAvisado(p.codigo);
+        }
+        TD.nuevos = TD.pedidos.filter(function (x) { return x.estado === "nuevo"; }).length;
+        return { ok: true, texto: "Pedido " + (p ? p.codigo : "") + " → " + (ETIQUETA[estado] || estado) + "." };
+      });
+    });
+  }
+
+  function cardPedidos() {
+    if (!cfg()) return "";
+    var lista = TD.pedidos.length
+      ? '<div class="td-lista">' + TD.pedidos.map(function (p) {
+          var id = esc(p.id);
+          var estado = String(p.estado || "nuevo");
+          var quien = p.cliente || "Cliente";
+          var tel = p.telefono ? " · " + esc(p.telefono) : "";
+          var mail = p.cliente_email ? " · " + esc(p.cliente_email) : "";
+          var clave = p.requiere_clave
+            ? '<label class="td-campo td-clave"><span>Código de entrega (4 dígitos)</span>' +
+              '<input data-clave="' + id + '" type="text" inputmode="numeric" maxlength="4" placeholder="0000"></label>'
+            : "";
+          var acciones = [];
+          if (estado === "nuevo") acciones.push('<button class="td-btn" data-ped="' + id + '" data-est="visto"' + (TD.ocupado ? " disabled" : "") + ">En preparación</button>");
+          if (estado === "nuevo" || estado === "visto") acciones.push('<button class="td-btn td-btn--pri" data-ped="' + id + '" data-est="listo"' + (TD.ocupado ? " disabled" : "") + ">Listo</button>");
+          if (estado !== "entregado" && estado !== "cancelado") {
+            acciones.push('<button class="td-btn" data-ped="' + id + '" data-est="entregado"' + (TD.ocupado ? " disabled" : "") + ">Entregar</button>");
+            acciones.push('<button class="td-btn" data-ped="' + id + '" data-est="cancelado"' + (TD.ocupado ? " disabled" : "") + ">Cancelar</button>");
+          }
+          return '<div class="td-item">' +
+            '<div class="td-item__cab"><span class="td-item__nombre">' + esc(p.codigo || "(sin código)") + "</span>" +
+              '<span class="td-item__etq" data-estado="' + esc(estado) + '">' + esc(ETIQUETA[estado] || estado) + "</span></div>" +
+            '<span class="td-item__meta">' + esc(quien) + tel + mail + " · " + clp(p.total) +
+              " · " + esc(hace(new Date(p.creado || Date.now()).getTime())) + "</span>" +
+            '<span class="td-item__meta">' + esc(p.entrega === "delivery" ? "despacho" : "retiro") +
+              (p.direccion ? " · " + esc(p.direccion) : "") + "</span>" +
+            (p.nota ? '<span class="td-item__meta">Nota: ' + esc(p.nota) + "</span>" : "") +
+            clave +
+            (acciones.length ? '<div class="td-fila">' + acciones.join("") + "</div>" : "") +
+          "</div>";
+        }).join("") + "</div>"
+      : '<div class="td-vacio"><b>Sin pedidos cargados</b><br>Pulsa «Actualizar pedidos» para leerlos de la nube.</div>';
+    return '<div class="td-card">' +
+      "<h3>Pedidos</h3>" +
+      '<div class="td-kpis">' +
+        '<div class="td-kpi"><span>Nuevos</span><b>' + TD.nuevos + "</b></div>" +
+        '<div class="td-kpi"><span>Abiertos</span><b>' + TD.abiertos + "</b></div>" +
+        '<div class="td-kpi"><span>Listados</span><b>' + TD.pedidos.length + "</b></div>" +
+      "</div>" +
+      '<div class="td-fila">' +
+        '<button class="td-btn td-btn--pri" data-acc="pedidos"' + (TD.ocupado ? " disabled" : "") + ">Actualizar pedidos</button>" +
+        '<button class="td-btn" data-acc="avisarNuevos"' + (TD.ocupado ? " disabled" : "") + ">Revisar nuevos y avisar</button>" +
+      "</div>" +
+      aviso() +
+      lista +
+      '<p class="td-nota">Entregar exige el código de 4 dígitos que ve el comprador; sin él no se cierra el pedido.</p>' +
+    "</div>";
+  }
+
+  /* ── avisos ───────────────────────────────────────────────────────────── */
+
+  /** Llama al puente Java sin romper la vista si la APK es vieja. */
+  function nativo(op, args) {
+    try {
+      if (!window.FabrickNative || typeof window.FabrickNative[op] !== "function") {
+        return { ok: false, error: "esta versión de la app no trae avisos" };
+      }
+      var r = window.FabrickNative[op].apply(window.FabrickNative, args || []);
+      return JSON.parse(r || "{}");
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || "puente sin respuesta" };
+    }
+  }
+
+  function leerAvisos() {
+    var r = nativo("avisosEstado", []);
+    if (r && r.ok) TD.avisos = r;
+    else if (!TD.avisos) TD.avisos = { ok: false, sms: false, correo: false, webhook: false };
+    return TD.avisos;
+  }
+
+  /** Guarda lo que esté escrito en el formulario de avisos. */
+  function guardarAvisos() {
+    var campo = function (id) { var e = document.getElementById(id); return e ? String(e.value || "").trim() : ""; };
+    var marca = function (id) { var e = document.getElementById(id); return !!(e && e.checked); };
+    var entrada = {
+      sms: marca("avSms"),
+      correo: marca("avCorreo"),
+      webhook: marca("avWebhook"),
+      host: campo("avHost"),
+      puerto: Number(campo("avPuerto")) || 465,
+      ssl: !document.getElementById("avStartTls") || !document.getElementById("avStartTls").checked,
+      usuario: campo("avUsuario"),
+      de: campo("avDe"),
+      hook: campo("avHook"),
+      tienda: campo("avTienda") || (TD.datos && TD.datos.tienda) || "",
+      clave: campo("avClave"),
+      secreto: campo("avSecreto"),
+    };
+    var r = nativo("avisosGuardar", [JSON.stringify(entrada)]);
+    if (r && r.ok) {
+      TD.avisos = r;
+      TD.avisosMsg = r.guardado ? "Avisos guardados en este equipo (cifrados)." : "Sin cambios.";
+      TD.avisosTipo = "ok";
+    } else {
+      TD.avisosMsg = "No se pudo guardar: " + ((r && r.error) || "error del puente");
+      TD.avisosTipo = "mal";
+    }
+    pintar();
+  }
+
+  function probarAviso(canal) {
+    var destino = "";
+    if (canal === "sms") destino = String(($("#avSmsTel") || {}).value || "").trim();
+    if (canal === "correo") destino = String(($("#avCorreoPara") || {}).value || "").trim();
+    TD.avisosMsg = "Probando " + canal + "…";
+    TD.avisosTipo = "";
+    pintar();
+    nativo("avisosProbar", [canal, destino]);
+  }
+
+  function cardAvisos() {
+    var a = TD.avisos || leerAvisos() || {};
+    var sinPuente = a && a.ok === false && a.error;
+    var siClave = a.tieneClave ? "guardada" : "sin guardar";
+    var siSecreto = a.tieneSecreto ? "guardado" : "sin guardar";
+    var permiso = a.permisoSms ? "concedido" : "pendiente";
+    var marca = function (id, on, texto) {
+      return '<label class="td-check"><input id="' + id + '" type="checkbox"' + (on ? " checked" : "") + "> " + esc(texto) + "</label>";
+    };
+    return '<div class="td-card">' +
+      "<h3>Avisos del pedido</h3>" +
+      '<p class="td-nota">Salen de este teléfono, sin nube de por medio. Se guardan cifrados en la Bóveda del equipo.</p>' +
+      (sinPuente ? '<p class="td-msg" data-tipo="mal">' + esc(a.error) + "</p>" : "") +
+      '<div class="td-datos">' +
+        '<div class="td-dato"><span>Permiso de SMS</span><b>' + esc(permiso) + "</b></div>" +
+        '<div class="td-dato"><span>Clave SMTP</span><b>' + esc(siClave) + "</b></div>" +
+        '<div class="td-dato"><span>Secreto del webhook</span><b>' + esc(siSecreto) + "</b></div>" +
+      "</div>" +
+
+      '<h4 class="td-sub">SMS</h4>' +
+      marca("avSms", a.sms, "Avisar por SMS al teléfono del pedido") +
+      (a.permisoSms ? "" : '<div class="td-fila"><button class="td-btn" data-acc="permisoSms">Pedir permiso de SMS</button></div>') +
+      '<label class="td-campo"><span>Teléfono de prueba</span>' +
+        '<input id="avSmsTel" type="tel" inputmode="tel" placeholder="+56912345678"></label>' +
+      '<div class="td-fila"><button class="td-btn" data-acc="probarSms">Probar SMS</button></div>' +
+
+      '<h4 class="td-sub">Correo (SMTP del dueño)</h4>' +
+      marca("avCorreo", a.correo, "Avisar por correo a la dirección del pedido") +
+      '<div class="td-campo"><span>Servidor SMTP</span><input id="avHost" type="text" autocomplete="off" placeholder="smtp.gmail.com" value="' + esc(a.host || "") + '"></div>' +
+      '<div class="td-campo"><span>Puerto</span><input id="avPuerto" type="number" inputmode="numeric" value="' + esc(a.puerto || 465) + '"></div>' +
+      '<label class="td-check"><input id="avStartTls" type="checkbox"' + (a.ssl === false ? " checked" : "") + "> Usar STARTTLS (587) en vez de SSL (465)</label>" +
+      '<div class="td-campo"><span>Usuario</span><input id="avUsuario" type="text" autocomplete="off" placeholder="tienda@gmail.com" value="' + esc(a.usuario || "") + '"></div>' +
+      '<div class="td-campo"><span>Remitente</span><input id="avDe" type="text" autocomplete="off" placeholder="Tienda &lt;tienda@gmail.com&gt;" value="' + esc(a.de || "") + '"></div>' +
+      '<div class="td-campo"><span>Contraseña de aplicación (' + esc(siClave) + ')</span>' +
+        '<input id="avClave" type="password" autocomplete="off" placeholder="déjala vacía para conservarla"></div>' +
+      '<div class="td-campo"><span>Correo de prueba</span><input id="avCorreoPara" type="email" inputmode="email" placeholder="tu@correo.cl"></div>' +
+      '<div class="td-fila"><button class="td-btn" data-acc="probarCorreo">Probar correo</button></div>' +
+
+      '<h4 class="td-sub">Webhook firmado</h4>' +
+      marca("avWebhook", a.webhook, "Enviar los pedidos a una URL propia") +
+      '<div class="td-campo"><span>URL (https)</span><input id="avHook" type="url" autocomplete="off" placeholder="https://mi-sistema.cl/hook" value="' + esc(a.hook || "") + '"></div>' +
+      '<div class="td-campo"><span>Secreto HMAC (' + esc(siSecreto) + ')</span>' +
+        '<input id="avSecreto" type="password" autocomplete="off" placeholder="déjalo vacío para conservarlo"></div>' +
+      '<div class="td-fila"><button class="td-btn" data-acc="probarWebhook">Probar webhook</button></div>' +
+
+      '<div class="td-campo"><span>Nombre de la tienda (para los textos)</span>' +
+        '<input id="avTienda" type="text" value="' + esc(a.tienda || (TD.datos && TD.datos.tienda) || "") + '"></div>' +
+      '<div class="td-fila"><button class="td-btn td-btn--pri" data-acc="guardarAvisos"' + (TD.ocupado ? " disabled" : "") + ">Guardar avisos</button></div>" +
+      (TD.avisosMsg ? '<p class="td-msg" data-tipo="' + esc(TD.avisosTipo) + '">' + esc(TD.avisosMsg) + "</p>" : "") +
+      '<p class="td-nota">El webhook va firmado con X-Fabrick-Firma (t=…,v1=…). El receptor debe comparar el HMAC-SHA256 de «t.cuerpo».</p>' +
+    "</div>";
+  }
+
   function pintar() {
     var caja = $("#tdApp");
     if (!caja) return;
@@ -463,13 +736,20 @@
         '<span class="td-estado" data-ok="' + (ok ? "si" : (c ? "no" : "")) + '">' + esc(est) + "</span>" +
       "</div>";
     if (c) {
+      var TABS = [["conexion", "Conexión"], ["pedidos", "Pedidos"], ["productos", "Productos"],
+        ["clientes", "Clientes"], ["avisos", "Avisos"]];
       html += '<div class="td-tabs" role="tablist">' +
-        ["conexion", "productos", "clientes"].map(function (s) {
-          var t = s === "conexion" ? "Conexión" : (s === "productos" ? "Productos" : "Clientes");
-          return '<button class="td-tab" role="tab" data-sec="' + s + '" aria-selected="' +
-            (TD.sec === s ? "true" : "false") + '">' + t + "</button>";
+        TABS.map(function (t) {
+          var etq = t[1];
+          if (t[0] === "pedidos" && TD.nuevos > 0) etq += " (" + TD.nuevos + ")";
+          return '<button class="td-tab" role="tab" data-sec="' + t[0] + '" aria-selected="' +
+            (TD.sec === t[0] ? "true" : "false") + '">' + etq + "</button>";
         }).join("") + "</div>";
-      html += TD.sec === "productos" ? cardProductos() : (TD.sec === "clientes" ? cardClientes() : cardConexion());
+      if (TD.sec === "pedidos") html += cardPedidos();
+      else if (TD.sec === "productos") html += cardProductos();
+      else if (TD.sec === "clientes") html += cardClientes();
+      else if (TD.sec === "avisos") html += cardAvisos();
+      else html += cardConexion();
     } else {
       html += cardConexion();
     }
@@ -486,20 +766,53 @@
       var tab = e.target.closest ? e.target.closest("[data-sec]") : null;
       if (tab) { TD.sec = tab.dataset.sec; pintar(); return; }
       var b = e.target.closest ? e.target.closest("[data-acc]") : null;
-      if (!b || b.disabled) return;
-      var acc = b.dataset.acc;
-      if (acc === "conectar") conectar();
-      else if (acc === "probar") probar();
-      else if (acc === "estado") estado();
-      else if (acc === "asegurar") asegurar();
-      else if (acc === "subir") subir();
-      else if (acc === "bajar") bajar();
-      else if (acc === "catalogo") cargarCatalogo();
-      else if (acc === "clientes") cargarClientes();
-      else if (acc === "desconectar") desconectar();
-      else if (acc === "guardar") guardarProducto(b.dataset.sku);
+      if (b && !b.disabled) {
+        var acc = b.dataset.acc;
+        if (acc === "conectar") conectar();
+        else if (acc === "probar") probar();
+        else if (acc === "estado") estado();
+        else if (acc === "asegurar") asegurar();
+        else if (acc === "subir") subir();
+        else if (acc === "bajar") bajar();
+        else if (acc === "catalogo") cargarCatalogo();
+        else if (acc === "clientes") cargarClientes();
+        else if (acc === "desconectar") desconectar();
+        else if (acc === "guardar") guardarProducto(b.dataset.sku);
+        else if (acc === "pedidos") cargarPedidos();
+        else if (acc === "avisarNuevos") avisarNuevos();
+        else if (acc === "guardarAvisos") guardarAvisos();
+        else if (acc === "probarSms") probarAviso("sms");
+        else if (acc === "probarCorreo") probarAviso("correo");
+        else if (acc === "probarWebhook") probarAviso("webhook");
+        else if (acc === "permisoSms") { nativo("avisosPermisoSms", []); }
+        return;
+      }
+      var ped = e.target.closest ? e.target.closest("[data-ped]") : null;
+      if (ped && !ped.disabled) moverPedido(ped.dataset.ped, ped.dataset.est);
     });
   }
+
+  /* Resultados de los avisos: el puente Java confirma por estos ganchos. */
+  window.FabriAvisos = {
+    resultado: function (r) {
+      TD.avisosMsg = r && r.detalle ? (r.ok ? "✓ " : "✗ ") + r.detalle : "Sin respuesta del canal.";
+      TD.avisosTipo = r && r.ok ? "ok" : "mal";
+      pintar();
+    },
+    avisado: function (r) {
+      if (r && r.resumen) {
+        TD.avisosMsg = "Pedido " + (r.codigo || "") + ": " + r.resumen;
+        TD.avisosTipo = "ok";
+        pintar();
+      }
+    },
+    permisoSms: function (concedido) {
+      TD.avisosMsg = concedido ? "Permiso de SMS concedido. Vuelve a probar." : "Permiso de SMS denegado.";
+      TD.avisosTipo = concedido ? "ok" : "mal";
+      leerAvisos();
+      pintar();
+    },
+  };
 
   /* Carga inicial: si el equipo ya tiene catálogo guardado, se muestra al
      entrar a Productos sin volver a pedirlo. */
@@ -509,6 +822,10 @@
         var g = JSON.parse(leer(K.catalogo, "[]"));
         if (Array.isArray(g)) TD.productos = g;
       } catch (e) { /* sin respaldo */ }
+    }
+    if (cfg()) {
+      leerAvisos();
+      if (!TD.pedidosVistos) cargarPedidos();
     }
     pintar();
     enganchar();

@@ -7,8 +7,8 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="cl.fabrick.core"
-    android:versionCode="88"
-    android:versionName="0.9.73">
+    android:versionCode="89"
+    android:versionName="0.9.74">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -21,6 +21,9 @@
          pide el permiso en el momento de abrir el escáner; nunca al arrancar. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- SMS: los avisos de pedido salen del propio teléfono del local, con la
+         SIM del equipo. Se pide al activar el canal, nunca al arrancar. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <!-- Visibilidad de paquetes en Android 11+: Termux y el motor TTS. -->

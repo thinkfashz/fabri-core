@@ -216,6 +216,36 @@
 }
 .td-kpi b { font-size: 21px; color: #c8ff00; font-variant-numeric: tabular-nums; }
 
+/* Pedidos: el estado manda el color, para leerlo de un vistazo en el local. */
+.td-item__etq[data-estado="nuevo"] { color: #ffd166; }
+.td-item__etq[data-estado="visto"] { color: #7fd1ff; }
+.td-item__etq[data-estado="listo"] { color: #c8ff00; }
+.td-item__etq[data-estado="entregado"] { color: #7d7d7d; }
+.td-item__etq[data-estado="cancelado"] { color: #ff8a8a; }
+.td-clave { max-width: 240px; }
+.td-sub {
+  margin: 16px 0 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #7d7d7d;
+}
+.td-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 12.5px;
+  color: #d8d8d8;
+  cursor: pointer;
+}
+.td-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #c8ff00;
+  flex: none;
+}
+
 @media (max-width: 360px) {
   .td-kpis { grid-template-columns: 1fr; }
 }

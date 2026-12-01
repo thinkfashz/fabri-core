@@ -816,13 +816,10 @@ class LiteActivity : Activity() {
             box.addView(Ui.card(this, col))
         }
 
-        box.addView(Ui.button(this, if (avisosOcupado) "Avisando…" else "Revisar pedidos nuevos y avisar", false) {
+        box.addView(Ui.button(this, if (tiendaOcupado) "Revisando…" else "Revisar pedidos nuevos y avisar", false) {
             if (tiendaOcupado) return@button
             trabajo("Revisando pedidos nuevos…") { revisarPedidosNuevos(cfg) }
         })
-        if (avisosMsg.isNotBlank() && pedidosLineas.isNotEmpty()) {
-            box.addView(Ui.text(this, avisosMsg, 12f, if (avisosOk) C.OK else C.ERR))
-        }
 
         if (hilos.isNotEmpty()) {
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1010,21 +1007,6 @@ class LiteActivity : Activity() {
            escrito ahora, no lo último guardado. */
         val fTelefono = Ui.field(this, "Teléfono de prueba (9XXXXXXXX)", false, db.kvGet("av.prueba.tel"))
         fTelefono.inputType = android.text.InputType.TYPE_CLASS_PHONE
-        box.addView(fTelefono)
-        box.addView(Ui.row(this,
-            Ui.button(this, (if (avSms) "● " else "") + "SMS", avSms) {
-                avSms = !avSms
-                if (avSms) pedirPermisoSms()
-                render()
-            },
-            Ui.button(this, (if (avCorreo) "● " else "") + "Correo", avCorreo) {
-                avCorreo = !avCorreo; render()
-            },
-            Ui.button(this, (if (avWebhook) "● " else "") + "Webhook", avWebhook) {
-                avWebhook = !avWebhook; render()
-            }
-        ))
-
         val fHost = Ui.field(this, "servidor SMTP (smtp.gmail.com)", false, a.smtpHost)
         val fPuerto = Ui.field(this, "puerto (465 SSL · 587 STARTTLS)", false, a.smtpPuerto.toString())
         fPuerto.inputType = android.text.InputType.TYPE_CLASS_NUMBER
@@ -1033,26 +1015,8 @@ class LiteActivity : Activity() {
         val fDe = Ui.field(this, "remitente visible (opcional)", false, a.smtpDe)
         fDe.inputType = android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         val fClave = Ui.field(this, if (a.tieneClave) "contraseña SMTP (guardada: deja vacío)" else "contraseña SMTP", true)
-        box.addView(fHost); box.addView(fPuerto); box.addView(fUsuario); box.addView(fDe); box.addView(fClave)
-        box.addView(Ui.row(this,
-            Ui.button(this, if (avSsl) "● SSL 465" else "○ SSL 465", avSsl) { avSsl = true; render() },
-            Ui.button(this, if (!avSsl) "● STARTTLS 587" else "○ STARTTLS 587", !avSsl) { avSsl = false; render() }
-        ))
-        if (a.tieneClave) {
-            box.addView(Ui.button(this, "Olvidar contraseña SMTP", false) {
-                Avisos.olvidarClave(db); avisosOk = true; avisosMsg = "Contraseña SMTP borrada."; render()
-            })
-        }
-
         val fHook = Ui.field(this, "URL del webhook (https://…)", false, a.hookUrl)
-        box.addView(fHook)
         val fSecreto = Ui.field(this, if (a.tieneSecreto) "secreto del webhook (guardado: deja vacío)" else "secreto del webhook", true)
-        box.addView(fSecreto)
-        if (a.tieneSecreto) {
-            box.addView(Ui.button(this, "Olvidar secreto del webhook", false) {
-                Avisos.olvidarSecreto(db); avisosOk = true; avisosMsg = "Secreto del webhook borrado."; render()
-            })
-        }
 
         /** Configuración tal como está escrita en pantalla. */
         fun delFormulario(): Avisos.Cfg = Avisos.Cfg(
@@ -1074,6 +1038,47 @@ class LiteActivity : Activity() {
                 clave = fClave.text.toString().ifBlank { null },
                 secreto = fSecreto.text.toString().ifBlank { null },
             )
+        }
+
+        box.addView(fTelefono)
+        /* Los interruptores guardan antes de redibujar: así un toque no borra
+           el servidor ni la contraseña que el dueño acaba de escribir. */
+        box.addView(Ui.row(this,
+            Ui.button(this, (if (avSms) "● " else "") + "SMS", avSms) {
+                avSms = !avSms
+                guardarFormulario()
+                if (avSms) pedirPermisoSms()
+                render()
+            },
+            Ui.button(this, (if (avCorreo) "● " else "") + "Correo", avCorreo) {
+                avCorreo = !avCorreo; guardarFormulario(); render()
+            },
+            Ui.button(this, (if (avWebhook) "● " else "") + "Webhook", avWebhook) {
+                avWebhook = !avWebhook; guardarFormulario(); render()
+            }
+        ))
+
+        box.addView(fHost); box.addView(fPuerto); box.addView(fUsuario); box.addView(fDe); box.addView(fClave)
+        box.addView(Ui.row(this,
+            Ui.button(this, if (avSsl) "● SSL 465" else "○ SSL 465", avSsl) {
+                avSsl = true; fPuerto.setText("465"); guardarFormulario(); render()
+            },
+            Ui.button(this, if (!avSsl) "● STARTTLS 587" else "○ STARTTLS 587", !avSsl) {
+                avSsl = false; fPuerto.setText("587"); guardarFormulario(); render()
+            }
+        ))
+        if (a.tieneClave) {
+            box.addView(Ui.button(this, "Olvidar contraseña SMTP", false) {
+                Avisos.olvidarClave(db); avisosOk = true; avisosMsg = "Contraseña SMTP borrada."; render()
+            })
+        }
+
+        box.addView(fHook)
+        box.addView(fSecreto)
+        if (a.tieneSecreto) {
+            box.addView(Ui.button(this, "Olvidar secreto del webhook", false) {
+                Avisos.olvidarSecreto(db); avisosOk = true; avisosMsg = "Secreto del webhook borrado."; render()
+            })
         }
 
         box.addView(Ui.button(this, "Guardar avisos", true) {

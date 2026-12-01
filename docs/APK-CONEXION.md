@@ -1,8 +1,12 @@
 # Conexión de la APK con la tienda
 
-La APK **FORGE CORE STOCK 1.2.0** (`fast/lite/`) se conecta a una tienda con la
-**misma clave de 8 caracteres** que genera el panel del negocio. No hay token de plataforma ni una
-segunda llave: el puente es `/api/inventario`, multi-inquilino por `local_id`.
+La APK **FORGE CORE STOCK 0.9.74** (`android/`, paquete `cl.fabrick.core`, ícono
+con la letra **F**) se conecta a una tienda con la **misma clave de 8 caracteres**
+que genera el panel del negocio. No hay token de plataforma ni una segunda llave:
+el puente es `/api/inventario`, multi-inquilino por `local_id`.
+
+> La variante `fast/lite/` (paquete `cl.fabri.core.lite`, «1.2.x») **no es la que
+> se entrega**: no abre en el teléfono. Quedó como referencia histórica.
 
 ## 1 · Dónde se obtiene la clave
 

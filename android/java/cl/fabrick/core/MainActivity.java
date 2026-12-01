@@ -560,6 +560,29 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        // 42 = permiso de SMS pedido por Avisos.pedirPermisoSms(). Se avisa a la
+        // interfaz para que repita la prueba sin que el dueño tenga que adivinar.
+        if (codigo == 42) {
+            boolean concedido = resultados != null && resultados.length > 0
+                    && resultados[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            final String js = "window.FabriAvisos && window.FabriAvisos.permisoSms && window.FabriAvisos.permisoSms("
+                    + concedido + ");";
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        web.evaluateJavascript(js, null);
+                    } catch (Throwable ignorado) {
+                        // La vista pudo cambiar mientras se mostraba el diálogo.
+                    }
+                }
+            });
+            if (!concedido) {
+                Toast.makeText(this, "Sin permiso de SMS los avisos por mensaje no salen; "
+                        + "puedes activarlo en Ajustes.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         super.onRequestPermissionsResult(codigo, permisos, resultados);
     }
 

@@ -3934,6 +3934,121 @@ public final class NativeBridge {
         return "{\"ok\":true,\"estado\":\"WEBHOOK_ENVIADO\"}";
     }
 
+    /* ── Avisos de pedido (SMS, correo y webhook desde el teléfono) ─────────
+       Todo pasa por aquí para que la interfaz no toque secretos: `Avisos`
+       guarda la configuración cifrada en la Bóveda y sólo devuelve el estado.
+       Los envíos van en un hilo aparte: un SMTP lento no congela la pantalla. */
+
+    /** Estado de los avisos: canales, servidor y si ya hay clave guardada. */
+    @JavascriptInterface
+    public String avisosEstado() {
+        return Avisos.leer(boveda(), contexto).toString();
+    }
+
+    /** Guarda la configuración de avisos. Clave y secreto vacíos se conservan. */
+    @JavascriptInterface
+    public String avisosGuardar(String configJson) {
+        try {
+            JSONObject entrada = (configJson == null || configJson.trim().isEmpty())
+                    ? new JSONObject() : new JSONObject(configJson);
+            return Avisos.guardar(boveda(), contexto, entrada).toString();
+        } catch (Throwable t) {
+            return error(t.getMessage() == null ? t.toString() : t.getMessage());
+        }
+    }
+
+    /**
+     * Manda una prueba por un canal ({@code sms}, {@code correo} o
+     * {@code webhook}). Devuelve en el acto y confirma por
+     * {@code window.FabriAvisos.resultado(...)}.
+     */
+    @JavascriptInterface
+    public String avisosProbar(final String canal, final String destino) {
+        Thread hilo = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                JSONObject o = Avisos.prueba(contexto, boveda(), canal, destino);
+                notificar("window.FabriAvisos && window.FabriAvisos.resultado && "
+                        + "window.FabriAvisos.resultado(" + o.toString() + ");");
+            }
+        }, "aviso-prueba");
+        hilo.setDaemon(true);
+        hilo.start();
+        JSONObject o = new JSONObject();
+        try {
+            o.put("ok", true);
+            o.put("enviando", true);
+            o.put("canal", canal);
+        } catch (Throwable ignorado) {
+            // nada
+        }
+        return o.toString();
+    }
+
+    /**
+     * Dispara los avisos de un pedido ya conocido. {@code evento} es
+     * {@code creado}, {@code listo}, {@code entregado} o {@code cancelado}.
+     * Confirma por {@code window.FabriAvisos.avisado(...)}.
+     */
+    @JavascriptInterface
+    public String avisarPedido(final String evento, final String pedidoJson, final String tienda) {
+        final JSONObject pedido;
+        try {
+            pedido = (pedidoJson == null || pedidoJson.trim().isEmpty())
+                    ? Avisos.pedidoPrueba() : new JSONObject(pedidoJson);
+        } catch (Throwable t) {
+            return error("pedido ilegible");
+        }
+        Thread hilo = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                java.util.List<Avisos.Hecho> hechos =
+                        Avisos.avisar(contexto, boveda(), evento, pedido, tienda);
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("ok", true);
+                    o.put("evento", evento);
+                    o.put("codigo", pedido.optString("codigo", ""));
+                    o.put("resumen", Avisos.resumen(hechos));
+                    JSONArray detalle = new JSONArray();
+                    for (int i = 0; i < hechos.size(); i++) {
+                        Avisos.Hecho h = hechos.get(i);
+                        JSONObject d = new JSONObject();
+                        d.put("ok", h.ok);
+                        d.put("detalle", h.detalle);
+                        detalle.put(d);
+                    }
+                    o.put("detalle", detalle);
+                } catch (Throwable ignorado) {
+                    // nada
+                }
+                notificar("window.FabriAvisos && window.FabriAvisos.avisado && "
+                        + "window.FabriAvisos.avisado(" + o.toString() + ");");
+            }
+        }, "aviso-pedido");
+        hilo.setDaemon(true);
+        hilo.start();
+        JSONObject o = new JSONObject();
+        try {
+            o.put("ok", true);
+            o.put("enviando", true);
+            o.put("evento", evento);
+        } catch (Throwable ignorado) {
+            // nada
+        }
+        return o.toString();
+    }
+
+    /** Pide el permiso de SMS desde la interfaz (Android muestra el diálogo). */
+    @JavascriptInterface
+    public String avisosPermisoSms() {
+        boolean ya = Avisos.permisoSms(contexto);
+        if (!ya) {
+            Avisos.pedirPermisoSms(contexto);
+        }
+        return ya ? "{\"ok\":true,\"permiso\":true}" : "{\"ok\":true,\"permiso\":false}";
+    }
+
     /** Prueba silenciosa de conexión a /api/stats. Usada tras configurar. */
     private JSONObject probarApiNube() throws Exception {
         JSONObject r = new JSONObject();

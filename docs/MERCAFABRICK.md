@@ -401,11 +401,16 @@ Tablas: `mercado_enlaces` (código y sobre), `mercado_enlace_tokens`
 
 ### 14.5 En las apps
 
-- **App maestra** (1.2.1): «Crear mi tienda aquí» (nombre, rubro, dirección,
-  comuna, teléfono y «Usar mi ubicación»), «Enlace con MercaFabrick»
-  (generar, compartir, abrir) y «Pedidos y chat» (ver pedidos, elegir un hilo,
-  leer y responder cifrado). La cuenta de la nube usa el mismo correo y
-  contraseña de la app; su token se guarda cifrado con el Keystore.
+- **App maestra** (APK 0.9.74, `cl.fabrick.core`): «Tienda y CRM» — conectar
+  con la clave de 8 caracteres, catálogo, clientes — más las pestañas
+  **Pedidos** (mover estado con código de entrega) y **Avisos** (SMS, correo
+  SMTP y webhook firmado, todo desde el teléfono). Los avisos ingresan en
+  `/api/mercado` (`pedidos_listar` y `pedido_estado`).
+- **Variante legacy `fast/lite` (1.2.x, no se entrega)**: tiene «Crear mi
+  tienda aquí», «Enlace con MercaFabrick» (generar, compartir, abrir) y
+  «Pedidos y chat» (ver pedidos, elegir un hilo, leer y responder cifrado).
+  La cuenta de la nube usa el mismo correo y contraseña de la app; su token se
+  guarda cifrado con el Keystore. Sirve como referencia de esas funciones.
 - **MercaFabrick** (1.4.6): pantalla «Conectar con mi tienda» (código),
   sección «Enlace con mi tienda» en Cuenta, acceso desde el login para
   invitados, banner de candado en el chat, deep link `merca://enlace/…` y
@@ -428,39 +433,43 @@ Hay **dos caminos** y son excluyentes por decisión del local:
 | Dónde sale el aviso | Quién lo manda | Cuándo |
 |---|---|---|
 | Nube (por defecto) | `api/_avisos.ts` con webhook, httpSMS y Resend | al crear el pedido y al cambiar de estado |
-| **Teléfono (etapa 1, 1.2.2)** | la app FORGE CORE STOCK: `SmsManager`, SMTP propio y webhook firmado | al revisar pedidos nuevos y al mover el pedido |
+| **Teléfono (etapa 1, APK 0.9.74)** | la app FORGE CORE STOCK: `SmsManager`, SMTP propio y webhook firmado | al revisar pedidos nuevos y al mover el pedido |
 
 El camino local no necesita Vercel, ni Resend, ni la nube de httpSMS: el
-teléfono del local es el que avisa. Se configura en **Tienda → Avisos desde
-este teléfono**. El formato del webhook es el mismo en los dos caminos, así que
-un receptor (n8n, Zapier, un Worker) sirve sin cambios.
+teléfono del local es el que avisa. Se configura en **Tienda y CRM → Avisos**.
+El formato del webhook es el mismo en los dos caminos, así que un receptor
+(n8n, Zapier, un Worker) sirve sin cambios.
 
-### 15.1 Avisos locales desde la app maestra (1.2.2)
+### 15.1 Avisos locales desde la app maestra (APK 0.9.74, `cl.fabrick.core`)
 
 | Canal | Implementación | Requisito |
 |---|---|---|
-| SMS | `SmsManager` con multipartes (`Avisos.kt`) | permiso `SEND_SMS` y una SIM con saldo |
-| Correo | cliente SMTP propio (`Smtp.kt`): EHLO, AUTH LOGIN/PLAIN, MAIL/RCPT/DATA | SMTP del proveedor (Gmail → contraseña de aplicación) |
-| Webhook | `POST` firmado (`HttpAviso.kt`) | URL `https://` y, opcional, secreto |
+| SMS | `SmsManager` con multipartes (`Avisos.java`) | permiso `SEND_SMS` y una SIM con saldo |
+| Correo | cliente SMTP propio (`Smtp.java`): EHLO, AUTH LOGIN/PLAIN, MAIL/RCPT/DATA | SMTP del proveedor (Gmail → contraseña de aplicación) |
+| Webhook | `POST` firmado (`HttpAviso.java`) | URL `https://` y, opcional, secreto |
 
-- **Cifrado**: la contraseña SMTP y el secreto del webhook se guardan con
-  `Sec.encrypt` (AES-256-GCM, clave del Android Keystore). Nunca se escriben en
-  claro ni viajan a la nube; la interfaz sólo dice «guardada».
+- **Cifrado**: la contraseña SMTP y el secreto del webhook se guardan dentro de
+  la **Bóveda** (`Boveda.java`: AES-256-GCM con clave del Android Keystore, en
+  `filesDir/conexiones.bin`). Nunca se escriben en claro ni viajan a la nube; la
+  interfaz sólo recibe «guardada / sin guardar».
 - **Cifrado en tránsito**: el correo usa SSL implícito en 465 o STARTTLS en
   587, siempre con verificación del certificado. El webhook exige `https://`
   (sólo se permite `http://` en loopback, para pruebas).
 - **Texto del aviso**: corto y en español de Chile, con el código del pedido,
   el total y la tienda. `listo` recuerda el código de entrega; `entregado`
   agradece.
-- **Pedidos nuevos**: el botón «Revisar pedidos nuevos y avisar» recuerda en
-  `av.vistos` los pedidos ya avisados. La primera vez marca los existentes sin
-  mandar nada, para no inundar de SMS a los compradores antiguos.
+- **Pedidos nuevos**: el botón «Revisar nuevos y avisar» guarda en
+  `fcore.tienda.avisados` los pedidos ya avisados, para no repetir el SMS ni el
+  correo en cada visita.
 - **Estado del pedido**: mover a `visto`, `listo`, `entregado` o `cancelado`
   usa `pedido_estado`. La entrega pide el código de 4 dígitos (`requiere_clave`)
   y el aviso sale después del cambio confirmado; si un canal falla, el cambio
   igual queda hecho y la app muestra el motivo.
-- `pedidos_listar` ahora devuelve `cliente_email` (nulo si el comprador no lo
-  dejó), que es lo que usa el correo local. No expone `clave_entrega`.
+- `pedidos_listar` devuelve `cliente_email` (nulo si el comprador no lo dejó),
+  que es lo que usa el correo local. No expone `clave_entrega`.
+- Los envíos corren en un hilo aparte (`avisosProbar` / `avisarPedido`) y
+  confirman por `window.FabriAvisos.resultado(...)` / `avisado(...)`: un SMTP
+  lento no congela la pantalla.
 
 Límites conocidos:
 
@@ -468,8 +477,11 @@ Límites conocidos:
   proveedor, no por un MTA propio.
 - Play restringe `SEND_SMS`; esta APK se instala por sideload.
 - El SMS real, el permiso y el teclado sólo se validan en el dispositivo. En
-  este entorno se probaron `Smtp.kt` y `HttpAviso.kt` en la JVM contra un
+  este entorno se probaron `Smtp.java` y `HttpAviso.java` en la JVM contra un
   servidor SMTP falso y un receptor que verifica la firma.
+- La versión anterior de esta etapa (Kotlin, `fast/lite/`) quedó como
+  referencia y **no es la APK que se entrega**: ver la nota de versiones en
+  `docs/APK.md`.
 
 ### 15.2 Avisos desde la nube (camino anterior)
 
