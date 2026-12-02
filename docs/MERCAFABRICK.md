@@ -485,6 +485,25 @@ Cómo activarlo (resumen):
 3. Probar cada canal; el resultado real aparece bajo los botones.
 4. Tienda y CRM → Pedidos → «Actualizar pedidos» y «Revisar nuevos y avisar».
 
+### 15.1.1 Sin saldo en la SIM
+
+El SMS lo cobra la operadora: **sin saldo o sin plan de mensajes no hay forma
+legal de enviarlo** desde el teléfono (las «apps de SMS gratis» usan la SIM de
+otro equipo o pasarelas pagadas). Cuando la SIM no está lista, la app lo dice y
+no da el mensaje por enviado. Caminos que sí funcionan sin saldo:
+
+| Camino | Costo | Requisito |
+|---|---|---|
+| Correo (SMTP) | gratis | WiFi o datos |
+| **WhatsApp (botón por pedido)** | gratis | WiFi o datos y WhatsApp instalado; el dueño pulsa «enviar» |
+| Webhook | gratis | WiFi o datos |
+| MercaFabrick | gratis | el comprador ve la confirmación en su app |
+
+El botón «WhatsApp (gratis)» abre `wa.me/<número>` con el texto del pedido ya
+escrito, según su estado. No envía solo: la API de WhatsApp que automatiza se
+cobra y acá se trabaja sólo con lo gratuito. Para automatizar sin costo, el
+canal correcto es el correo o el webhook.
+
 Límites conocidos:
 
 - Un teléfono **no es un servidor de correo**: el correo sale por el SMTP del

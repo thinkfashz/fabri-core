@@ -540,8 +540,38 @@
     pintar();
   }
 
-  function moverPedido(id, estado) {
-    var c = cfg();
+  /** Texto para el comprador, igual al de los avisos automáticos. */
+  function textoPedido(p) {
+    var tienda = (TD.datos && TD.datos.tienda) || "la tienda";
+    var codigo = p.codigo || "(sin código)";
+    var total = clp(p.total);
+    var est = String(p.estado || "nuevo");
+    if (est === "nuevo" || est === "visto") {
+      return "Hola " + (p.cliente || "") + ", recibimos tu pedido " + codigo + " en " + tienda +
+        " por " + total + ". Te avisamos cuando esté listo.";
+    }
+    if (est === "listo") {
+      return "Hola " + (p.cliente || "") + ", tu pedido " + codigo + " de " + tienda +
+        " está listo. Muestra tu código de entrega al recibirlo.";
+    }
+    if (est === "entregado") {
+      return "Pedido " + codigo + " entregado. ¡Gracias por comprar en " + tienda + "!";
+    }
+    if (est === "cancelado") {
+      return "Tu pedido " + codigo + " de " + tienda + " fue cancelado. Si tienes dudas, escríbenos.";
+    }
+    return "Pedido " + codigo + " de " + tienda + ": " + est + ".";
+  }
+
+  /** SMS sin saldo: WhatsApp usa datos y abre la conversación con el texto listo. */
+  function abrirWhatsApp(p) {
+    var r = nativo("abrirWhatsApp", [p.telefono, textoPedido(p)]);
+    TD.avisosMsg = r && r.ok ? "WhatsApp abierto: pulsa enviar." : ("No se pudo abrir WhatsApp: " + ((r && r.error) || "sin teléfono"));
+    TD.avisosTipo = r && r.ok ? "ok" : "mal";
+    pintar();
+  }
+
+  function moverPedido(id, estado) {    var c = cfg();
     if (!c) return;
     var cuerpo = { accion: "pedido_estado", local_id: c.local, clave: c.clave, pedido_id: id, estado: estado };
     if (estado === "entregado") {
@@ -587,6 +617,9 @@
           if (estado !== "entregado" && estado !== "cancelado") {
             acciones.push('<button class="td-btn" data-ped="' + id + '" data-est="entregado"' + (TD.ocupado ? " disabled" : "") + ">Entregar</button>");
             acciones.push('<button class="td-btn" data-ped="' + id + '" data-est="cancelado"' + (TD.ocupado ? " disabled" : "") + ">Cancelar</button>");
+          }
+          if (p.telefono) {
+            acciones.push('<button class="td-btn" data-wa="' + id + '">WhatsApp (gratis)</button>');
           }
           return '<div class="td-item">' +
             '<div class="td-item__cab"><span class="td-item__nombre">' + esc(p.codigo || "(sin código)") + "</span>" +
@@ -729,6 +762,7 @@
         '<input id="avTienda" type="text" value="' + esc(a.tienda || (TD.datos && TD.datos.tienda) || "") + '"></div>' +
       '<div class="td-fila"><button class="td-btn td-btn--pri" data-acc="guardarAvisos"' + (TD.ocupado ? " disabled" : "") + ">Guardar avisos</button></div>" +
       (TD.avisosMsg ? '<p class="td-msg" data-tipo="' + esc(TD.avisosTipo) + '">' + esc(TD.avisosMsg) + "</p>" : "") +
+      '<p class="td-nota">¿Sin saldo? El SMS no sale (lo cobra la operadora). Usa el correo, que va por WiFi, o el botón «WhatsApp (gratis)» de cada pedido.</p>' +
       '<p class="td-nota">El webhook va firmado con X-Fabrick-Firma (t=…,v1=…). El receptor debe comparar el HMAC-SHA256 de «t.cuerpo».</p>' +
     "</div>";
   }
@@ -799,6 +833,12 @@
       }
       var ped = e.target.closest ? e.target.closest("[data-ped]") : null;
       if (ped && !ped.disabled) moverPedido(ped.dataset.ped, ped.dataset.est);
+      var wa = e.target.closest ? e.target.closest("[data-wa]") : null;
+      if (wa) {
+        var p = null;
+        TD.pedidos.forEach(function (x) { if (x.id === wa.dataset.wa) p = x; });
+        if (p) abrirWhatsApp(p);
+      }
     });
   }
 

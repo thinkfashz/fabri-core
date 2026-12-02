@@ -46,6 +46,10 @@ guarda también `fcore.tienda.local`/`fcore.tienda.clave`, y `cfg()` de
 `tienda.js` usa `fabrick.nube.*` como respaldo: «Tienda y CRM» queda conectada
 sin escribir de nuevo. El SMS revisa el estado de la SIM antes de enviar.
 
+Sin saldo: se agregó `abrirWhatsApp` en el puente y un botón «WhatsApp (gratis)»
+por pedido, que abre `wa.me` con el texto ya escrito (el dueño pulsa enviar).
+Es el reemplazo del SMS cuando la SIM no tiene saldo, porque usa datos o WiFi.
+
 Pendiente de probar en el teléfono: SMS real (SIM + permiso), SMTP real con las
 credenciales del usuario y el teclado.
 

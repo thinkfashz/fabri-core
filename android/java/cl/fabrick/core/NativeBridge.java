@@ -4049,6 +4049,38 @@ public final class NativeBridge {
         return ya ? "{\"ok\":true,\"permiso\":true}" : "{\"ok\":true,\"permiso\":false}";
     }
 
+    /**
+     * Abre WhatsApp con el mensaje escrito. Es el reemplazo gratis del SMS
+     * cuando la SIM no tiene saldo: usa datos o WiFi y el dueño sólo pulsa
+     * «enviar». No manda nada solo (eso exigiría la API de WhatsApp, que se
+     * cobra): abre la conversación con el texto listo.
+     */
+    @JavascriptInterface
+    public String abrirWhatsApp(String telefono, String texto) {
+        String destino = Avisos.normalizarTelefono(telefono).replace("+", "");
+        if (destino.length() < 8) {
+            return error("el pedido no trae un teléfono válido");
+        }
+        try {
+            String url = "https://wa.me/" + destino;
+            if (texto != null && !texto.trim().isEmpty()) {
+                // %20 en vez de «+»: algunos clientes de WhatsApp muestran el
+                // signo tal cual y el mensaje saldría con «+» entre palabras.
+                url += "?text=" + URLEncoder.encode(texto, "UTF-8").replace("+", "%20");
+            }
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            contexto.startActivity(i);
+            JSONObject o = new JSONObject();
+            o.put("ok", true);
+            o.put("telefono", destino);
+            return o.toString();
+        } catch (Throwable t) {
+            return error("no se pudo abrir WhatsApp: "
+                    + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()));
+        }
+    }
+
     /** Prueba silenciosa de conexión a /api/stats. Usada tras configurar. */
     private JSONObject probarApiNube() throws Exception {
         JSONObject r = new JSONObject();
