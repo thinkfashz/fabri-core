@@ -2365,12 +2365,12 @@ npx -y omniroute@latest
         <div class="inv-negocio-vacio">Leyendo el negocio…</div>
       </div>
 
-      <ol class="inv-pasos" id="invPasos">
-        <li><button class="inv-paso activo" data-inv-paso="1" type="button"><b>1</b><span>Escanear</span></button></li>
-        <li><button class="inv-paso" data-inv-paso="2" type="button"><b>2</b><span>Productos</span></button></li>
-        <li><button class="inv-paso" data-inv-paso="3" type="button"><b>3</b><span>Precios</span></button></li>
-        <li><button class="inv-paso" data-inv-paso="4" type="button"><b>4</b><span>Márgenes</span></button></li>
-        <li><button class="inv-paso" data-inv-paso="5" type="button"><b>5</b><span>Boleta</span></button></li>
+      <ol class="inv-pasos" id="invPasos" aria-label="Etapas del inventario">
+        <li><button class="inv-paso activo" data-inv-paso="1" type="button"><b>1</b><span data-ico="scan" data-ico-tam="14"></span><span class="inv-paso-txt">Escanear</span></button></li>
+        <li><button class="inv-paso" data-inv-paso="2" type="button"><b>2</b><span data-ico="caja" data-ico-tam="14"></span><span class="inv-paso-txt">Productos</span></button></li>
+        <li><button class="inv-paso" data-inv-paso="3" type="button"><b>3</b><span data-ico="etiqueta" data-ico-tam="14"></span><span class="inv-paso-txt">Precios</span></button></li>
+        <li><button class="inv-paso" data-inv-paso="4" type="button"><b>4</b><span data-ico="barras" data-ico-tam="14"></span><span class="inv-paso-txt">Márgenes</span></button></li>
+        <li><button class="inv-paso" data-inv-paso="5" type="button"><b>5</b><span data-ico="carrito" data-ico-tam="14"></span><span class="inv-paso-txt">Boleta</span></button></li>
       </ol>
 
       <!-- ── PASO 1 · ESCANEAR ─────────────────────────────────────────── -->
@@ -3044,6 +3044,11 @@ CREATE INDEX IF NOT EXISTS idx_inv_productos_actualizado
             <label class="campo"><span>Stock</span><input id="invEdStock" inputmode="numeric" /></label>
             <label class="campo"><span>IVA %</span><input id="invEdIva" inputmode="numeric" value="19" /></label>
           </div>
+          <div class="inv-ed-par">
+            <label class="campo"><span>Stock mínimo</span><input id="invEdMinimo" inputmode="numeric" placeholder="0" /></label>
+            <label class="campo"><span>Unidad</span><input id="invEdUnidad" placeholder="unidad / kg / caja" /></label>
+          </div>
+          <label class="campo"><span>Notas</span><input id="invEdNotas" placeholder="lotes, alérgenos, observaciones…" /></label>
           <label class="campo"><span>Nombre del proveedor</span><input id="invEdProveedor" /></label>
           <div class="inv-ed-mercado">
             <button class="btn btn-mini" id="btnInvEdMercado" type="button"><span data-ico="buscar"></span> Consultar mercado</button>

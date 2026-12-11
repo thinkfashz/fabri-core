@@ -6,7 +6,42 @@
 > `cl.fabrick.core`, crate `fabrick-core`, dominio `forge-core-stock.vercel.app`,
 > repo `thinkfashz/fabri-core`.
 
-Última actualización: 2026-12-01
+Última actualización: 2026-12-11
+
+## Sesión 2026-12-11 · APK 0.9.75: inventario rediseñado por etapas
+
+Mejora profunda de la pantalla de Inventario de la APK real
+(`cl.fabrick.core`, 0.9.75 / versionCode 90, misma firma: instala encima de
+la 0.9.74 sin perder datos).
+
+- **Etapas completas, no secciones apiladas**: cada paso (Escanear →
+  Productos → Precios → Márgenes → Boleta) es ahora una página propia con
+  cabecera «Etapa N de 5», barra de progreso, título, para qué sirve y un
+  bloque «Cómo se usa» con la explicación de cada opción.
+- **Stepper profesional**: los 5 pasos llevan icono (scan, caja, etiqueta,
+  barras, carrito) además del número; el activo se resalta en lima.
+- **Cards de producto con semáforo de margen**: cada card muestra el margen
+  calculado en vivo (`invMargenDe`) con color rojo (<15 %), ámbar (<30 %) o
+  verde (≥30 %), tanto en el chip como junto al precio, con explicación al
+  mantener el dedo. «Editar» pasa a ser el botón primario.
+- **Edición de producto completa**: el editor agrega ahora **stock mínimo**,
+  **unidad** y **notas** como campos editables (antes se conservaban del
+  registro original pero no se podían cambiar).
+- **Motor de márgenes con acción real**: la tabla de márgenes tiene columna
+  «Acción»: los productos con margen no sano y costo conocido muestran el
+  **precio sugerido para el 30 %** y un botón «Fijar $…» que corrige el
+  precio en la base con confirmación y registro en la bitácora.
+- Buscador (`inv-buscar.js`), paginación 20 en 20, lector de códigos y
+  escena 3D siguen como estaban; solo cambió la presentación de las etapas.
+
+Verificado: `node --check` en `inventario.js`, `tienda.js` e `inv-buscar.js`
+(el node de Termux quedó roto entre sesiones por `libicui18n.so.79`; se usó
+el nodejs del proot, v22). Compilación con `FORGE_SALTAR_RUST=1`.
+
+Pendiente de probar en el teléfono: el flujo completo de las 5 etapas, el
+botón «Fijar precio» sobre datos reales y el nuevo campo de stock mínimo en
+la alerta de reposición.
+
 
 ## Sesión 2026-12-01 · APK real 0.9.74: pedidos y avisos desde el teléfono
 

@@ -308,7 +308,7 @@ el lector. El detalle de la nube está en [INSFORGE.md](INSFORGE.md).
 ## 8 · Versiones
 
 > **Cuál APK es la buena.** La APK que se entrega es
-> **`FORGE-CORE-STOCK-0.9.74.apk`** (y sus sucesoras), paquete
+> **`FORGE-CORE-STOCK-0.9.75.apk`** (y sus sucesoras), paquete
 > **`cl.fabrick.core`**, ícono con la letra **F**. Se compila desde
 > `android/` con `bash scripts/compilar.sh` y se deja en
 > `/storage/emulated/0/Download/FORGE-CORE-STOCK.apk`.
@@ -335,7 +335,8 @@ el lector. El detalle de la nube está en [INSFORGE.md](INSFORGE.md).
 | **0.9.26** | **41** | **portada del producto**: estadísticas reales del negocio con tres gráficos d3 (ventas de 7 días, categorías, más vendidos), explicación de qué es FABRI-CORE y qué aporta a un minimarket, seis fichas con iconos animados (animateicons) y marcas retro-iluminadas (lobe-icons + simple-icons), héroe con canvas propio; el bloque técnico queda plegado en un `<details>` |
 | **0.9.27** | **42** | **equipos del local**: impresión WiFi ESC/POS real (Xprinter XP-58LLH, puerto 9100) con prueba, descubrimiento y respaldo al diálogo; lector 2D por red/HID con deduplicación; importación desde la SD de SQLite y Excel `.xlsx` con selector nativo y vista previa; guía de InsForge en la app y en `docs/INSFORGE.md`; tarjetas compactas de equipos y revisión de la UI de inventario |
 | 0.9.73 | 88 | base estable de la APK real (`cl.fabrick.core`): WebView + puente Java + núcleo Rust, tarjeta «Tienda y CRM» |
-| **0.9.74** | **89** | **pedidos y avisos desde el teléfono**: pestañas Pedidos y Avisos en «Tienda y CRM»; mover el pedido (`pedido_estado`) con código de entrega; «Revisar nuevos y avisar» sin repetir; SMS (`SmsManager`), correo (SMTP propio) y webhook firmado HMAC-SHA256, con la clave cifrada en la Bóveda |
+| **0.9.74** | **89** | **pedidos y avisos desde el teléfono**: pestañas Pedidos y Avisos en «Tienda y CRM»; mover el pedido (`pedido_estado`) con código de entrega; «Revisar nuevos y avisar» sin repetir; SMS (`SmsManager`), correo (SMTP propio) y webhook firmado HMAC-SHA256, con la clave cifrada en la Bóveda; WhatsApp gratis por pedido cuando la SIM no tiene saldo |
+| **0.9.75** | **90** | **inventario rediseñado por etapas**: cabecera «Etapa N de 5» con barra de progreso y «Cómo se usa» en cada paso; stepper con iconos; cards de producto con margen en semáforo (rojo/ámbar/verde); editor completo (stock mínimo, unidad y notas editables); motor de márgenes con acción «Fijar precio sugerido» (30 %) por producto |
 
 `dist/FABRI-CORE-0.9.26.apk` · **4.218.325 B** ·
 sha256 `4ef65bea9d905593f4fecf2da43b8287fe08be86b66b5ca41f8f64268aaaebc1`

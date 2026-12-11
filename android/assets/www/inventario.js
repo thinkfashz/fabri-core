@@ -126,14 +126,35 @@ const INV_CATEGORIAS = {
 /* Lote de los listados paginados (pasos 2, 3 y 4): 20 de 20, nunca todo de golpe. */
 const INV_PAG_LOTE = 20;
 
-/* Título y explicación de cada paso: así cada uno se siente como una página propia. */
+/* Título, explicación y modo de uso de cada paso: así cada uno se siente
+   como una página propia y completa (qué es, para qué sirve y cómo se usa). */
 const INV_PASOS_META = [
   null,
-  { tit: "Escanear", sub: "Captura códigos de barras con la cámara o escríbelos a mano. Se busca en tu base local, en tu nube y en las bases libres." },
-  { tit: "Productos", sub: "Da de alta, edita y ajusta el stock de tus productos. Listado de 20 en 20." },
-  { tit: "Precios", sub: "Compara precios por proveedor del producto elegido y elige el mejor." },
-  { tit: "Márgenes", sub: "Calcula margen sobre venta, markup sobre costo y el precio sugerido para ganar más." },
-  { tit: "Boleta", sub: "Agrega productos al carrito, calcula el IVA y emite la boleta." }
+  {
+    tit: "Escanear",
+    sub: "Captura códigos de barras con la cámara o escríbelos a mano. Se busca en tu base local, en tu nube y en las bases libres.",
+    uso: "Abre la cámara y apunta al código, o escríbelo y pulsa «Buscar código». Si el producto no está en tu base, puedes darlo de alta al instante con los datos traídos de las bases libres."
+  },
+  {
+    tit: "Productos",
+    sub: "Da de alta, edita y ajusta el stock de tus productos. Listado de 20 en 20.",
+    uso: "Busca por nombre, marca o código (sin tildes se encuentra igual), filtra por categoría o stock bajo y toca «Editar» para cambiar cualquier dato. Los botones +1 / −1 ajustan el stock al instante."
+  },
+  {
+    tit: "Precios",
+    sub: "Compara precios por proveedor del producto elegido y elige el mejor.",
+    uso: "Elige el producto, agrega lo que cotiza cada proveedor con su nota (oferta, flete…) y la tabla compara: el mejor precio queda marcado para que compres más barato."
+  },
+  {
+    tit: "Márgenes",
+    sub: "Calcula margen sobre venta, markup sobre costo y el precio sugerido para ganar más.",
+    uso: "Escribe costo y precio para ver tu ganancia real en el medidor. La tabla lista todo el inventario: los productos con margen bajo muestran el precio sugerido (30 %) y puedes fijarlo con un toque."
+  },
+  {
+    tit: "Boleta",
+    sub: "Agrega productos al carrito, calcula el IVA y emite la boleta.",
+    uso: "Agrega productos al carrito (escaneando o desde la lista), escribe los datos del cliente y emite. Imprímela en la térmica WiFi o compártela por WhatsApp."
+  }
 ];
 
 /* ── iconos ───────────────────────────────────────────────────────────────
@@ -3136,13 +3157,17 @@ function invCardHtml(p) {
   const bajoStock = Number(p.stock) <= Number(p.stock_minimo);
   const f = invFichaDe(p);
   const cat = INV_CATEGORIAS[p.categoria] || p.categoria || "Otros";
+  // Margen con semáforo propio (rojo <15 %, ámbar <30 %, verde desde ahí):
+  // el dueño lee la salud del producto de un vistazo, sin abrir la ficha.
+  const m = invMargenDe(p);
   const mini = f.imagen
     ? `<img src="${esc(f.imagen)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('sin-img');this.remove()" />`
     : `<canvas data-inv-mini="${esc(p.codigo)}" width="64" height="64" aria-hidden="true"></canvas>`;
   const chips = [
     `<span class="inv-chip">${esc(cat)}</span>`,
     `<span class="inv-chip ${bajoStock ? "baja" : ""}">stock ${p.stock}${bajoStock ? " · bajo" : ""}</span>`,
-    `<span class="inv-chip">costo ${invClp(p.costo)}</span>`
+    `<span class="inv-chip">costo ${invClp(p.costo)}</span>`,
+    `<span class="inv-chip inv-chip-margen ${m.nivel}">margen ${m.margen}%</span>`
   ];
   (f.etiquetas || []).slice(0, 2).forEach(function (id) {
     chips.push(`<span class="inv-chip lima">${esc(invFreeEtiqueta(id))}</span>`);
@@ -3163,12 +3188,12 @@ function invCardHtml(p) {
       </div>
       <div class="inv-card-precio">
         <strong>${invClp(p.precio)}</strong>
-        <span>margen ${p.margen != null ? p.margen : 0}%</span>
+        <span class="inv-precio-margen ${m.nivel}" title="${esc(invExplicaMargen(m))}">margen ${m.margen}%</span>
       </div>
     </div>
     <div class="inv-item-meta">${chips.join("")}</div>
     <div class="inv-item-acciones">
-      <button class="btn" data-inv-editar="${esc(p.codigo)}" title="Editar">${ico("editar", 14)} Editar</button>
+      <button class="btn btn-primario" data-inv-editar="${esc(p.codigo)}" title="Editar">${ico("editar", 14)} Editar</button>
       <button class="btn" data-inv-precios="${esc(p.codigo)}" title="Precios">${ico("etiqueta", 14)} Precios</button>
       <button class="btn" data-inv-mas="${esc(p.codigo)}" title="Sumar 1 al stock">${ico("mas", 14)} 1</button>
       <button class="btn" data-inv-menos="${esc(p.codigo)}" title="Restar 1 al stock">${ico("menos", 14)} 1</button>
@@ -3262,6 +3287,14 @@ function invEditorAbrir(p) {
   document.getElementById("invEdPrecio").value = p && p.precio != null ? p.precio : "0";
   if (typeof window.invEdSyncPrecio === "function") window.invEdSyncPrecio();
   document.getElementById("invEdStock").value = p && p.stock != null ? p.stock : 0;
+  // Campos de inventario de verdad: stock mínimo (para la alerta de reposición),
+  // unidad y notas. Antes se conservaban del original pero no se podían editar.
+  const elMinimo = document.getElementById("invEdMinimo");
+  if (elMinimo) elMinimo.value = p && p.stock_minimo != null ? p.stock_minimo : 0;
+  const elUnidad = document.getElementById("invEdUnidad");
+  if (elUnidad) elUnidad.value = (p && p.unidad) || "unidad";
+  const elNotas = document.getElementById("invEdNotas");
+  if (elNotas) elNotas.value = (p && p.notas) || "";
   document.getElementById("invEdProveedor").value = (p && p.proveedor) || "";
   document.getElementById("invEdIva").value = p && p.iva != null ? p.iva : 19;
   document.getElementById("invEdPrecioProveedor").value = p && p.precio_proveedor != null ? p.precio_proveedor : "";
@@ -3471,22 +3504,26 @@ function invEdBucle() {
 
 /** Guarda desde el editor y, si se vino del escáner, vuelve a él con la lista. */
 function invEdGuardar() {
+  const val = function (id, def) {
+    const el = document.getElementById(id);
+    return el ? el.value : def;
+  };
   const producto = {
     codigo: document.getElementById("invEdCodigo").value.trim(),
     nombre: document.getElementById("invEdNombre").value.trim(),
     marca: document.getElementById("invEdMarca").value.trim(),
     categoria: document.getElementById("invEdCategoria").value,
-    unidad: (INV_ED.original && INV_ED.original.unidad) || "unidad",
+    unidad: String(val("invEdUnidad", "")).trim() || (INV_ED.original && INV_ED.original.unidad) || "unidad",
     costo: invNum(document.getElementById("invEdCosto").value),
     precio: invNum(document.getElementById("invEdPrecio").value),
     stock: Math.round(invNum(document.getElementById("invEdStock").value)),
-    stock_minimo: (INV_ED.original && Number(INV_ED.original.stock_minimo)) || 0,
+    stock_minimo: Math.max(0, Math.round(invNum(val("invEdMinimo", "0")))),
     iva: Math.round(invNum(document.getElementById("invEdIva").value)),
     proveedor: document.getElementById("invEdProveedor").value.trim(),
     nombre_proveedor: document.getElementById("invEdProveedor").value.trim(),
     precio_proveedor: invNum(document.getElementById("invEdPrecioProveedor").value),
     precio_mercado: invNum(document.getElementById("invEdPrecioMercado").value),
-    notas: (INV_ED.original && INV_ED.original.notas) || "",
+    notas: String(val("invEdNotas", "")).trim(),
     ficha: (INV_ED.original && INV_ED.original.ficha) || {},
     origen: INV_ED.origen || "manual"
   };
@@ -3973,6 +4010,14 @@ function invPintarMargenes() {
   const hastaMargen = Math.min(calculados.length, desdeMargen + lote);
   const filas = calculados.slice(desdeMargen, hastaMargen).map(function (x) {
     const p = x.p, m = x.m;
+    /* Motor de márgenes con acción real: si el margen no es sano y hay costo
+       conocido, se ofrece fijar el precio sugerido para llegar al 30 % sobre
+       venta. Un toque y el producto queda corregido en la base. */
+    const sugerido = (m.nivel !== "bueno" && m.costo > 0)
+      ? invPrecioObjetivo(m.costo, INV_MARGEN_OBJETIVO, m.iva) : 0;
+    const accion = sugerido > 0
+      ? `<td class="num"><button class="btn btn-mini" data-inv-fijar="${esc(p.codigo)}" data-precio="${sugerido}" title="Fijar ${invClp(sugerido)} (margen ${INV_MARGEN_OBJETIVO} %)">Fijar ${invClp(sugerido)}</button></td>`
+      : "<td></td>";
     return `<tr class="${m.nivel === 'bueno' ? '' : 'mejor'}" data-nivel="${m.nivel}">
       <td>${esc(p.nombre)}</td>
       <td class="num">${invClp(m.costo)}</td>
@@ -3982,6 +4027,7 @@ function invPintarMargenes() {
       <td class="num">${m.stock}</td>
       <td class="num">${invClp(m.valor_costo)}</td>
       <td class="num">${invClp(m.valor_venta)}</td>
+      ${accion}
     </tr>`;
   }).join("");
   const bajos = calculados.filter(function (x) { return x.m.nivel !== 'bueno'; }).length;
@@ -3997,12 +4043,15 @@ function invPintarMargenes() {
         <thead><tr>
           <th>Producto</th><th class="num">Costo</th><th class="num">Precio</th>
           <th class="num">Margen</th><th class="num">Markup</th><th class="num">Stock</th>
-          <th class="num">Valor costo</th><th class="num">Valor venta</th>
+          <th class="num">Valor costo</th><th class="num">Valor venta</th><th class="num">Acción</th>
         </tr></thead>
         <tbody>${filas}</tbody>
       </table>
     </div>` +
     (calculados.length > lote ? invPaginacion(pagMargen, paginasMargen, desdeMargen, hastaMargen, calculados.length) : "");
+  caja.querySelectorAll("[data-inv-fijar]").forEach(function (b) {
+    b.addEventListener("click", function () { invMargenFijar(b.dataset.invFijar, Number(b.dataset.precio)); });
+  });
   caja.querySelectorAll("[data-inv-pag]").forEach(function (b) {
     b.addEventListener("click", function () {
       const dir = b.dataset.invPag;
@@ -4014,6 +4063,34 @@ function invPintarMargenes() {
       INV._margenesPagina = pag;
       invPintarMargenes();
     });
+  });
+}
+
+/** Fija el precio sugerido de un producto desde la tabla de márgenes.
+ *  Conserva el resto de la ficha (código, nombre, stock, proveedor…) y sólo
+ *  cambia el precio de venta; pide confirmación porque toca la base. */
+function invMargenFijar(codigo, precio) {
+  const p = invPorCodigo(codigo);
+  if (!p) { toast("Ese producto ya no está en la base", "error"); return; }
+  const nuevo = Math.round(Number(precio) || 0);
+  if (nuevo <= 0) { toast("El precio sugerido no es válido", "error"); return; }
+  if (nuevo === Math.round(Number(p.precio) || 0)) {
+    toast("Ese producto ya tiene ese precio", "info");
+    return;
+  }
+  const ok = typeof confirm !== "function" ||
+    confirm("Fijar el precio de «" + p.nombre + "» en " + invClp(nuevo) +
+      " (margen " + INV_MARGEN_OBJETIVO + " % sobre venta)?\nAhora vale " + invClp(p.precio) + ".");
+  if (!ok) return;
+  const producto = JSON.parse(JSON.stringify(p));
+  producto.precio = nuevo;
+  invApiTarde("guardar", { producto: producto }, { maxMs: 20000 }).then(function (r) {
+    if (!r.ok) { toast("No se pudo fijar el precio: " + (r.error || "error"), "error"); return; }
+    toast("Precio fijado: " + invClp(nuevo) + " · " + p.nombre);
+    revision("inventario", "info", "precio fijado desde márgenes: " + p.nombre,
+      invClp(p.precio) + " → " + invClp(nuevo), 0, "core");
+    invRefrescar();
+    invPintarMargenes();
   });
 }
 
@@ -4886,16 +4963,24 @@ function invPaginaMontar(n) {
   if (!panel.querySelector(".inv-pagina-cab")) {
     const cab = document.createElement("header");
     cab.className = "inv-pagina-cab";
-    cab.innerHTML = '<h2 class="inv-pagina-tit">' + esc(m.tit) + '</h2><p class="inv-pagina-sub">' + esc(m.sub) + "</p>";
+    cab.innerHTML =
+      '<div class="inv-pagina-cab-top">' +
+        '<span class="inv-pagina-num">Etapa ' + n + " de 5</span>" +
+        '<span class="inv-pagina-rail" aria-hidden="true"><i style="width:' + (n * 20) + '%"></i></span>' +
+      "</div>" +
+      '<h2 class="inv-pagina-tit">' + esc(m.tit) + "</h2>" +
+      '<p class="inv-pagina-sub">' + esc(m.sub) + "</p>" +
+      (m.uso ? '<p class="inv-pagina-uso"><b>Cómo se usa:</b> ' + esc(m.uso) + "</p>" : "");
     panel.insertBefore(cab, panel.firstChild);
   }
   if (!panel.querySelector(".inv-pagina-pie")) {
     const pie = document.createElement("footer");
     pie.className = "inv-pagina-pie";
     pie.innerHTML =
-      '<button class="inv-pagina-btn inv-pagina-btn--ant" type="button" data-inv-pie="ant" aria-label="Paso anterior">Anterior</button>' +
-      '<span class="inv-pagina-progreso">Paso ' + n + " de 5</span>" +
-      '<button class="inv-pagina-btn inv-pagina-btn--sig" type="button" data-inv-pie="sig" aria-label="Paso siguiente">Siguiente</button>';
+      '<button class="inv-pagina-btn inv-pagina-btn--ant" type="button" data-inv-pie="ant" aria-label="Paso anterior">← Anterior</button>' +
+      '<span class="inv-pagina-progreso">Etapa ' + n + " de 5</span>" +
+      '<button class="inv-pagina-btn inv-pagina-btn--sig" type="button" data-inv-pie="sig" aria-label="Paso siguiente">' +
+        (n >= 5 ? "Fin del recorrido" : "Siguiente →") + "</button>";
     panel.appendChild(pie);
     pie.addEventListener("click", function (ev) {
       const b = ev.target.closest("button");
@@ -4904,8 +4989,14 @@ function invPaginaMontar(n) {
       else if (b.dataset.invPie === "sig" && n < 5) invPaso(n + 1);
     });
   }
+  // Cabecera y pie se refrescan en cada visita: el número de etapa y la
+  // barra de progreso viven dentro del panel y se actualizan sin montar de nuevo.
+  const num = panel.querySelector(".inv-pagina-num");
+  if (num) num.textContent = "Etapa " + n + " de 5";
+  const rail = panel.querySelector(".inv-pagina-rail i");
+  if (rail) rail.style.width = n * 20 + "%";
   const prog = panel.querySelector(".inv-pagina-progreso");
-  if (prog) prog.textContent = "Paso " + n + " de 5";
+  if (prog) prog.textContent = "Etapa " + n + " de 5";
   const ant = panel.querySelector(".inv-pagina-btn--ant");
   const sig = panel.querySelector(".inv-pagina-btn--sig");
   if (ant) ant.disabled = n <= 1;
