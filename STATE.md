@@ -8,6 +8,43 @@
 
 Última actualización: 2026-12-11
 
+## Sesión 2026-12-11 (b) · APK 0.9.76: inventario denso y accionable (capturas del usuario)
+
+Con las capturas del teléfono sobre la mesa (Etapa 4 Márgenes y panel de
+negocio ocupando varias pantallas), se atacó el «hay que bajar demasiado»:
+
+- **Héroe compacto**: paddings menores, subtítulo largo fuera y KPIs en UNA
+  fila desplazable horizontalmente (antes: rejilla 3×2 que costaba media
+  pantalla).
+- **Panel del negocio plegado** (`<details>` cerrado por defecto) con resumen
+  en la barra: «8.862 prod · margen 12,6 % · ⚠ 8.856 bajos». Antes ocupaba
+  ~1,5 pantallas antes de llegar al stepper.
+- **«Cómo se usa» en desplegable cerrado** dentro de cada etapa.
+- **Filtros rápidos con conteos reales** (`#invQuick`): Todos / ⚠ Stock bajo /
+  Agotados / Sin precio / Margen bajo — un toque filtra la lista del paso 2
+  (INV.quick) sin cazar el checkbox escondido. Responde «ver qué tiene stock
+  bajo e ir a modificarlo».
+- **Hoja de acción flotante** (`#invHoja` + fondo): al buscar/seleccionar un
+  producto (InvBuscar, barra de escaneo) su ficha aparece SOBRE todo, con
+  acciones directas: Editar, Stock ±1 (repinta la hoja tras mover), Precios,
+  A boleta y Margen. Reemplaza al recuadro `#invScanInfo2` que se pintaba al
+  fondo del paso 2, invisible. Se cierra sola al cambiar de etapa.
+- **Búsqueda en el selector de Márgenes** (`#invMbusca`): con miles de
+  productos el `<select>` nativo era inutilizable; ahora se filtra mientras
+  se escribe (INV._mFiltro) y el selector muestra solo coincidencias.
+- **Paso 4 en dos columnas**: costo/precio/objetivo/IVA con campos de 40 px
+  (antes una columna de campos gigantes); medidor de 148 px; tabla con
+  `max-height: 42vh`, scroll interno y cabecera fija; paginación compacta en
+  una línea.
+- **Interacción directa**: tocar la card de un producto abre el editor; el
+  nombre en la tabla de márgenes es un botón que abre el editor.
+- Version 0.9.76 / versionCode 91, misma firma (instala encima).
+
+Verificado: `node --check` (inventario.js), consistencia id-html/js/css con
+script, y assets nuevos dentro de la APK firmada. Node de Termux sigue roto
+(libicui18n.so.79): se usa el nodejs del proot (`/usr/bin/node`, v22).
+
+
 ## Sesión 2026-12-11 · APK 0.9.75: inventario rediseñado por etapas
 
 Mejora profunda de la pantalla de Inventario de la APK real

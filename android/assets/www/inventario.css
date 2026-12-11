@@ -3560,3 +3560,163 @@ img.inv-mini { object-fit: cover; }
   .inv-pagina-btn { transition: none; }
   .inv-pag-btn { transition: none; }
 }
+
+/* ==========================================================================
+   Inventario 0.9.76 · densidad y alcance (capturas del teléfono)
+   --------------------------------------------------------------------------
+   El usuario pidió: ver la información en pantalla completa, no bajar tanto,
+   buscar de verdad y poder actuar sin recorrer la vista. Este bloque final
+   gana en cascada: comprime el héroe y el panel del negocio (plegado), mete
+   «Cómo se usa» en un desplegable cerrado, pone la calculadora del paso 4 en
+   dos columnas, acota el medidor y la tabla con scroll interno, compacta la
+   paginación en una línea y añade los filtros rápidos (.inv-quick) y la hoja
+   de acción flotante (.inv-hoja) para buscar/editar/mover stock al instante.
+   ========================================================================== */
+
+/* ── Héroe compacto: título + KPIs en UNA fila desplazable ─────────────── */
+#v-inventario .inv-hero { padding: 12px 14px; gap: 8px; margin-bottom: 10px; }
+#v-inventario .inv-hero h2 { font-size: 19px; margin-bottom: 2px; }
+#v-inventario .inv-eyebrow { font-size: 9.5px; margin-bottom: 2px; }
+#v-inventario .inv-sub { display: none; }
+#v-inventario .inv-kpis {
+  display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none;
+  padding-bottom: 2px;
+}
+#v-inventario .inv-kpis::-webkit-scrollbar { display: none; }
+#v-inventario .inv-kpi { flex: 0 0 auto; min-width: 100px; padding: 8px 10px; }
+#v-inventario .inv-kpi span { font-size: 9px; }
+#v-inventario .inv-kpi strong { font-size: 15px; }
+
+/* ── Panel del negocio plegado por defecto (ahorra ~1,5 pantallas) ─────── */
+.inv-negocio-det { margin: 0 0 10px; }
+.inv-negocio-det > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 13px; cursor: pointer; list-style: none;
+  border: 1px solid var(--borde, #2A2A2A); border-radius: 12px;
+  background: var(--card, #0d0d0d);
+  font-size: 12.5px; font-weight: 700; color: var(--texto-2, #C0C0C0);
+}
+.inv-negocio-det > summary::-webkit-details-marker { display: none; }
+.inv-negocio-det > summary::after { content: "▾"; color: var(--acento, #C8FF00); font-size: 12px; }
+.inv-negocio-det[open] > summary::after { content: "▴"; }
+.inv-negocio-resumen { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-negocio-det .inv-negocio { margin: 8px 0 0; padding: 12px; }
+
+/* ── Filtros rápidos con conteos reales (stock bajo, agotados…) ────────── */
+.inv-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.inv-quick .inv-chip { cursor: pointer; user-select: none; }
+.inv-quick .inv-chip.activo {
+  background: var(--acento, #C8FF00); border-color: var(--acento, #C8FF00);
+  color: #050505; font-weight: 800;
+}
+.inv-quick .inv-chip.aviso:not(.activo) { border-color: rgba(251, 191, 36, 0.45); color: #ffd98a; }
+
+/* ── Cabecera de etapa más baja y «Cómo se usa» desplegado ─────────────── */
+#v-inventario .inv-pagina-cab { margin-bottom: 10px; }
+#v-inventario .inv-pagina-tit { font-size: 18px; }
+#v-inventario .inv-pagina-sub {
+  font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.inv-pagina-uso { margin: 6px 0 0; padding: 0; background: none; border: 0; color: inherit; }
+.inv-pagina-uso > summary {
+  cursor: pointer; list-style: none; font-size: 11.5px; font-weight: 700;
+  color: var(--acento, #C8FF00); padding: 4px 0;
+}
+.inv-pagina-uso > summary::-webkit-details-marker { display: none; }
+.inv-pagina-uso > summary::before { content: "❔ "; }
+.inv-pagina-uso > p {
+  margin: 6px 0 0; padding: 8px 10px; font-size: 11.5px; line-height: 1.45;
+  color: var(--texto-3, #8A8A8A); background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--borde, #2A2A2A); border-left: 3px solid rgba(200, 255, 0, 0.45);
+  border-radius: 10px;
+}
+
+/* ── Lector fijo esbelto cuando está apagado ───────────────────────────── */
+#v-inventario .inv-lector-fijo { padding: 7px 10px; gap: 6px; margin: 8px 0; }
+#v-inventario .inv-lector-btn { min-height: 32px; height: 32px; }
+
+/* ── Paso 4: costo/precio/objetivo/IVA en dos columnas, campos bajitos ─── */
+#v-inventario .inv-calc { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+#v-inventario .inv-calc .campo { margin-bottom: 0; }
+#v-inventario .inv-calc .campo > span { font-size: 9.5px; margin-bottom: 3px; }
+#v-inventario .inv-calc .campo input { height: 40px; font-size: 14px; padding: 0 10px; }
+
+/* ── Medidor menor: es información, no un póster ───────────────────────── */
+#v-inventario .inv-gauge { padding: 6px 8px 2px; margin: 4px 0; border-radius: 16px; }
+#v-inventario .inv-gauge-svg { width: 148px; }
+#v-inventario .inv-comp-caja { padding: 8px 10px; }
+#v-inventario .inv-comp-caja strong { font-size: 15px; }
+
+/* ── Tablas: alto máximo con scroll interno y cabecera pegajosa ────────── */
+#v-inventario .inv-tabla-scroll { max-height: 42vh; overflow-y: auto; }
+#v-inventario .inv-tabla thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--card, #0d0d0d);
+}
+
+/* ── Paginación compacta en UNA línea ──────────────────────────────────── */
+#v-inventario .inv-paginacion { flex-wrap: nowrap; gap: 5px; padding: 8px 0 2px; margin: 8px 0 0; }
+#v-inventario .inv-pag-btn { padding: 5px 8px; font-size: 11px; min-width: 0; white-space: nowrap; }
+#v-inventario .inv-pag-conteo { font-size: 11px; }
+
+/* ── Nombre de producto clicable dentro de las tablas ──────────────────── */
+.inv-enlace {
+  background: none; border: 0; padding: 0; font: inherit; color: inherit;
+  text-align: left; cursor: pointer;
+  text-decoration: underline dotted rgba(200, 255, 0, 0.5);
+  text-underline-offset: 3px;
+}
+.inv-enlace:active { color: var(--acento, #C8FF00); }
+
+/* ── La card del catálogo abre el editor al tocarla ────────────────────── */
+#v-inventario .inv-card-cab { cursor: pointer; }
+
+/* ── Hoja de acción flotante: la ficha del elegido, siempre a la vista ─── */
+/* z-index entre el bottomnav (30) y el toast (50): el toast debe quedar
+   visible por encima cuando se avisa de algo con la hoja abierta. */
+.inv-hoja-fondo {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
+  z-index: 40; backdrop-filter: blur(2px);
+}
+.inv-hoja {
+  position: fixed; left: 10px; right: 10px;
+  bottom: calc(var(--nav-alto, 74px) + env(safe-area-inset-bottom) + 10px);
+  z-index: 41; max-height: 58vh; overflow-y: auto;
+  background: var(--card, #0d0d0d);
+  border: 1px solid var(--borde-fuerte, #333);
+  border-radius: 18px; padding: 14px;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.6);
+  animation: inv-hoja-sube 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes inv-hoja-sube {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .inv-hoja { animation: none; } }
+.inv-hoja[hidden], .inv-hoja-fondo[hidden] { display: none; }
+.inv-hoja-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.inv-hoja-cab h4 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
+.inv-hoja-cab p { margin: 2px 0 0; font-size: 11px; color: var(--texto-3, #8A8A8A); }
+.inv-hoja-x {
+  background: none; border: 1px solid var(--borde, #2A2A2A); border-radius: 999px;
+  width: 30px; height: 30px; color: var(--texto-2, #C0C0C0); cursor: pointer; flex: 0 0 auto;
+}
+.inv-hoja-precio { font-size: 22px; font-weight: 800; color: var(--acento, #C8FF00); font-variant-numeric: tabular-nums; }
+.inv-hoja-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.inv-hoja-dato {
+  border: 1px solid var(--borde, #2A2A2A); border-radius: 10px;
+  padding: 7px 9px; background: var(--elevado, #111);
+}
+.inv-hoja-dato span {
+  display: block; font-size: 9px; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--texto-3, #8A8A8A);
+}
+.inv-hoja-dato b { font-size: 13px; }
+.inv-hoja-dato b.malo { color: #ff8a8a; }
+.inv-hoja-dato b.justo { color: #ffc94d; }
+.inv-hoja-dato b.bueno { color: #6ee7a0; }
+.inv-hoja-acciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.inv-hoja-acciones .btn { min-height: 40px; font-size: 12px; padding: 0 6px; justify-content: center; }
+.inv-hoja-acciones .btn .inv-ico { flex: 0 0 auto; }
+.inv-hoja-vacio { font-size: 12.5px; color: var(--texto-2, #C0C0C0); line-height: 1.5; }

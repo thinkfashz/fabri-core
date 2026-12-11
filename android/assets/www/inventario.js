@@ -60,6 +60,8 @@ const INV = {
   paso: 1,
   productos: [],
   resumen: null,
+  quick: "",            // filtro rápido activo: bajo | agotado | sinprecio | margen
+  _mFiltro: "",         // texto de búsqueda del selector del paso 4 (Márgenes)
   sel: "",              // código del producto elegido en el paso 3
   carrito: [],
   boleta: null,         // última boleta emitida
@@ -592,6 +594,11 @@ function invConectarEventos() {
   if ($("btnInvPrecioAgregar")) $("btnInvPrecioAgregar").addEventListener("click", invPrecioAgregar);
 
   const selMargen = $("invMproducto");
+  const mbusca = $("invMbusca");
+  if (mbusca) mbusca.addEventListener("input", function () {
+    INV._mFiltro = mbusca.value;
+    invPoblarSelectMargen();
+  });
   if (selMargen) selMargen.addEventListener("change", function () {
     const p = invPorCodigo(selMargen.value);
     if (p) {
@@ -685,6 +692,9 @@ function invEquiposIniciar() {
 }
 
 function invPaso(n) {
+  // Al cambiar de etapa la hoja flotante se cierra: nunca queda tapando la
+  // vista siguiente con la ficha de un producto viejo.
+  invHojaCerrar();
   INV.paso = n;
   // La cámara no se abre sola: el botón es un ON/OFF real y el usuario decide.
   if (n !== 1) invCamaraParar();
@@ -787,6 +797,13 @@ function invPintarPanel(d) {
         return `<div class="inv-negocio-fila"><b>${esc(p.nombre)}</b><span>${p.margen_pct}%</span></div>`;
       }).join("")}</div>` : ""}
   `;
+  // Resumen en la barra plegada del panel: los números clave sin desplegarlo.
+  const chip = document.getElementById("invNegocioChip");
+  if (chip) {
+    chip.textContent = " " + (Number(r.total) || 0).toLocaleString("es-CL") +
+      " prod · margen " + (r.margen_promedio || 0) + "% · ⚠ " +
+      (Number(r.stock_bajo) || 0).toLocaleString("es-CL") + " bajos";
+  }
 }
 
 /** Rellena el autocompletado de códigos con los productos ya guardados.
@@ -1329,7 +1346,7 @@ function invLectorLeido(codigo, paso) {
   if (Number(paso) === 5) {
     if (p) {
       INV.sel = p.codigo;
-      invCarritoAgregar();
+      invCarritoAgregar(p.codigo);
       if (resultado) {
         resultado.innerHTML = `
           <div class="inv-card-api">
@@ -1345,7 +1362,7 @@ function invLectorLeido(codigo, paso) {
             </div>
           </div>`;
         const b1 = resultado.querySelector("#btnInvLec5Uno");
-        if (b1) b1.addEventListener("click", function () { INV.sel = p.codigo; invCarritoAgregar(); });
+        if (b1) b1.addEventListener("click", function () { INV.sel = p.codigo; invCarritoAgregar(p.codigo); });
         const b2 = resultado.querySelector("#btnInvLec5Emitir");
         if (b2) b2.addEventListener("click", function () { invEmitirBoleta(); });
       }
@@ -1776,41 +1793,137 @@ async function invSeleccionarProducto(codigo) {
   invPintarScanInfo2(p, codigo);
 }
 
+/** Muestra la ficha del producto en la HOJA FLOTANTE (#invHoja), siempre a
+ *  la vista: antes se pintaba en #invScanInfo2, al fondo del paso 2, y el
+ *  usuario tenía que recorrer media página para verla o actuar sobre ella. */
 function invPintarScanInfo2(p, codigo) {
-  const caja = document.getElementById("invScanInfo2");
-  if (!caja) return;
+  const hoja = document.getElementById("invHoja");
+  const cuerpo = document.getElementById("invHojaCuerpo");
+  if (!hoja || !cuerpo) return;
+  invHojaCerrar();
   if (!p) {
-    caja.hidden = false;
-    caja.innerHTML = `
-      <div class="inv-scan-info-cab">
-        <div class="inv-scan-info-titulo">
-          <strong>Código ${esc(codigo)}</strong>
-          <span>no está en tu base</span>
-        </div>
-        <button class="inv-scan-info-x" data-cerrar-info="1" type="button" aria-label="Cerrar">✕</button>
+    cuerpo.innerHTML = `
+      <div class="inv-hoja-cab">
+        <div><h4>Código ${esc(codigo)}</h4><p>no está en tu base</p></div>
+        <button class="inv-hoja-x" data-hoja-cerrar type="button" aria-label="Cerrar">✕</button>
       </div>
-      <p class="inv-scan-info-vacio">No lo encontré en tus lectores ni en tu base.
+      <p class="inv-hoja-vacio">No lo encontré en tus lectores ni en tu base.
         Puedes darlo de alta ahora con este código ya cargado.</p>
-      <div class="inv-item-acciones">
-        <button class="btn btn-primario" data-crear-codigo="${esc(codigo)}" type="button">Crear este producto</button>
+      <div class="inv-hoja-acciones">
+        <button class="btn btn-primario" data-hoja-crear="${esc(codigo)}" type="button">Crear este producto</button>
       </div>`;
-    const crear = caja.querySelector("[data-crear-codigo]");
+    const crear = cuerpo.querySelector("[data-hoja-crear]");
     if (crear) crear.addEventListener("click", function () {
-      caja.hidden = true;
+      invHojaCerrar();
       invFormulario({ codigo: codigo, origen: "manual" });
     });
-    const x0 = caja.querySelector("[data-cerrar-info]");
-    if (x0) x0.addEventListener("click", function () { caja.hidden = true; });
+    engancharHojaCerrar(cuerpo);
+    invHojaMostrar(hoja);
     return;
   }
-  caja.hidden = false;
-  caja.innerHTML = `<button class="inv-scan-info-x" data-cerrar-info="1" type="button" aria-label="Cerrar">✕</button>` +
-    invScanInfoHtml(p);
-  const cerrar = caja.querySelector("[data-cerrar-info]");
-  if (cerrar) cerrar.addEventListener("click", function () { caja.hidden = true; });
-  const ed = caja.querySelector("[data-inv-info-editar]");
-  if (ed) ed.addEventListener("click", function () { invFormulario(invPorCodigo(p.codigo) || p); });
-  caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const m = invMargenDe(p);
+  const bajo = Number(p.stock) <= Number(p.stock_minimo);
+  const cat = INV_CATEGORIAS[p.categoria] || p.categoria || "";
+  cuerpo.innerHTML = `
+    <div class="inv-hoja-cab">
+      <div>
+        <h4>${esc(p.nombre)}</h4>
+        <p>${p.marca ? esc(p.marca) + " · " : ""}${esc(cat)} · ${esc(p.codigo)}</p>
+      </div>
+      <button class="inv-hoja-x" data-hoja-cerrar type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="inv-hoja-precio">${invClp(p.precio)}</div>
+    <div class="inv-hoja-datos">
+      <div class="inv-hoja-dato"><span>Stock</span><b class="${bajo ? "malo" : ""}">${Number(p.stock) || 0}${bajo ? " ⚠" : ""}</b></div>
+      <div class="inv-hoja-dato"><span>Margen s/ venta</span><b class="${m.nivel}">${m.margen}%</b></div>
+      <div class="inv-hoja-dato"><span>Costo</span><b>${invClp(m.costo)}</b></div>
+      <div class="inv-hoja-dato"><span>Ganancia/unidad</span><b>${invClp(m.ganancia)}</b></div>
+    </div>
+    <div class="inv-hoja-acciones">
+      <button class="btn btn-primario" data-hoja-editar type="button">${ico("editar", 14)} Editar</button>
+      <button class="btn" data-hoja-mas type="button">${ico("mas", 14)} Stock +1</button>
+      <button class="btn" data-hoja-menos type="button">${ico("menos", 14)} Stock −1</button>
+      <button class="btn" data-hoja-precios type="button">${ico("etiqueta", 14)} Precios</button>
+      <button class="btn" data-hoja-boleta type="button">${ico("carrito", 14)} A boleta</button>
+      <button class="btn" data-hoja-margen type="button">${ico("barras", 14)} Margen</button>
+    </div>`;
+  const q = function (sel) { return cuerpo.querySelector(sel); };
+  engancharHojaCerrar(cuerpo);
+  const ed = q("[data-hoja-editar]");
+  if (ed) ed.addEventListener("click", function () {
+    invHojaCerrar();
+    invEditorAbrir(invPorCodigo(p.codigo) || p);
+  });
+  const mas = q("[data-hoja-mas]");
+  if (mas) mas.addEventListener("click", function () { invMovimientoRepintar(p.codigo, "entrada", mas); });
+  const menos = q("[data-hoja-menos]");
+  if (menos) menos.addEventListener("click", function () { invMovimientoRepintar(p.codigo, "salida", menos); });
+  const pre = q("[data-hoja-precios]");
+  if (pre) pre.addEventListener("click", function () {
+    invHojaCerrar();
+    INV.sel = p.codigo;
+    invPaso(3);
+  });
+  const bol = q("[data-hoja-boleta]");
+  if (bol) bol.addEventListener("click", function () {
+    invHojaCerrar();
+    INV.sel = p.codigo;
+    invCarritoAgregar(p.codigo);
+  });
+  const mar = q("[data-hoja-margen]");
+  if (mar) mar.addEventListener("click", function () {
+    invHojaCerrar();
+    INV.sel = p.codigo;
+    invPaso(4);
+    const selM = document.getElementById("invMproducto");
+    if (selM && invPorCodigo(p.codigo)) {
+      selM.value = p.codigo;
+      selM.dispatchEvent(new Event("change"));
+    }
+  });
+  invHojaMostrar(hoja);
+}
+
+/** Engancha el botón ✕ y el fondo oscuro para cerrar la hoja flotante. */
+function engancharHojaCerrar(cuerpo) {
+  const x = cuerpo.querySelector("[data-hoja-cerrar]");
+  if (x) x.addEventListener("click", invHojaCerrar);
+  const fondo = document.getElementById("invHojaFondo");
+  if (fondo) {
+    fondo.onclick = invHojaCerrar;
+  }
+}
+
+function invHojaMostrar(hoja) {
+  const fondo = document.getElementById("invHojaFondo");
+  if (fondo) fondo.hidden = false;
+  hoja.hidden = false;
+}
+
+function invHojaCerrar() {
+  const hoja = document.getElementById("invHoja");
+  const fondo = document.getElementById("invHojaFondo");
+  if (hoja) hoja.hidden = true;
+  if (fondo) fondo.hidden = true;
+}
+
+/** Mueve stock y REFRESCA la hoja con los datos nuevos (sin cerrarla). */
+function invMovimientoRepintar(codigo, tipo, boton) {
+  if (boton) { boton.disabled = true; }
+  invApiTarde("movimiento", { codigo: codigo, tipo: tipo, cantidad: 1, motivo: "hoja rápida" })
+    .then(function (r) {
+      if (boton) { boton.disabled = false; }
+      if (!r.ok) { toast("Stock: " + (r.error || "error"), "error"); return; }
+      invRefrescar();
+      // El refresco es asíncrono: se re-pinta la hoja cuando lleguen los datos.
+      let intentos = 0;
+      const esperar = function () {
+        const nuevo = invPorCodigo(codigo);
+        if (nuevo) invPintarScanInfo2(nuevo, codigo);
+        else if (++intentos < 6) setTimeout(esperar, 350);
+      };
+      setTimeout(esperar, 400);
+    });
 }
 
 /** Guarda el lote completo en la base con UNA sola escritura. */
@@ -2095,7 +2208,7 @@ function invMostrarLocal(p, caja) {
   const pr = document.getElementById("btnInvPreciosEncontrado");
   if (pr) pr.addEventListener("click", function () { INV.sel = p.codigo; invPaso(3); });
   const ca = document.getElementById("btnInvCarritoEncontrado");
-  if (ca) ca.addEventListener("click", function () { INV.sel = p.codigo; invCarritoAgregar(); });
+  if (ca) ca.addEventListener("click", function () { INV.sel = p.codigo; invCarritoAgregar(p.codigo); });
 }
 
 /** Tarjeta cuando el código aparece en TU nube (fabri-api → InsForge). */
@@ -3010,19 +3123,64 @@ function invOcrUsarNombre() {
 
 const INV_CAT_LOTE = 80;
 
+/** Filtros rápidos con conteos reales: stock bajo, agotados, sin precio y
+ *  margen bajo. Se pintan encima del listado del paso 2; un toque filtra la
+ *  lista al instante y otro toque lo limpia. Responde al pedido de «ver qué
+ *  tiene stock bajo e ir a modificarlo» sin cazar checkboxes escondidos. */
+function invQuickPintar() {
+  const caja = document.getElementById("invQuick");
+  if (!caja) return;
+  const prods = INV.productos || [];
+  let sinPrecio = 0, bajoMargen = 0, bajosLocal = 0, agotadosLocal = 0;
+  prods.forEach(function (p) {
+    if (!(Number(p.precio) > 0)) sinPrecio++;
+    else if (invMargenDe(p).nivel !== "bueno") bajoMargen++;
+    if (Number(p.stock) <= Number(p.stock_minimo)) bajosLocal++;
+    if (Number(p.stock) <= 0) agotadosLocal++;
+  });
+  // El resumen del núcleo cuenta TODA la base; los locales solo las 500 cargadas.
+  const r = INV.resumen || {};
+  const defs = [
+    ["", "Todos · " + (Number(r.total) || prods.length), "", ""],
+    ["bajo", "⚠ Stock bajo · " + (Number(r.stock_bajo) || bajosLocal), "", "aviso"],
+    ["agotado", "Agotados · " + (Number(r.agotados) || agotadosLocal), "", "aviso"],
+    ["sinprecio", "Sin precio · " + sinPrecio, "", ""],
+    ["margen", "Margen bajo · " + bajoMargen, "", ""]
+  ];
+  caja.innerHTML = defs.map(function (d) {
+    const activo = (INV.quick || "") === d[0];
+    return '<button type="button" class="inv-chip' + (activo ? " activo" : "") +
+      (!activo && d[3] ? " " + d[3] : "") + '" data-inv-quick="' + d[0] + '">' +
+      esc(d[1]) + "</button>";
+  }).join("");
+  caja.querySelectorAll("[data-inv-quick]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      const k = b.dataset.invQuick;
+      INV.quick = (INV.quick === k) ? "" : k;
+      invPintarProductos();   // repinta chips + lista + paginación de una vez
+    });
+  });
+}
+
 function invPintarProductos() {
+  invQuickPintar();
   const caja = document.getElementById("invLista");
   if (!caja) return;
   const texto = (document.getElementById("invBuscar") || {}).value || "";
   const categoria = (document.getElementById("invFiltroCategoria") || {}).value || "";
   const free = (document.getElementById("invFiltroFree") || {}).value || "";
   const bajo = (document.getElementById("invSoloBajo") || {}).checked ? 1 : 0;
+  const quick = INV.quick || "";
 
   const t = texto.trim().toLowerCase();
   const lista = INV.productos.filter(function (p) {
     if (categoria && p.categoria !== categoria) return false;
     if (free && (invFichaDe(p).etiquetas || []).indexOf(free) < 0) return false;
     if (bajo && !(p.stock <= p.stock_minimo)) return false;
+    if (quick === "bajo" && !(Number(p.stock) <= Number(p.stock_minimo))) return false;
+    if (quick === "agotado" && Number(p.stock) > 0) return false;
+    if (quick === "sinprecio" && Number(p.precio) > 0) return false;
+    if (quick === "margen" && invMargenDe(p).nivel === "bueno") return false;
     if (!t) return true;
     return (p.nombre + " " + p.marca + " " + p.codigo + " " + p.categoria).toLowerCase().indexOf(t) >= 0;
   });
@@ -3130,7 +3288,12 @@ function invPintarCatalogo() {
   });
 
   caja.querySelectorAll("[data-inv-seleccionar]").forEach(function (el) {
-    el.addEventListener("click", function () { invSeleccionarProducto(el.dataset.invSeleccionar); });
+    el.addEventListener("click", function () {
+      // Tocar la card va DIRECTO al editor: es donde se modifica todo.
+      const pr = invPorCodigo(el.dataset.invSeleccionar);
+      if (pr) invEditorAbrir(pr);
+      else invSeleccionarProducto(el.dataset.invSeleccionar);
+    });
   });
   caja.querySelectorAll("[data-inv-editar]").forEach(function (b) {
     b.addEventListener("click", function () { invEditorAbrir(invPorCodigo(b.dataset.invEditar)); });
@@ -3145,7 +3308,7 @@ function invPintarCatalogo() {
     b.addEventListener("click", function () { invMovimiento(b.dataset.invMenos, "salida", 1); });
   });
   caja.querySelectorAll("[data-inv-carrito]").forEach(function (b) {
-    b.addEventListener("click", function () { INV.sel = b.dataset.invCarrito; invCarritoAgregar(); });
+    b.addEventListener("click", function () { INV.sel = b.dataset.invCarrito; invCarritoAgregar(b.dataset.invCarrito); });
   });
   caja.querySelectorAll("[data-inv-borrar]").forEach(function (b) {
     b.addEventListener("click", function () { invBorrar(b.dataset.invBorrar); });
@@ -3928,21 +4091,30 @@ function invCalcularMargen() {
   }, 140);
 }
 
-/** Referencia de mercado del producto elegido, mostrada en Márgenes. */
+/** Referencia de mercado del producto elegido, mostrada en Márgenes.
+ *  Con 8.862 productos un <select> nativo es impossible de usar: el campo
+ *  «Filtrar producto» (#invMbusca) reduce la lista mientras se escribe y el
+ *  selector queda sólo con las coincidencias (INV._mFiltro). */
 function invPoblarSelectMargen() {
   const sel = document.getElementById("invMproducto");
   if (!sel) return;
   const anterior = sel.value;
-  sel.innerHTML = INV.productos.length
-    ? INV.productos.slice(0, 500).map(function (p) {
+  const t = String(INV._mFiltro || "").trim().toLowerCase();
+  const fuente = INV.productos.filter(function (p) {
+    if (!t) return true;
+    return ((p.nombre || "") + " " + (p.codigo || "") + " " + (p.marca || ""))
+      .toLowerCase().indexOf(t) >= 0;
+  });
+  sel.innerHTML = fuente.length
+    ? fuente.slice(0, 500).map(function (p) {
         return '<option value="' + esc(p.codigo) + '">' + esc(p.nombre) +
           " · " + invClp(p.precio) + "</option>";
       }).join("")
-    : '<option value="">Sin productos</option>';
-  if (anterior && INV.productos.some(function (p) { return p.codigo === anterior; })) {
+    : '<option value="">' + (INV.productos.length ? "Ninguno coincide con el filtro" : "Sin productos") + "</option>";
+  if (anterior && fuente.some(function (p) { return p.codigo === anterior; })) {
     sel.value = anterior;
-  } else if (INV.productos.length) {
-    sel.value = INV.productos[0].codigo;
+  } else if (fuente.length) {
+    sel.value = fuente[0].codigo;
   }
   const p = invPorCodigo(sel.value);
   if (p) {
@@ -4019,7 +4191,7 @@ function invPintarMargenes() {
       ? `<td class="num"><button class="btn btn-mini" data-inv-fijar="${esc(p.codigo)}" data-precio="${sugerido}" title="Fijar ${invClp(sugerido)} (margen ${INV_MARGEN_OBJETIVO} %)">Fijar ${invClp(sugerido)}</button></td>`
       : "<td></td>";
     return `<tr class="${m.nivel === 'bueno' ? '' : 'mejor'}" data-nivel="${m.nivel}">
-      <td>${esc(p.nombre)}</td>
+      <td><button type="button" class="inv-enlace" data-inv-editar="${esc(p.codigo)}" title="Editar ${esc(p.nombre)}">${esc(p.nombre)}</button></td>
       <td class="num">${invClp(m.costo)}</td>
       <td class="num">${invClp(m.precio)}</td>
       <td class="num">${m.margen}%</td>
@@ -4051,6 +4223,9 @@ function invPintarMargenes() {
     (calculados.length > lote ? invPaginacion(pagMargen, paginasMargen, desdeMargen, hastaMargen, calculados.length) : "");
   caja.querySelectorAll("[data-inv-fijar]").forEach(function (b) {
     b.addEventListener("click", function () { invMargenFijar(b.dataset.invFijar, Number(b.dataset.precio)); });
+  });
+  caja.querySelectorAll("[data-inv-editar]").forEach(function (b) {
+    b.addEventListener("click", function () { invEditorAbrir(invPorCodigo(b.dataset.invEditar)); });
   });
   caja.querySelectorAll("[data-inv-pag]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -4144,9 +4319,13 @@ function invPreguntarIA() {
 
 /* ── paso 5 · boleta ────────────────────────────────────────────────────── */
 
-function invCarritoAgregar() {
+/** Agrega al carrito. `codigoForzado` gana sobre el selector: desde la hoja
+ *  flotante y las cards se agrega EL PRODUCTO TOCADO, no el que estuviera
+ *  elegido en «Agregar producto» de la boleta (bug viejo: el select siempre
+ *  tenía valor y se comía a INV.sel). */
+function invCarritoAgregar(codigoForzado) {
   const sel = document.getElementById("invBoletaProducto");
-  const codigo = (sel && sel.value) || INV.sel;
+  const codigo = codigoForzado || (sel && sel.value) || INV.sel;
   const p = invPorCodigo(codigo);
   if (!p) { toast("Elige un producto", "error"); return; }
   const cant = Math.max(1, Math.round(invNum((document.getElementById("invBoletaCantidad") || {}).value || 1)));
@@ -4970,7 +5149,9 @@ function invPaginaMontar(n) {
       "</div>" +
       '<h2 class="inv-pagina-tit">' + esc(m.tit) + "</h2>" +
       '<p class="inv-pagina-sub">' + esc(m.sub) + "</p>" +
-      (m.uso ? '<p class="inv-pagina-uso"><b>Cómo se usa:</b> ' + esc(m.uso) + "</p>" : "");
+      (m.uso
+        ? '<details class="inv-pagina-uso"><summary>Cómo se usa esta etapa</summary><p>' + esc(m.uso) + "</p></details>"
+        : "");
     panel.insertBefore(cab, panel.firstChild);
   }
   if (!panel.querySelector(".inv-pagina-pie")) {

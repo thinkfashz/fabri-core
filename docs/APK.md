@@ -308,7 +308,7 @@ el lector. El detalle de la nube está en [INSFORGE.md](INSFORGE.md).
 ## 8 · Versiones
 
 > **Cuál APK es la buena.** La APK que se entrega es
-> **`FORGE-CORE-STOCK-0.9.75.apk`** (y sus sucesoras), paquete
+> **`FORGE-CORE-STOCK-0.9.76.apk`** (y sus sucesoras), paquete
 > **`cl.fabrick.core`**, ícono con la letra **F**. Se compila desde
 > `android/` con `bash scripts/compilar.sh` y se deja en
 > `/storage/emulated/0/Download/FORGE-CORE-STOCK.apk`.
@@ -337,6 +337,7 @@ el lector. El detalle de la nube está en [INSFORGE.md](INSFORGE.md).
 | 0.9.73 | 88 | base estable de la APK real (`cl.fabrick.core`): WebView + puente Java + núcleo Rust, tarjeta «Tienda y CRM» |
 | **0.9.74** | **89** | **pedidos y avisos desde el teléfono**: pestañas Pedidos y Avisos en «Tienda y CRM»; mover el pedido (`pedido_estado`) con código de entrega; «Revisar nuevos y avisar» sin repetir; SMS (`SmsManager`), correo (SMTP propio) y webhook firmado HMAC-SHA256, con la clave cifrada en la Bóveda; WhatsApp gratis por pedido cuando la SIM no tiene saldo |
 | **0.9.75** | **90** | **inventario rediseñado por etapas**: cabecera «Etapa N de 5» con barra de progreso y «Cómo se usa» en cada paso; stepper con iconos; cards de producto con margen en semáforo (rojo/ámbar/verde); editor completo (stock mínimo, unidad y notas editables); motor de márgenes con acción «Fijar precio sugerido» (30 %) por producto |
+| **0.9.76** | **91** | **densidad y alcance del inventario** (pedidas con capturas): héroe compacto con KPIs en una fila; panel del negocio plegado por defecto; «Cómo se usa» en desplegable cerrado; filtros rápidos con conteos reales (stock bajo / agotados / sin precio / margen bajo); hoja de acción flotante al buscar o seleccionar un producto (editar, ±1 stock, precios, boleta, margen) en vez del recuadro del fondo; busqueda dentro del selector de Márgenes (`#invMbusca`); calculadora del paso 4 en dos columnas; medidor y tabla acotados con scroll interno y cabecera fija; paginación en una línea; tocar una card abre el editor directo; nombre de producto clicable en la tabla de márgenes |
 
 `dist/FABRI-CORE-0.9.26.apk` · **4.218.325 B** ·
 sha256 `4ef65bea9d905593f4fecf2da43b8287fe08be86b66b5ca41f8f64268aaaebc1`

@@ -2361,9 +2361,15 @@ npx -y omniroute@latest
         <div class="inv-kpis" id="invKpis"></div>
       </div>
 
-      <div class="inv-negocio" id="invPanelNegocio">
-        <div class="inv-negocio-vacio">Leyendo el negocio…</div>
-      </div>
+      <details class="inv-negocio-det" id="invNegocioDet">
+        <summary>
+          <span class="inv-negocio-resumen">Resumen del negocio</span>
+          <span class="inv-chip" id="invNegocioChip"> Leyendo…</span>
+        </summary>
+        <div class="inv-negocio" id="invPanelNegocio">
+          <div class="inv-negocio-vacio">Leyendo el negocio…</div>
+        </div>
+      </details>
 
       <ol class="inv-pasos" id="invPasos" aria-label="Etapas del inventario">
         <li><button class="inv-paso activo" data-inv-paso="1" type="button"><b>1</b><span data-ico="scan" data-ico-tam="14"></span><span class="inv-paso-txt">Escanear</span></button></li>
@@ -2467,6 +2473,9 @@ npx -y omniroute@latest
 
         <!-- Buscador avanzado: chips, orden y paginación (inv-buscar.js) -->
         <div id="invBuscador" class="inv-buscador"></div>
+
+        <!-- Filtros rápidos con conteos reales: stock bajo, agotados, sin precio, margen bajo -->
+        <div class="inv-quick" id="invQuick" aria-label="Filtros rápidos del inventario"></div>
 
         <!-- ── Lector de código fijo (paso 2) ── -->
         <div class="inv-lector-fijo" id="invLecCaja2">
@@ -2875,6 +2884,10 @@ CREATE INDEX IF NOT EXISTS idx_inv_productos_actualizado
         </div>
 
         <label class="campo">
+          <span>Filtrar producto (escribe para buscar)</span>
+          <input id="invMbusca" type="text" autocomplete="off" spellcheck="false" placeholder="Nombre o código de barras…" />
+        </label>
+        <label class="campo">
           <span>Producto a analizar</span>
           <select id="invMproducto"></select>
         </label>
@@ -3061,6 +3074,13 @@ CREATE INDEX IF NOT EXISTS idx_inv_productos_actualizado
           <button class="btn btn-primario" id="btnInvEdGuardar" type="button">Guardar</button>
           <span class="inv-guardado" id="invEdEstado"></span>
         </footer>
+      </div>
+
+      <!-- Hoja de acción flotante: al buscar/seleccionar un producto su ficha
+           y sus acciones aparecen AQUÍ, sin tener que bajar al fondo. -->
+      <div class="inv-hoja-fondo" id="invHojaFondo" hidden></div>
+      <div class="inv-hoja" id="invHoja" hidden role="dialog" aria-modal="true" aria-label="Producto seleccionado">
+        <div id="invHojaCuerpo"></div>
       </div>
     </section>
 
