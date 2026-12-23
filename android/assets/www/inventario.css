@@ -3960,3 +3960,278 @@ img.inv-mini { object-fit: cover; }
 /* ── Ritmo general de las páginas del recorrido ─────────────────────────── */
 #v-inventario .inv-pagina-cab { margin-bottom: 10px; }
 #v-inventario .inv-panel > .inv-lector-fijo { margin: 8px 0; }
+
+/* ==========================================================================
+   Inventario 0.9.78 · rediseño plano: fuera las tarjetas dentro de tarjetas
+   --------------------------------------------------------------------------
+   Pedido del usuario con capturas en la mano: «todo está contenido en card y
+   se ve feo». Este bloque final gana en cascada y aplana el módulo:
+   - cabecera sin héroe-tarjeta: título + KPIs como franja con divisores;
+   - paneles de etapa sin caja (fondo transparente, sin borde ni radio);
+   - selector de etapas como pestañas planas con subrayado lima;
+   - campos de 42 px (no losas de 70), botones sin glow;
+   - productos como FILAS con hairlines (.inv2-row), resultado de búsqueda
+     plano por origen (.inv2-res), motor de márgenes con fórmula visible;
+   - equipos/importar/guía/formulario del editor sin caja contenedora.
+   Los componentes con superficie propia se quedan: el viewport de la cámara,
+   el lienzo 3D, el papel de la boleta y la tabla desplazable.
+   ========================================================================== */
+
+/* ── Cabecera plana ─────────────────────────────────────────────────────── */
+#v-inventario .inv2-cab { padding: 2px 2px 8px; margin-bottom: 4px; }
+#v-inventario .inv2-cab-row {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+}
+#v-inventario .inv2-cab .inv-eyebrow { margin: 0 0 2px; font-size: 10px; }
+#v-inventario .inv2-cab h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+#v-inventario .inv2-kpis {
+  display: flex; gap: 0; overflow-x: auto; scrollbar-width: none;
+  margin-top: 10px; padding-bottom: 2px;
+}
+#v-inventario .inv2-kpis::-webkit-scrollbar { display: none; }
+#v-inventario .inv2-kpis .inv-kpi {
+  flex: 0 0 auto; min-width: 92px;
+  padding: 4px 14px 4px 0; margin-right: 14px;
+  border: 0; border-right: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; background: none;
+}
+#v-inventario .inv2-kpis .inv-kpi:last-child { border-right: 0; margin-right: 0; }
+#v-inventario .inv2-kpis .inv-kpi strong { font-size: 16px; }
+
+/* ── Panel del negocio plano (resumen plegado sin píldora) ──────────────── */
+#v-inventario .inv-negocio-det > summary {
+  border: 0; border-top: 1px solid var(--borde, #2A2A2A);
+  border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; background: none; padding: 10px 2px;
+}
+#v-inventario .inv-negocio-det .inv-chip {
+  border: 0; background: none; padding: 0;
+  color: var(--texto-2, #C0C0C0); font-weight: 500; font-size: 11.5px;
+}
+#v-inventario .inv-negocio { border: 0; background: none; border-radius: 0; padding: 10px 2px; }
+#v-inventario .inv-negocio-dato {
+  border: 0; border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; background: none; padding: 8px 2px;
+}
+
+/* ── Selector de etapas: pestañas planas pegajosas ──────────────────────── */
+#v-inventario .inv-pasos {
+  background: #0a0a0a;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 0; border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 0 2px; margin-bottom: 12px;
+  box-shadow: none;
+}
+#v-inventario .inv-paso {
+  border: 0; border-radius: 0; background: none;
+  padding: 10px 7px; margin-bottom: -1px;
+  color: var(--texto-3, #8A8A8A);
+}
+#v-inventario .inv-paso b {
+  background: none; border: 1px solid var(--borde, #3a3a3a);
+  width: 18px; height: 18px; font-size: 10px;
+}
+#v-inventario .inv-paso.activo {
+  background: none; color: var(--acento, #C8FF00);
+  box-shadow: none; border-bottom: 2px solid var(--acento, #C8FF00);
+}
+#v-inventario .inv-paso.activo b {
+  background: var(--acento, #C8FF00); border-color: var(--acento, #C8FF00); color: #050505;
+}
+#v-inventario .inv-paso.hecho:not(.activo) { color: var(--texto-2, #C0C0C0); }
+
+/* ── Paneles de etapa sin caja ──────────────────────────────────────────── */
+#v-inventario .inv-panel.activo {
+  background: none; border: 0; border-radius: 0;
+  padding: 12px 2px 22px;
+}
+#v-inventario .inv-pagina-cab { padding: 0; margin-bottom: 10px; }
+#v-inventario .inv-pagina-tit { font-size: 20px; }
+#v-inventario .inv-pagina-pie { padding: 12px 2px; margin-top: 16px; }
+#v-inventario .inv-lector-fijo {
+  background: none; border: 0; border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 6px 2px; margin: 6px 0;
+}
+#v-inventario .inv-vacio {
+  border: 0; border-top: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 16px 2px;
+}
+
+/* ── Campos sobrios de 42 px en todo el módulo ──────────────────────────── */
+#v-inventario .campo input,
+#v-inventario .campo select { min-height: 42px; height: 42px; font-size: 14px; border-radius: 10px; }
+#v-inventario .campo textarea { min-height: 42px; height: auto; font-size: 14px; border-radius: 10px; }
+#v-inventario .inv-calc { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+#v-inventario .inv-calc .campo { margin-bottom: 0; }
+#v-inventario .btn-primario { box-shadow: none !important; }
+#v-inventario .inv2-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+#v-inventario .inv2-acciones .btn { min-height: 38px; box-shadow: none; }
+
+/* ── Escanear: búsqueda primero, resultado plano por origen ────────────── */
+#v-inventario .inv2-busca-codigo {
+  display: flex; gap: 8px; align-items: flex-end; margin-bottom: 2px;
+}
+#v-inventario .inv2-busca-codigo .inv2-codigo { flex: 1 1 auto; margin-bottom: 0; min-width: 0; }
+#v-inventario .inv2-busca-codigo .btn { flex: 0 0 auto; min-height: 42px; }
+#v-inventario .inv2-flujo {
+  margin: 8px 0 4px; padding: 7px 2px;
+  border-top: 1px solid var(--borde, #2A2A2A);
+  border-bottom: 1px solid var(--borde, #2A2A2A);
+  font-size: 11.5px; line-height: 1.45; color: var(--texto-3, #8A8A8A);
+}
+#v-inventario .inv2-flujo b { color: var(--texto-2, #C0C0C0); }
+#v-inventario .inv2-buscando { padding: 12px 2px; font-size: 13px; color: var(--texto-2, #C0C0C0); }
+#v-inventario .inv2-res { padding: 4px 2px 14px; margin-bottom: 4px; }
+#v-inventario .inv2-res-origen {
+  margin: 0 0 4px; font-size: 10px; font-weight: 800;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+#v-inventario .inv2-res-local .inv2-res-origen { color: var(--acento, #C8FF00); }
+#v-inventario .inv2-res-nube .inv2-res-origen { color: #7fd1ff; }
+#v-inventario .inv2-res-wiki .inv2-res-origen { color: #ffc94d; }
+#v-inventario .inv2-res-no .inv2-res-origen { color: #ff8a8a; }
+#v-inventario .inv2-res h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -0.01em; }
+#v-inventario .inv2-datos {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px;
+}
+#v-inventario .inv2-datos > div {
+  border-top: 1px solid var(--borde, #2A2A2A);
+  padding: 6px 2px; min-width: 0;
+}
+#v-inventario .inv2-datos span {
+  display: block; font-size: 9px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--texto-3, #8A8A8A);
+}
+#v-inventario .inv2-datos b { font-size: 13px; overflow-wrap: anywhere; }
+#v-inventario .inv2-res-txt { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--texto-2, #C0C0C0); }
+#v-inventario .inv2-res-img { max-width: 120px; border-radius: 8px; margin-top: 8px; display: block; }
+#v-inventario .inv2-res-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+#v-inventario .inv2-res-acciones .btn { min-height: 38px; box-shadow: none; }
+#v-inventario .inv2-fila {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 2px; border-bottom: 1px solid var(--borde, #2A2A2A);
+}
+#v-inventario .inv2-fila .inv-mini { flex: 0 0 auto; border-radius: 8px; }
+#v-inventario .inv2-fila-txt { flex: 1 1 auto; min-width: 0; }
+#v-inventario .inv2-fila-txt strong {
+  display: block; font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#v-inventario .inv2-fila-txt span { display: block; font-size: 11px; color: var(--texto-3, #8A8A8A); }
+#v-inventario .inv-camara { height: min(36vh, 300px); border-radius: 12px; }
+#v-inventario .inv-escena-wrap { display: none !important; }
+
+/* ── Productos: filas planas, una por producto ──────────────────────────── */
+#v-inventario .inv-catalogo { display: block; gap: 0; }
+#v-inventario .inv2-row { border-bottom: 1px solid var(--borde, #2A2A2A); padding: 10px 2px; }
+#v-inventario .inv2-row-main {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 0; margin: 0;
+  background: none; border: 0; color: inherit; font: inherit;
+  text-align: left; cursor: pointer;
+}
+#v-inventario .inv2-row-main .inv-mini { flex: 0 0 auto; border-radius: 9px; }
+#v-inventario .inv2-row-txt { flex: 1 1 auto; min-width: 0; display: block; }
+#v-inventario .inv2-row-txt strong {
+  display: block; font-size: 14px; letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#v-inventario .inv2-row-txt > span {
+  display: block; font-size: 11px; color: var(--texto-3, #8A8A8A);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#v-inventario .inv2-row-der { flex: 0 0 auto; text-align: right; display: block; }
+#v-inventario .inv2-row-der b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+#v-inventario .inv2-row-margen { display: block; font-size: 10.5px; font-weight: 700; }
+#v-inventario .inv2-row-margen.bueno { color: #6ee7a0; }
+#v-inventario .inv2-row-margen.justo { color: #ffc94d; }
+#v-inventario .inv2-row-margen.malo { color: #ff8a8a; }
+#v-inventario .inv2-row-margen.sin-datos { color: #8a8a8a; }
+#v-inventario .inv2-row-stock { display: block; font-size: 10.5px; color: var(--texto-3, #8A8A8A); }
+#v-inventario .inv2-row-stock.bajo { color: #ffd98a; font-weight: 700; }
+#v-inventario .inv2-row-acciones { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+#v-inventario .inv2-row-acciones .btn { min-height: 34px; box-shadow: none; }
+#v-inventario .inv2-row-borrar { color: #ff9a9a; }
+
+/* ── Equipos / importar / guía / formulario sin caja ────────────────────── */
+#v-inventario .inv-equipos,
+#v-inventario .inv-importar,
+#v-inventario .inv-guia,
+#v-inventario .inv-form {
+  background: none; border: 0; border-top: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 14px 2px; margin: 14px 0 0;
+  box-shadow: none;
+}
+#v-inventario .inv-equipo {
+  background: none; border: 0; border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 10px 2px; box-shadow: none;
+}
+#v-inventario .inv-equipo-panel {
+  background: none; border: 0; border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 10px 2px; box-shadow: none;
+}
+
+/* ── Precios y márgenes: comparativas y tabla sin cajas ─────────────────── */
+#v-inventario .inv-comp-caja {
+  border: 0; border-top: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; background: none; padding: 8px 4px;
+}
+#v-inventario .inv-tabla-scroll { border: 0; border-top: 1px solid var(--borde, #2A2A2A); border-radius: 0; }
+#v-inventario .inv-tabla thead th { background: #0a0a0a; }
+#v-inventario .inv-tabla tr[data-nivel="sin-datos"] td:nth-child(4) { color: #8a8a8a; font-weight: 600; }
+#v-inventario .inv2-motor {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px;
+  margin: 10px 0 2px;
+}
+#v-inventario .inv2-motor-celda {
+  border-top: 1px solid var(--borde, #2A2A2A);
+  padding: 8px 2px; min-width: 0;
+}
+#v-inventario .inv2-motor-celda span {
+  display: block; font-size: 9px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--texto-3, #8A8A8A);
+}
+#v-inventario .inv2-motor-celda strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+#v-inventario .inv2-motor-celda.malo strong { color: #ff8a8a; }
+#v-inventario .inv2-motor-celda.justo strong { color: #ffc94d; }
+#v-inventario .inv2-motor-celda.bueno strong { color: #6ee7a0; }
+#v-inventario .inv2-motor-celda.sin-datos strong { color: #8a8a8a; }
+#v-inventario .inv2-formula {
+  margin: 8px 0 2px; padding: 8px 10px;
+  font-size: 11.5px; line-height: 1.5; color: var(--texto-2, #C0C0C0);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--borde, #2A2A2A); border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#v-inventario .inv2-formula:empty { display: none; }
+#v-inventario .inv-gauge[hidden] { display: none; }
+
+/* ── Bodega 3D sin caja contenedora ─────────────────────────────────────── */
+#v-inventario .inv-3d-caja { border: 0; background: none; padding: 0; }
+#v-inventario .inv-3d-canvas { border: 1px solid var(--borde, #2A2A2A); }
+
+/* ── Boleta: papel sobrio e historial plano ─────────────────────────────── */
+#v-inventario .ticket-termico { border-radius: 10px; padding: 14px; }
+#v-inventario .tk-vacio p { font-family: inherit; letter-spacing: 0; font-size: 13px; }
+#v-inventario #invBoletasHist .inv-card {
+  background: none; border: 0; border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 10px 2px; box-shadow: none;
+}
+#v-inventario .impresora-termica { border: 0; background: none; }
+
+/* ── Módulo de producto y editor: stats planas ──────────────────────────── */
+#v-inventario .inv-prod-stat {
+  border: 0; border-top: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; background: none; padding: 7px 2px;
+}
+#v-inventario .inv-prod-nivel.sin-datos {
+  color: #8a8a8a; border-color: rgba(138, 138, 138, 0.4); background: rgba(138, 138, 138, 0.08);
+}
+#v-inventario .inv-prod-gauge-sin {
+  margin: 0; padding: 14px 6px; text-align: center;
+  font-size: 12px; color: var(--texto-3, #8A8A8A);
+}
+#v-inventario .inv-prod-gauge-caja { border: 0; border-top: 1px solid var(--borde, #2A2A2A); border-bottom: 1px solid var(--borde, #2A2A2A); border-radius: 0; background: none; }
+#v-inventario .inv-prod-fichas { border: 0; border-radius: 0; }
+#v-inventario .inv-ed-cell { border: 0; border-top: 1px solid var(--borde, #2A2A2A); border-radius: 0; background: none; }
+#v-inventario .inv-scan-info-celda { border: 0; border-top: 1px solid var(--borde, #2A2A2A); border-radius: 0; background: none; }

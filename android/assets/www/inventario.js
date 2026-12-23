@@ -57,7 +57,7 @@ function sonidoImpresion() {
 }
 
 const INV = {
-  paso: 0,             // 0 = Bodega 3D; 1-5 = etapas del recorrido
+  paso: 1,             // entra por Escanear; 0 = Bodega 3D (última opción)
   productos: [],
   resumen: null,
   quick: "",            // filtro rápido activo: bajo | agotado | sinprecio | margen
@@ -516,9 +516,8 @@ function invConectarEventos() {
   if ($("btnInvApiladorLimpiar")) $("btnInvApiladorLimpiar").addEventListener("click", invApiladorLimpiar);
   if ($("btnInvScanBar")) $("btnInvScanBar").addEventListener("click", invScanBarEscanear);
   if ($("btnInvScanBarBuscar")) $("btnInvScanBarBuscar").addEventListener("click", invScanBarBuscar);
-  /* Buscador avanzado (inv-buscar.js): chips, orden y paginación. Se monta
-     sobre el contenedor que exista; si no, no pasa nada. */
-  invBuscadorMontar();
+  /* 0.9.78: un solo buscador en Productos (el toolbar con filtros). El
+     montaje de inv-buscar.js se retiró: duplicaba campo, chips y paginación. */
   if ($("invScanBarCodigo")) $("invScanBarCodigo").addEventListener("keydown", function (ev) {
     if (ev.key === "Enter") { ev.preventDefault(); invScanBarBuscar(); }
   });
@@ -588,7 +587,12 @@ function invConectarEventos() {
   if ($("btnInvNubeResumen")) $("btnInvNubeResumen").addEventListener("click", invNubeResumenPintar);
   if ($("btnInvDemoCatalogo")) $("btnInvDemoCatalogo").addEventListener("click", invDemoCatalogo);
 
-  ["invBuscar", "invFiltroCategoria", "invFiltroFree", "invSoloBajo"].forEach(function (id) {
+  // Buscar en Productos consulta al núcleo con texto/categoría (la base
+  // completa, no solo los 500 cargados): con debounce de 250 ms. Categoría
+  // también busca en servidor; etiqueta free y solo-bajo filtran lo cargado.
+  if ($("invBuscar")) $("invBuscar").addEventListener("input", invBuscarServidor);
+  if ($("invFiltroCategoria")) $("invFiltroCategoria").addEventListener("change", invBuscarServidor);
+  ["invFiltroFree", "invSoloBajo"].forEach(function (id) {
     const el = $(id);
     if (!el) return;
     el.addEventListener("input", invPintarProductos);
@@ -608,17 +612,32 @@ function invConectarEventos() {
     invPoblarSelectMargen();
   });
   if (selMargen) selMargen.addEventListener("change", function () {
-    const p = invPorCodigo(selMargen.value);
-    if (p) {
-      if ($("invMcosto")) $("invMcosto").value = p.costo != null ? p.costo : "";
-      if ($("invMprecio")) $("invMprecio").value = p.precio != null ? p.precio : "";
-    }
     INV.sel = selMargen.value;
+    invPoblarSelectMargen();   // recarga costo, precio, cantidad e IVA del elegido
     invCalcularMargen();
     invPintarRefMargen();
   });
 
-  ["invMcosto", "invMprecio", "invMobjetivo", "invMiva"].forEach(function (id) {
+  const pbusca = $("invPbusca");
+  if (pbusca) pbusca.addEventListener("input", function () {
+    INV._pFiltro = pbusca.value;
+    invPintarSelectores();
+    const ps = $("invPrecioProducto");
+    if (ps && ps.value) { INV.sel = ps.value; invPintarPrecios(); }
+  });
+  const bbusca = $("invBbusca");
+  if (bbusca) bbusca.addEventListener("input", function () {
+    INV._bFiltro = bbusca.value;
+    invPintarSelectores();
+  });
+
+  const btnAplicar = $("btnInvMAplicarSugerido");
+  if (btnAplicar) btnAplicar.addEventListener("click", function () {
+    if (btnAplicar.disabled) return;
+    invMargenFijar(btnAplicar.dataset.codigo, Number(btnAplicar.dataset.precio));
+  });
+
+  ["invMcosto", "invMprecio", "invMcantidad", "invMobjetivo", "invMiva"].forEach(function (id) {
     const el = $(id);
     if (el) el.addEventListener("input", invCalcularMargen);
   });
@@ -737,8 +756,9 @@ function invPaso(n) {
     // página en horizontal y descuadraba toda la vista en el teléfono.
     barra.scrollLeft = Math.max(0, act.offsetLeft - (barra.clientWidth - act.offsetWidth) / 2);
   }
-  // Escena 3D solo vive en el paso 1: se arranca al entrar y se para al salir.
-  if (n === 1) { invEscenaCrear(); invEscenaIniciar(); } else { invEscenaParar(); }
+  // La escena 2D vieja (lienzo negro de 0.9.76) ya no se monta: tapaba el
+  // escáner. La bodega 3D es la opción 0 (Three.js, inv-escena3d.js).
+  invEscenaParar();
   // Cada paso es una página: cabecera con su propósito y pie con avance.
   invPaginaMontar(n);
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -1644,27 +1664,43 @@ function invApiladorLimpiar() {
 function invMargenDe(p) {
   const costo = Math.max(0, Number(p && p.costo) || 0);
   const precio = Math.max(0, Number(p && p.precio) || 0);
+  const stock = Number(p && p.stock) || 0;
   const iva = Math.max(0, Math.min(100, Number(p && p.iva != null ? p.iva : 19) || 0));
-  const ganancia = precio - costo;
-  const margen = precio > 0 ? Math.round((ganancia / precio) * 1000) / 10 : 0;
-  /* Sin costo conocido el markup no es 0: es «no calculable». Se marca -1 y la
-     interfaz lo explica, en vez de mostrar un 0 % que parece un dato. */
-  const markup = costo > 0 ? Math.round((ganancia / costo) * 1000) / 10 : -1;
+  /* Regla de negocio (0.9.78): SIN costo de compra o SIN precio de venta NO
+     hay margen que calcular. Antes, costo $0 con precio $150 mostraba
+     «margen 100 %» (verde, «sano») en cards y medidor: era falso. Ahora el
+     margen es null («sin datos») y la interfaz muestra «—» y pide el dato. */
+  const calculable = costo > 0 && precio > 0;
+  const ganancia = calculable ? Math.round(precio - costo) : null;
+  const margen = calculable ? Math.round(((precio - costo) / precio) * 1000) / 10 : null;
+  const markup = costo > 0 && calculable ? Math.round(((precio - costo) / costo) * 1000) / 10 : -1;
   const precioConIva = Math.round(precio * (1 + iva / 100));
-  const utilidad = Math.round(ganancia * (Number(p && p.stock) || 0));
-  const valorCosto = Math.round(costo * (Number(p && p.stock) || 0));
-  const valorVenta = Math.round(precio * (Number(p && p.stock) || 0));
-  /* Semáforo del margen: rojo por debajo de 15 %, ámbar hasta 30 %, verde
-     desde ahí. Es el mismo criterio que usa la tabla. */
-  const nivel = precio <= 0 || margen < 15 ? 'malo' : (margen < 30 ? 'justo' : 'bueno');
+  const utilidad = calculable ? Math.round((precio - costo) * stock) : null;
+  const valorCosto = Math.round(costo * stock);
+  const valorVenta = Math.round(precio * stock);
+  /* Semáforo: sin-datos (falta costo o precio) · rojo <15 % · ámbar <30 % ·
+     verde desde 30 %. El mismo criterio en cards, tabla, 3D y módulo. */
+  const nivel = !calculable ? 'sin-datos' : (margen < 15 ? 'malo' : (margen < 30 ? 'justo' : 'bueno'));
   return {
     costo: costo, precio: precio, iva: iva,
-    ganancia: Math.round(ganancia), margen: margen, markup: markup,
+    ganancia: ganancia, margen: margen, markup: markup,
     precio_con_iva: precioConIva, utilidad: utilidad,
     valor_costo: valorCosto, valor_venta: valorVenta,
-    nivel: nivel,
-    stock: Number(p && p.stock) || 0,
+    nivel: nivel, calculable: calculable,
+    stock: stock,
   };
+}
+
+/** Texto del margen para pintar: «—» cuando no hay costo/precio, nunca 100 % falso. */
+function invMargenTxt(m) {
+  if (!m || m.margen == null) return "—";
+  return m.margen + "%";
+}
+
+/** Texto de la ganancia unitaria: «—» cuando no es calculable. */
+function invGananciaTxt(m) {
+  if (!m || m.ganancia == null) return "—";
+  return invClp(m.ganancia);
 }
 
 /** Precio sugerido para alcanzar un margen objetivo sobre venta. */
@@ -1678,7 +1714,10 @@ function invPrecioObjetivo(costo, objetivo, iva) {
 
 /** Explicación en una línea, para que el número no venga solo. */
 function invExplicaMargen(m) {
-  if (m.precio <= 0) return 'Sin precio de venta: no hay margen que calcular.';
+  if (!m || m.margen == null) {
+    if (m && m.precio <= 0) return 'Sin precio de venta: no hay margen que calcular.';
+    return 'Sin costo de compra: no hay margen que calcular. Agrega el costo para ver la ganancia real.';
+  }
   if (m.margen < 0) return 'Vendes por debajo del costo: pierdes ' + invClp(Math.abs(m.ganancia)) + ' por unidad.';
   if (m.margen < 15) return 'Margen bajo (' + m.margen + '%): revisa el costo o el precio.';
   if (m.margen < 30) return 'Margen justo (' + m.margen + '%): cubres gastos, con poco colchón.';
@@ -1693,7 +1732,7 @@ function invScanInfoHtml(p) {
   const m = invMargenDe(p);
   const proveedor = p.proveedor || "Sin proveedor";
   const titulo = p.nombre || ("Producto " + (p.codigo || ""));
-  const prox = m.margen < 30 ? invPrecioObjetivo(m.costo, 30, m.iva) : 0;
+  const prox = (m.margen == null || m.margen < 30) ? invPrecioObjetivo(m.costo, 30, m.iva) : 0;
   return `<div class="inv-scan-info-cab">
       ${invMiniaturaHtml(p, 42)}
       <div class="inv-scan-info-titulo">
@@ -1703,11 +1742,11 @@ function invScanInfoHtml(p) {
     </div>
     <div class="inv-scan-info-grid">
       <div class="inv-scan-info-celda"><span>Proveedor</span><b>${esc(proveedor)}</b></div>
-      <div class="inv-scan-info-celda"><span>Precio compra</span><b>${invClp(m.costo)}</b></div>
+      <div class="inv-scan-info-celda"><span>Costo compra</span><b>${m.costo > 0 ? invClp(m.costo) : "sin costo"}</b></div>
       <div class="inv-scan-info-celda"><span>Precio venta</span><b class="venta">${invClp(m.precio)}</b></div>
-      <div class="inv-scan-info-celda"><span>Margen s/ venta</span><b>${m.margen}%</b></div>
+      <div class="inv-scan-info-celda"><span>Margen s/ venta</span><b>${invMargenTxt(m)}</b></div>
       <div class="inv-scan-info-celda"><span>Markup s/ costo</span><b>${m.markup < 0 ? '—' : m.markup + '%'}</b></div>
-      <div class="inv-scan-info-celda ganancia"><span>Ganancia</span><b>${invClp(m.ganancia)}</b></div>
+      <div class="inv-scan-info-celda ganancia"><span>Ganancia/unidad</span><b>${invGananciaTxt(m)}</b></div>
       ${m.precio > 0 ? `<div class="inv-scan-info-celda"><span>Con IVA ${m.iva}%</span><b>${invClp(m.precio_con_iva)}</b></div>` : ""}
       ${prox ? `<div class="inv-scan-info-celda mejor"><span>Para 30 %</span><b>${invClp(prox)}</b></div>` : ""}
     </div>
@@ -1977,7 +2016,8 @@ async function invBuscarCodigo(codigoCrudo) {
   if (!codigo) { toast("Escribe o escanea un código", "error"); return; }
   const caja = document.getElementById("invResultadoApi");
   if (caja) {
-    caja.innerHTML = `<div class="inv-card-api"><p class="inv-ayuda">Buscando ${esc(codigo)}…</p></div>`;
+    caja.innerHTML = `<p class="inv2-buscando">Buscando <b>${esc(codigo)}</b>… primero tu base, luego tu nube, luego la wiki.</p>`;
+    caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   // 1) Base local, sin bloquear el hilo que pinta.
@@ -1987,8 +2027,8 @@ async function invBuscarCodigo(codigoCrudo) {
     return;
   }
 
-  // 1b) Búsqueda por texto: nombre, marca o código (contienen lo escrito).
-  //     Útil cuando el usuario no tiene el código de barras a la vista.
+  // 1b) Búsqueda por texto en lo cargado: nombre, marca o código (contienen
+  //     lo escrito). Útil cuando no se tiene el código de barras a la vista.
   const texto = codigo.toLowerCase();
   if (texto.length >= 2) {
     const resultados = (INV.productos || []).filter(function (p) {
@@ -2001,9 +2041,8 @@ async function invBuscarCodigo(codigoCrudo) {
     }
   }
 
-  // 2) Tu nube (fabri-api → InsForge). Es la otra mitad de «mis 2 bases»: si el
-  //    producto ya se sincronizó desde otro dispositivo, aparece aquí aunque
-  //    todavía no esté en este teléfono.
+  // 2) Tu nube (fabri-api → InsForge): si el producto se sincronizó desde otro
+  //    dispositivo, aparece aquí aunque este teléfono aún no lo tenga.
   const nube = await invNubeBuscarCodigo(codigo);
   if (nube.ok) {
     invMostrarNube(nube.producto, caja);
@@ -2011,8 +2050,8 @@ async function invBuscarCodigo(codigoCrudo) {
     return;
   }
 
-  // 3) Bases libres. Si ninguna responde, se dice tal cual: no es un error de
-  //    la app ni del código, simplemente ese producto no está publicado.
+  // 3) Wiki / bases libres (Open Food/Beauty/Products Facts). Si ninguna
+  //    responde, se dice tal cual: no es un error de la app ni del código.
   const api = await invConsultarApiLibre(codigo);
   if (api.ok) {
     invMostrarApi(api.producto, caja);
@@ -2022,113 +2061,138 @@ async function invBuscarCodigo(codigoCrudo) {
   }
 
   if (caja) {
-    caja.innerHTML = `
-      <div class="inv-card-api">
-        <h3>Código ${esc(codigo)}</h3>
-        <p class="inv-ayuda">${esc(api.error)}</p>
-        <p class="inv-ayuda">Puedes darlo de alta a mano: el código queda guardado y no
-          volverá a consultarse.</p>
-        <div class="inv-item-acciones">
-          <button class="btn btn-primario" id="btnInvCrearDesdeCodigo">Añadirlo como producto nuevo</button>
-        </div>
-      </div>`;
+    caja.innerHTML = inv2Resultado("no", "NO ENCONTRADO EN NINGUNA BASE",
+      `<h3>${esc(codigo)}</h3>
+       <p class="inv2-res-txt">${esc(api.error)} No está ni en tu base, ni en tu nube, ni en la wiki.</p>`,
+      `<button class="btn btn-primario" id="btnInvCrearDesdeCodigo" type="button">Crear producto a mano con este código</button>`);
     const b = document.getElementById("btnInvCrearDesdeCodigo");
     if (b) b.addEventListener("click", function () {
-      invFormulario({ codigo: codigo, origen: "manual" });
+      invEditorAbrir({ codigo: codigo, origen: "manual" });
     });
+    caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   revision("inventario", "aviso", "código no encontrado en bases libres",
     codigo + " · " + api.motivo, 0, "inventario");
+}
+
+/** Envoltura plana del resultado de una búsqueda: origen + datos + acciones.
+ *  Reemplaza a las tarjetas .inv-card-api de 0.9.76: una línea de origen con
+ *  color por fuente, datos en filas y botones de acción directa. */
+function inv2Resultado(clase, origen, cuerpoHtml, accionesHtml) {
+  return `<section class="inv2-res inv2-res-${esc(clase)}">` +
+    `<p class="inv2-res-origen">${esc(origen)}</p>` +
+    cuerpoHtml +
+    (accionesHtml ? `<div class="inv2-res-acciones">${accionesHtml}</div>` : "") +
+    `</section>`;
+}
+
+/** Filas de datos del resultado: etiqueta + valor, sin cajas anidadas. */
+function inv2Datos(pares) {
+  return '<div class="inv2-datos">' + pares.map(function (x) {
+    return `<div><span>${esc(x[0])}</span><b>${x[1]}</b></div>`;
+  }).join("") + "</div>";
 }
 
 /** Muestra una lista de productos que coinciden con una búsqueda de texto
    (nombre, marca o código) con un botón «Editar» por cada uno. */
 function invMostrarResultados(lista, caja, texto) {
   if (!caja) return;
-  caja.innerHTML = `
-    <div class="inv-card-api">
-      <h3>Coincidencias para <b>${esc(texto)}</b></h3>
-      <div class="inv-meta"><span class="inv-chip">${lista.length}</span></div>
-      ${lista.slice(0, 10).map(function (p) {
-        const m = invMargenDe(p);
-        return `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--borde);padding:6px 0">
-          ${invMiniaturaHtml(p, 34)}
-          <div style="min-width:0">
-            <div style="display:flex;justify-content:space-between;gap:6px">
-              <strong style="min-width:0">${esc(p.nombre)}</strong>
-              <span class="inv-chip">${invClp(p.precio)}</span>
-            </div>
-            <div style="font-size:11px;color:var(--texto-3)">${esc(p.codigo)} · ${esc(p.marca || "")} · ${esc(INV_CATEGORIAS[p.categoria] || p.categoria)} · margen ${m.margen}%</div>
-          </div>
-          <button class="btn btn-primario btn-mini" data-inv-editar-resultado="${esc(p.codigo)}">${ico("editar", 12)}</button>
-        </div>`;
-      }).join("")}
-      <div class="inv-item-acciones">
-        <button class="btn btn-primario" id="btnInvCrearDesdeTexto">${ico("nuevo", 14)} Crear producto nuevo</button>
+  const filas = lista.slice(0, 10).map(function (p) {
+    const m = invMargenDe(p);
+    return `<div class="inv2-fila">
+      ${invMiniaturaHtml(p, 36)}
+      <div class="inv2-fila-txt">
+        <strong>${esc(p.nombre)}</strong>
+        <span>${esc(p.codigo)} · ${esc(p.marca || "")} · margen ${invMargenTxt(m)} · ${invClp(p.precio)}</span>
       </div>
+      <button class="btn btn-mini" data-inv-editar-resultado="${esc(p.codigo)}" type="button">${ico("editar", 12)} Abrir</button>
     </div>`;
+  }).join("");
+  caja.innerHTML = inv2Resultado("local", "EN TU BASE · " + lista.length + " COINCIDENCIA" + (lista.length === 1 ? "" : "S"),
+    `<h3>«${esc(texto)}»</h3>` + filas,
+    `<button class="btn" id="btnInvCrearDesdeTexto" type="button">${ico("nuevo", 14)} Crear producto nuevo</button>`);
   caja.querySelectorAll("[data-inv-editar-resultado]").forEach(function (b) {
     b.addEventListener("click", function () {
-      invEditorAbrir(invPorCodigo(b.dataset.invEditarResultado));
+      const p = invPorCodigo(b.dataset.invEditarResultado);
+      if (p && window.InvProducto) InvProducto.abrir(p, "resumen");
+      else invEditorAbrir(p);
     });
   });
   const bc = document.getElementById("btnInvCrearDesdeTexto");
   if (bc) bc.addEventListener("click", function () {
-    caja.innerHTML = "";
-    invFormulario({ codigo: texto, origen: "manual" });
+    invEditorAbrir({ codigo: texto, origen: "manual" });
   });
+  caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function invMostrarLocal(p, caja) {
   if (!caja) return;
-  caja.innerHTML = `
-    <div class="inv-card-api">
-      <h3>${esc(p.nombre)}</h3>
-      <div class="inv-meta">
-        <span class="inv-chip lima">ya está en tu base</span>
-        <span class="inv-chip">${esc(p.codigo)}</span>
-        <span class="inv-chip">${esc(INV_CATEGORIAS[p.categoria] || p.categoria)}</span>
-        <span class="inv-chip">stock ${p.stock}</span>
-        <span class="inv-chip">${invClp(p.precio)}</span>
-      </div>
-      <div class="inv-item-acciones">
-        <button class="btn btn-primario" id="btnInvEditarEncontrado">Editar</button>
-        <button class="btn" id="btnInvPreciosEncontrado">Ver precios</button>
-        <button class="btn" id="btnInvCarritoEncontrado">Agregar a boleta</button>
-      </div>
-    </div>`;
+  const m = invMargenDe(p);
+  const bajo = Number(p.stock) <= Number(p.stock_minimo);
+  caja.innerHTML = inv2Resultado("local", "EN TU BASE",
+    `<h3>${esc(p.nombre)}</h3>` +
+    inv2Datos([
+      ["Código", esc(p.codigo)],
+      ["Categoría", esc(INV_CATEGORIAS[p.categoria] || p.categoria || "—")],
+      ["Stock", String(Number(p.stock) || 0) + (bajo ? " ⚠ bajo" : "")],
+      ["Costo compra", invClp(m.costo)],
+      ["Precio venta", invClp(m.precio)],
+      ["Margen", invMargenTxt(m) + (m.margen == null ? "" : " s/ venta")]
+    ]),
+    `<button class="btn btn-primario" id="btnInvEditarEncontrado" type="button">${ico("editar", 14)} Editar</button>
+     <button class="btn" id="btnInvMasEncontrado" type="button">Stock +1</button>
+     <button class="btn" id="btnInvMenosEncontrado" type="button">Stock −1</button>
+     <button class="btn" id="btnInvPreciosEncontrado" type="button">Ver precios</button>
+     <button class="btn" id="btnInvCarritoEncontrado" type="button">A boleta</button>`);
   const ed = document.getElementById("btnInvEditarEncontrado");
-  if (ed) ed.addEventListener("click", function () { invEditorAbrir(p); });
+  if (ed) ed.addEventListener("click", function () {
+    if (window.InvProducto) InvProducto.abrir(invPorCodigo(p.codigo) || p, "resumen");
+    else invEditorAbrir(p);
+  });
+  const moverStock = function (tipo, btn) {
+    if (btn) btn.disabled = true;
+    invApiTarde("movimiento", { codigo: p.codigo, tipo: tipo, cantidad: 1, motivo: "resultado de búsqueda" })
+      .then(function (r) {
+        if (btn) btn.disabled = false;
+        if (!r.ok) { toast("Stock: " + (r.error || "error"), "error"); return; }
+        invRefrescar();
+        setTimeout(function () {
+          const nuevo = invPorCodigo(p.codigo);
+          if (nuevo) invMostrarLocal(nuevo, caja);
+        }, 900);
+      });
+  };
+  const mas = document.getElementById("btnInvMasEncontrado");
+  if (mas) mas.addEventListener("click", function () { moverStock("entrada", mas); });
+  const menos = document.getElementById("btnInvMenosEncontrado");
+  if (menos) menos.addEventListener("click", function () { moverStock("salida", menos); });
   const pr = document.getElementById("btnInvPreciosEncontrado");
   if (pr) pr.addEventListener("click", function () { INV.sel = p.codigo; invPaso(3); });
   const ca = document.getElementById("btnInvCarritoEncontrado");
   if (ca) ca.addEventListener("click", function () { INV.sel = p.codigo; invCarritoAgregar(p.codigo); });
+  caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-/** Tarjeta cuando el código aparece en TU nube (fabri-api → InsForge). */
+/** Resultado cuando el código aparece en TU nube (fabri-api → InsForge):
+ *  existe en otro dispositivo, pero todavía no en este teléfono. */
 function invMostrarNube(p, caja) {
   if (!caja) return;
-  caja.innerHTML = `
-    <div class="inv-card-api">
-      <h3>${esc(p.nombre)}</h3>
-      <div class="inv-meta">
-        <span class="inv-chip nube">ya está en tu nube</span>
-        <span class="inv-chip">${esc(p.codigo)}</span>
-        ${p.marca ? `<span class="inv-chip">${esc(p.marca)}</span>` : ""}
-        <span class="inv-chip">${esc(INV_CATEGORIAS[p.categoria] || p.categoria)}</span>
-        <span class="inv-chip">stock ${p.stock != null ? p.stock : 0}</span>
-        <span class="inv-chip">${invClp(p.precio)}</span>
-      </div>
-      <p class="inv-ayuda">Vino de la nube (sincronizado desde otro dispositivo).
-        Guárdalo aquí para tenerlo sin conexión.</p>
-      <div class="inv-item-acciones">
-        <button class="btn btn-primario" id="btnInvGuardarNube">Guardar en este teléfono</button>
-        <button class="btn" id="btnInvDescartarNube">Descartar</button>
-      </div>
-    </div>`;
+  caja.innerHTML = inv2Resultado("nube", "EN TU NUBE · NO ESTÁ EN ESTE TELÉFONO",
+    `<h3>${esc(p.nombre)}</h3>` +
+    inv2Datos([
+      ["Código", esc(p.codigo)],
+      ["Marca", esc(p.marca || "—")],
+      ["Categoría", esc(INV_CATEGORIAS[p.categoria] || p.categoria || "—")],
+      ["Costo compra", invClp(p.costo)],
+      ["Precio venta", invClp(p.precio)],
+      ["Stock (nube)", String(p.stock != null ? p.stock : 0)]
+    ]) +
+    `<p class="inv2-res-txt">Vino de tu nube, sincronizado desde otro equipo. Revísalo y guárdalo aquí para trabajarlo sin conexión.</p>`,
+    `<button class="btn btn-primario" id="btnInvGuardarNube" type="button">Revisar y guardar en este teléfono</button>
+     <button class="btn" id="btnInvDescartarNube" type="button">Descartar</button>`);
   const g = document.getElementById("btnInvGuardarNube");
   if (g) g.addEventListener("click", function () {
-    invFormulario({
+    invEditorAbrir({
       codigo: p.codigo, nombre: p.nombre, marca: p.marca, categoria: p.categoria,
       unidad: p.unidad || "unidad", costo: p.costo, precio: p.precio,
       stock: p.stock, stock_minimo: p.stock_minimo, iva: p.iva,
@@ -2138,47 +2202,34 @@ function invMostrarNube(p, caja) {
   });
   const d = document.getElementById("btnInvDescartarNube");
   if (d) d.addEventListener("click", function () { caja.innerHTML = ""; });
+  caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+/** Resultado de la wiki: el producto existe publicado, pero no en tu base. */
 function invMostrarApi(p, caja) {
   if (!caja) return;
   const f = p.ficha || {};
-  const img = p.imagen ? `<img src="${esc(p.imagen)}" alt="" loading="lazy" />` : "";
-  const free = (f.etiquetas || []).map(function (id) {
-    return `<span class="inv-chip lima">${esc(invFreeEtiqueta(id))}</span>`;
-  }).join("");
-  const nutri = f.nutriscore
-    ? `<span class="inv-chip nutriscore-${esc(String(f.nutriscore).toLowerCase())}">Nutri-Score ${esc(String(f.nutriscore).toUpperCase())}</span>`
-    : "";
-  const nova = f.nova ? `<span class="inv-chip">NOVA ${esc(String(f.nova))}</span>` : "";
-  const alergenos = (f.alergenos || []).length
-    ? `<p class="inv-ayuda">Alérgenos: ${esc(f.alergenos.join(", "))}</p>`
-    : "";
-  caja.innerHTML = `
-    <div class="inv-card-api">
-      <h3>${esc(p.nombre)}</h3>
-      <div class="inv-meta">
-        <span class="inv-chip lima">encontrado en ${esc(p.fuente)}</span>
-        <span class="inv-chip">${esc(p.codigo)}</span>
-        ${p.marca ? `<span class="inv-chip">${esc(p.marca)}</span>` : ""}
-        ${p.cantidad ? `<span class="inv-chip">${esc(p.cantidad)}</span>` : ""}
-        <span class="inv-chip">${esc(INV_CATEGORIAS[p.categoria] || p.categoria)}</span>
-        ${nutri}${nova}${free}
-      </div>
-      ${img}
-      ${alergenos}
-      <div id="invExtra"></div>
-      <p class="inv-ayuda">No está en tu base. Revísalo y guárdalo con tu costo y precio.</p>
-      <div class="inv-item-acciones">
-        <button class="btn btn-primario" id="btnInvGuardarApi">Añadir a mi inventario</button>
-        <button class="btn" id="btnInvDescartarApi">Descartar</button>
-      </div>
-    </div>`;
-  // Enriquecimiento en segundo plano: no bloquea el pintado de la tarjeta.
+  const free = (f.etiquetas || []).map(invFreeEtiqueta).join(", ");
+  caja.innerHTML = inv2Resultado("wiki", "WIKI · " + String(p.fuente || "BASES LIBRES").toUpperCase() + " · NO ESTÁ EN TU BASE",
+    `<h3>${esc(p.nombre)}</h3>` +
+    inv2Datos([
+      ["Código", esc(p.codigo)],
+      ["Marca", esc(p.marca || "—")],
+      ["Contenido", esc(p.cantidad || "—")],
+      ["Categoría", esc(INV_CATEGORIAS[p.categoria] || p.categoria || "—")],
+      ["Nutri-Score", f.nutriscore ? esc(String(f.nutriscore).toUpperCase()) : "—"],
+      ["Etiquetas", esc(free || "—")]
+    ]) +
+    ((f.alergenos || []).length ? `<p class="inv2-res-txt">Alérgenos: ${esc(f.alergenos.join(", "))}</p>` : "") +
+    (p.imagen ? `<img class="inv2-res-img" src="${esc(p.imagen)}" alt="" loading="lazy" />` : "") +
+    `<p class="inv2-res-txt">Está publicado en la wiki, pero no en tu inventario. Créalo aquí con tu costo de compra, precio de venta y cantidad.</p>`,
+    `<button class="btn btn-primario" id="btnInvGuardarApi" type="button">Crear en mi inventario</button>
+     <button class="btn" id="btnInvDescartarApi" type="button">Descartar</button>`);
+  // Enriquecimiento en segundo plano: no bloquea el pintado del resultado.
   invEnriquecerLibre(p.codigo, p.nombre);
   const g = document.getElementById("btnInvGuardarApi");
   if (g) g.addEventListener("click", function () {
-    invFormulario({
+    invEditorAbrir({
       codigo: p.codigo, nombre: p.nombre, marca: p.marca, categoria: p.categoria,
       unidad: p.cantidad || "unidad", origen: p.fuente, notas: p.descripcion || "",
       ficha: f
@@ -2186,6 +2237,7 @@ function invMostrarApi(p, caja) {
   });
   const d = document.getElementById("btnInvDescartarApi");
   if (d) d.addEventListener("click", function () { caja.innerHTML = ""; });
+  caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 /**
@@ -3028,7 +3080,12 @@ function invQuickPintar() {
   let sinPrecio = 0, bajoMargen = 0, bajosLocal = 0, agotadosLocal = 0;
   prods.forEach(function (p) {
     if (!(Number(p.precio) > 0)) sinPrecio++;
-    else if (invMargenDe(p).nivel !== "bueno") bajoMargen++;
+    else {
+      const mm = invMargenDe(p);
+      // «Margen bajo» es solo lo calculable y no sano; sin costo va en su
+      // propio conteo implícito (sin datos), no como margen malo.
+      if (mm.calculable && mm.nivel !== "bueno") bajoMargen++;
+    }
     if (Number(p.stock) <= Number(p.stock_minimo)) bajosLocal++;
     if (Number(p.stock) <= 0) agotadosLocal++;
   });
@@ -3054,6 +3111,30 @@ function invQuickPintar() {
       invPintarProductos();   // repinta chips + lista + paginación de una vez
     });
   });
+}
+
+/** Busca en la base del núcleo por texto/categoría (op "listar": texto,
+ *  categoria, limite, offset) y re-pinta con lo encontrado. Con miles de
+ *  productos, filtrar solo lo cargado (500) dejaba fuera la mayoría: por eso
+ *  la búsqueda de Productos ahora nace en el servidor, con debounce. Si el
+ *  núcleo no responde, se filtra lo que ya está cargado en el teléfono. */
+let invBuscarTimer = null;
+function invBuscarServidor() {
+  clearTimeout(invBuscarTimer);
+  invBuscarTimer = setTimeout(function () {
+    const texto = String((document.getElementById("invBuscar") || {}).value || "").trim();
+    const categoria = String((document.getElementById("invFiltroCategoria") || {}).value || "").trim();
+    const cuerpo = { texto: texto, limite: 500, offset: 0 };
+    if (categoria) cuerpo.categoria = categoria;
+    invApiTarde("listar", cuerpo).then(function (r) {
+      if (r.ok && r.data && Array.isArray(r.data.productos)) {
+        INV.productos = r.data.productos;
+      }
+      invPintarProductos();
+      invPintarSelectores();
+      invPoblarDatalist();
+    });
+  }, 250);
 }
 
 function invPintarProductos() {
@@ -3212,53 +3293,42 @@ function invPintarCatalogo() {
   });
 }
 
-/** Tarjeta de catálogo de un producto. */
+/** Fila plana del catálogo (0.9.78): sin tarjeta ni chips anidados.
+ *  Una línea por producto: miniatura, nombre + código, stock y margen a la
+ *  derecha, y acciones como botones planos. Tocar la fila abre el módulo. */
 function invCardHtml(p) {
   const bajoStock = Number(p.stock) <= Number(p.stock_minimo);
   const f = invFichaDe(p);
   const cat = INV_CATEGORIAS[p.categoria] || p.categoria || "Otros";
-  // Margen con semáforo propio (rojo <15 %, ámbar <30 %, verde desde ahí):
-  // el dueño lee la salud del producto de un vistazo, sin abrir la ficha.
   const m = invMargenDe(p);
-  const mini = f.imagen
-    ? `<img src="${esc(f.imagen)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('sin-img');this.remove()" />`
-    : `<canvas data-inv-mini="${esc(p.codigo)}" width="64" height="64" aria-hidden="true"></canvas>`;
-  const chips = [
-    `<span class="inv-chip">${esc(cat)}</span>`,
-    `<span class="inv-chip ${bajoStock ? "baja" : ""}">stock ${p.stock}${bajoStock ? " · bajo" : ""}</span>`,
-    `<span class="inv-chip">costo ${invClp(p.costo)}</span>`,
-    `<span class="inv-chip inv-chip-margen ${m.nivel}">margen ${m.margen}%</span>`
-  ];
-  (f.etiquetas || []).slice(0, 2).forEach(function (id) {
-    chips.push(`<span class="inv-chip lima">${esc(invFreeEtiqueta(id))}</span>`);
-  });
-  if (f.nutriscore) chips.push(`<span class="inv-chip">Nutri-Score ${esc(String(f.nutriscore).toUpperCase())}</span>`);
-  if (p.pendiente_sync) chips.push(`<span class="inv-chip">sin sync</span>`);
+  const extra = [
+    p.marca ? esc(p.marca) : "",
+    esc(cat),
+    "costo " + (m.costo > 0 ? invClp(m.costo) : "—"),
+    f.nutriscore ? "Nutri-Score " + esc(String(f.nutriscore).toUpperCase()) : "",
+    p.pendiente_sync ? "sin sincronizar" : ""
+  ].filter(Boolean).join(" · ");
 
-  return `<article class="inv-card${bajoStock ? " bajo" : ""}">
-    <div class="inv-card-cab" data-inv-seleccionar="${esc(p.codigo)}">
-      <div class="inv-card-mini">${mini}</div>
-      <div class="inv-card-id">
-        <h4>${esc(p.nombre)}</h4>
-        <p>${p.marca ? esc(p.marca) + " · " : ""}${esc(cat)}</p>
-        <div class="inv-card-cod">
-          ${invBarrasSvg(p.codigo, 26)}
-          <span>${esc(p.codigo)}</span>
-        </div>
-      </div>
-      <div class="inv-card-precio">
-        <strong>${invClp(p.precio)}</strong>
-        <span class="inv-precio-margen ${m.nivel}" title="${esc(invExplicaMargen(m))}">margen ${m.margen}%</span>
-      </div>
-    </div>
-    <div class="inv-item-meta">${chips.join("")}</div>
-    <div class="inv-item-acciones">
-      <button class="btn btn-primario" data-inv-editar="${esc(p.codigo)}" title="Editar">${ico("editar", 14)} Editar</button>
-      <button class="btn" data-inv-precios="${esc(p.codigo)}" title="Precios">${ico("etiqueta", 14)} Precios</button>
-      <button class="btn" data-inv-mas="${esc(p.codigo)}" title="Sumar 1 al stock">${ico("mas", 14)} 1</button>
-      <button class="btn" data-inv-menos="${esc(p.codigo)}" title="Restar 1 al stock">${ico("menos", 14)} 1</button>
-      <button class="btn" data-inv-carrito="${esc(p.codigo)}" title="Agregar a la boleta">${ico("carrito", 14)} A boleta</button>
-      <button class="btn" data-inv-borrar="${esc(p.codigo)}" title="Borrar">${ico("borrar", 14)}</button>
+  return `<article class="inv2-row${bajoStock ? " bajo" : ""}">
+    <button type="button" class="inv2-row-main" data-inv-seleccionar="${esc(p.codigo)}">
+      ${invMiniaturaHtml(p, 44)}
+      <span class="inv2-row-txt">
+        <strong>${esc(p.nombre)}</strong>
+        <span>${extra}</span>
+      </span>
+      <span class="inv2-row-der">
+        <b>${invClp(p.precio)}</b>
+        <span class="inv2-row-margen ${m.nivel}" title="${esc(invExplicaMargen(m))}">margen ${invMargenTxt(m)}</span>
+        <span class="inv2-row-stock${bajoStock ? " bajo" : ""}">stock ${Number(p.stock) || 0}${bajoStock ? " ⚠" : ""}</span>
+      </span>
+    </button>
+    <div class="inv2-row-acciones">
+      <button class="btn btn-mini btn-primario" data-inv-editar="${esc(p.codigo)}" title="Editar">${ico("editar", 13)} Editar</button>
+      <button class="btn btn-mini" data-inv-menos="${esc(p.codigo)}" title="Restar 1 al stock">−1</button>
+      <button class="btn btn-mini" data-inv-mas="${esc(p.codigo)}" title="Sumar 1 al stock">+1</button>
+      <button class="btn btn-mini" data-inv-precios="${esc(p.codigo)}" title="Precios por proveedor">${ico("etiqueta", 13)} Precios</button>
+      <button class="btn btn-mini" data-inv-carrito="${esc(p.codigo)}" title="Agregar a la boleta">A boleta</button>
+      <button class="btn btn-mini inv2-row-borrar" data-inv-borrar="${esc(p.codigo)}" title="Borrar" aria-label="Borrar">${ico("borrar", 13)}</button>
     </div>
   </article>`;
 }
@@ -3390,7 +3460,11 @@ function invEdRecalcular() {
   const precioProveedor = invNum((document.getElementById("invEdPrecioProveedor") || {}).value);
   const precioMercado = invNum((document.getElementById("invEdPrecioMercado") || {}).value);
   const ganancia = precio - costo;
-  const margen = costo > 0 ? Math.round((ganancia / costo) * 100) : (precio > 0 ? 100 : 0);
+  // Margen sobre VENTA (no markup): (precio − costo) ÷ precio. Sin costo o sin
+  // precio es null («—»): antes esto mostraba el markup como margen y 100 %
+  // cuando el costo era $0.
+  const margenCalculable = costo > 0 && precio > 0;
+  const margen = margenCalculable ? Math.round((ganancia / precio) * 100) : null;
 
   // Línea base local con la utilidad compartida de app.js (ganancia unitaria,
   // precio de costo y precio de venta del producto que se está editando).
@@ -3413,8 +3487,8 @@ function invEdRecalcular() {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
   };
-  set("invEdMargen", margen + " %");
-  set("invEdGanancia", invClp(ganancia));
+  set("invEdMargen", margen == null ? "—" : margen + " %");
+  set("invEdGanancia", margenCalculable ? invClp(ganancia) : "—");
   set("invEdCostoV", invClp(costo));
   set("invEdValor", invClp(precio * stock));
   set("invEdProvV", invClp(precioProveedor));
@@ -3424,9 +3498,10 @@ function invEdRecalcular() {
     cDif.parentElement.dataset.estado = precioMercado > 0 ? (difMercado >= 0 ? "ok" : "alerta") : "";
   }
   set("invEdPrecioOptimo", invClp(precioOptimo));
-  set("invEdUtilidadR", invClp(utilidadReal));
+  const sinBaseUtilidad = precioProveedor <= 0 && costo <= 0;
+  set("invEdUtilidadR", sinBaseUtilidad ? "—" : invClp(utilidadReal));
   const cUtil = document.getElementById("invEdUtilidadR");
-  if (cUtil) cUtil.parentElement.dataset.estado = utilidadReal >= 0 ? "ok" : "alerta";
+  if (cUtil) cUtil.parentElement.dataset.estado = sinBaseUtilidad ? "" : (utilidadReal >= 0 ? "ok" : "alerta");
 
   // Campos de compra/venta en la ficha: mostrados al lado del margen
   const ic = document.getElementById("invEdCostoInput"); // campo hidden o visible
@@ -3448,11 +3523,11 @@ function invEdRecalcular() {
   const cM = document.getElementById("invEdMargen");
   if (cM) {
     const cell = cM.parentElement;
-    cell.dataset.buena = margen >= 25 ? "1" : "0";
-    cell.dataset.mala = costo > 0 && margen < 10 ? "1" : "0";
+    cell.dataset.buena = margen != null && margen >= 30 ? "1" : "0";
+    cell.dataset.mala = margen != null && margen < 15 ? "1" : "0";
   }
   const barra = document.getElementById("invEdBarra");
-  if (barra) barra.style.width = Math.max(0, Math.min(100, margen)) + "%";
+  if (barra) barra.style.width = margen == null ? "0%" : Math.max(0, Math.min(100, margen)) + "%";
 }
 
 /** Busca el código en la base local y carga el producto en el editor. */
@@ -3790,20 +3865,29 @@ function invMovimiento(codigo, tipo, cantidad) {
 /* ── paso 3 · precios ───────────────────────────────────────────────────── */
 
 function invPintarSelectores() {
-  ["invPrecioProducto", "invBoletaProducto"].forEach(function (id) {
+  // Cada selector se filtra con SU campo (#invPbusca en Precios, #invBbusca
+  // en Boleta): con miles de productos un <select> sin filtro es inutilizable.
+  const filtros = { invPrecioProducto: INV._pFiltro || "", invBoletaProducto: INV._bFiltro || "" };
+  Object.keys(filtros).forEach(function (id) {
     const sel = document.getElementById(id);
     if (!sel) return;
     const anterior = sel.value;
-    sel.innerHTML = INV.productos.length
-      ? INV.productos.map(function (p) {
+    const t = String(filtros[id]).trim().toLowerCase();
+    const fuente = (INV.productos || []).filter(function (p) {
+      if (!t) return true;
+      return ((p.nombre || "") + " " + (p.codigo || "") + " " + (p.marca || ""))
+        .toLowerCase().indexOf(t) >= 0;
+    });
+    sel.innerHTML = fuente.length
+      ? fuente.map(function (p) {
           return `<option value="${esc(p.codigo)}">${esc(p.nombre)} · ${invClp(p.precio)}</option>`;
         }).join("")
-      : `<option value="">Sin productos</option>`;
-    if (anterior && INV.productos.some(function (p) { return p.codigo === anterior; })) {
+      : `<option value="">${INV.productos.length ? "Ninguno coincide con el filtro" : "Sin productos"}</option>`;
+    if (anterior && fuente.some(function (p) { return p.codigo === anterior; })) {
       sel.value = anterior;
     }
-    if (!INV.sel && INV.productos.length) INV.sel = INV.productos[0].codigo;
-    if (INV.sel && INV.productos.some(function (p) { return p.codigo === INV.sel; })) {
+    if (!INV.sel && fuente.length) INV.sel = fuente[0].codigo;
+    if (INV.sel && fuente.some(function (p) { return p.codigo === INV.sel; })) {
       sel.value = INV.sel;
     }
   });
@@ -3917,7 +4001,7 @@ function invPintarPreciosCon(codigo, d) {
       <div class="inv-comp-caja"><span>Peor precio</span><strong>${invClp(d.peor)}</strong></div>
       <div class="inv-comp-caja"><span>Ahorro posible</span><strong>${invClp(d.ahorro)}</strong></div>
     </div>
-    ${p ? `<p class="inv-ayuda">Tu costo actual en la base: ${invClp(p.costo)} · precio de venta ${invClp(p.precio)} · margen ${p.margen}%</p>` : ""}
+    ${p ? `<p class="inv-ayuda">Costo de compra actual: ${p.costo > 0 ? invClp(p.costo) : "sin costo"} · precio de venta ${invClp(p.precio)} · margen ${invMargenTxt(invMargenDe(p))} · stock ${Number(p.stock) || 0}</p>` : ""}
     <div class="inv-tabla-scroll">
       <table class="inv-tabla">
         <thead><tr><th>Proveedor</th><th class="num">Precio</th><th class="num">Diferencia</th><th>Nota</th></tr></thead>
@@ -3962,30 +4046,56 @@ function invPrecioAgregar() {
 function invCalcularMargen() {
   const caja = document.getElementById("invCalcSalida");
   if (!caja) return;
-  // Cada tecla disparaba una llamada BLOQUEANTE al núcleo: escribir un precio
-  // de cuatro cifras congelaba la pantalla cuatro veces. Ahora hay un freno de
-  // 140 ms y la respuesta llega en segundo plano.
-  clearTimeout(INV.calcTimer);
-  INV.calcTimer = setTimeout(function () {
-    const costo = invNum(document.getElementById("invMcosto").value);
-    const precio = invNum(document.getElementById("invMprecio").value);
-    const objetivo = invNum(document.getElementById("invMobjetivo").value);
-    const iva = invNum(document.getElementById("invMiva").value);
-    invApiTarde("margen", { costo: costo, precio: precio, objetivo: objetivo, iva: iva }).then(function (r) {
-      if (!r.ok) { caja.innerHTML = ""; return; }
-      const d = r.data || {};
-      // Nunca «undefined%»: si el núcleo no devolvió un campo, se muestra 0.
-      const num = function (v) { const n = Number(v); return isFinite(n) ? n : 0; };
-      invPintarGauge(num(d.margen_venta));
-      caja.innerHTML = [
-        `<div class="inv-comp-caja ${d.rentable ? "mejor" : ""}"><span>Utilidad</span><strong>${invClp(num(d.utilidad))}</strong></div>`,
-        `<div class="inv-comp-caja"><span>Margen s/ venta</span><strong>${num(d.margen_venta)}%</strong></div>`,
-        `<div class="inv-comp-caja"><span>Markup s/ costo</span><strong>${num(d.markup)}%</strong></div>`,
-        `<div class="inv-comp-caja"><span>Precio con IVA</span><strong>${invClp(num(d.precio_con_iva))}</strong></div>`,
-        objetivo > 0 ? `<div class="inv-comp-caja mejor"><span>Para ${objetivo}%</span><strong>${invClp(num(d.precio_sugerido))}</strong></div>` : ""
-      ].join("");
-    });
-  }, 140);
+  // Motor de márgenes del negocio, en el teléfono y sin esperar al núcleo:
+  //   ganancia/unidad = precio de venta − costo de compra
+  //   margen s/ venta = ganancia ÷ precio de venta
+  //   markup s/ costo = ganancia ÷ costo de compra
+  //   utilidad total  = ganancia × cantidad (stock)
+  // Sin costo o sin precio no hay cálculo: se muestra «—» y qué falta.
+  const costo = invNum(document.getElementById("invMcosto").value);
+  const precio = invNum(document.getElementById("invMprecio").value);
+  const cantidad = Math.max(0, Math.round(invNum((document.getElementById("invMcantidad") || {}).value)));
+  const objetivo = Math.max(0, Math.min(95, invNum(document.getElementById("invMobjetivo").value) || 30));
+  const iva = invNum(document.getElementById("invMiva").value);
+  const m = invMargenDe({ costo: costo, precio: precio, stock: cantidad, iva: iva });
+  const sugerido = invPrecioObjetivo(costo, objetivo, iva);
+
+  const celda = function (et, val, cls) {
+    return `<div class="inv2-motor-celda ${cls || ""}"><span>${et}</span><strong>${val}</strong></div>`;
+  };
+  caja.innerHTML =
+    celda("Ganancia por unidad", invGananciaTxt(m), m.margen != null && m.margen < 15 ? "malo" : "") +
+    celda("Margen sobre venta", invMargenTxt(m), m.nivel) +
+    celda("Markup sobre costo", m.markup < 0 ? "—" : m.markup + "%") +
+    celda("Cantidad", cantidad + " un.") +
+    celda("Utilidad total", m.utilidad == null ? "—" : invClp(m.utilidad), m.utilidad != null && m.utilidad < 0 ? "malo" : "") +
+    celda("Valor a costo", invClp(m.valor_costo)) +
+    celda("Valor a venta", invClp(m.valor_venta)) +
+    celda("Precio para " + objetivo + "%", sugerido > 0 ? invClp(sugerido) : "—", sugerido > 0 ? "bueno" : "");
+
+  const formula = document.getElementById("invCalcFormula");
+  if (formula) {
+    formula.textContent = m.margen == null
+      ? "Falta " + (costo <= 0 ? "el costo de compra" : "el precio de venta") + ": sin ambos no hay margen."
+      : "Ganancia = " + invClp(precio) + " − " + invClp(costo) + " = " + invClp(m.ganancia) +
+        " · Margen = " + invClp(m.ganancia) + " ÷ " + invClp(precio) + " = " + invMargenTxt(m) +
+        " · Utilidad = " + invClp(m.ganancia) + " × " + cantidad + " = " + invClp(m.utilidad) + ".";
+  }
+
+  const btn = document.getElementById("btnInvMAplicarSugerido");
+  if (btn) {
+    const sel = document.getElementById("invMproducto");
+    const codigo = (sel && sel.value) || INV.sel || "";
+    const p = codigo ? invPorCodigo(codigo) : null;
+    btn.disabled = !(p && sugerido > 0 && sugerido !== Math.round(Number(p.precio) || 0));
+    btn.dataset.codigo = codigo;
+    btn.dataset.precio = String(sugerido);
+    btn.textContent = sugerido > 0
+      ? "Aplicar precio sugerido (" + invClp(sugerido) + ")"
+      : "Aplicar precio sugerido";
+  }
+  const gauge = document.getElementById("invGauge");
+  if (gauge) gauge.hidden = true;
 }
 
 /** Referencia de mercado del producto elegido, mostrada en Márgenes.
@@ -4013,12 +4123,18 @@ function invPoblarSelectMargen() {
   } else if (fuente.length) {
     sel.value = fuente[0].codigo;
   }
+  // Al elegir producto se cargan SIEMPRE sus costo, precio, cantidad e IVA:
+  // antes solo se llenaban si el campo estaba vacío y quedaba el cálculo viejo.
   const p = invPorCodigo(sel.value);
+  const setVal = function (id, v) {
+    const el = document.getElementById(id);
+    if (el && v != null && v !== "") el.value = v;
+  };
   if (p) {
-    const c = document.getElementById("invMcosto");
-    const pr = document.getElementById("invMprecio");
-    if (c && !c.value) c.value = p.costo != null ? p.costo : "";
-    if (pr && !pr.value) pr.value = p.precio != null ? p.precio : "";
+    setVal("invMcosto", p.costo != null ? p.costo : "");
+    setVal("invMprecio", p.precio != null ? p.precio : "");
+    setVal("invMcantidad", p.stock != null ? p.stock : 0);
+    setVal("invMiva", p.iva != null ? p.iva : 19);
   }
 }
 
@@ -4060,15 +4176,18 @@ function invPintarMargenes() {
     caja.innerHTML = `<div class="inv-vacio">Sin productos para calcular.</div>`;
     return;
   }
-  /* Primero lo que necesita atención (margen bajo o sin precio), después el
-     resto por margen descendente: así el dueño ve lo urgente sin buscar. */
+  /* Orden por urgencia de negocio: primero lo que necesita datos o precio
+     (sin costo/precio, luego margen negativo/bajo), recién después lo sano. */
+  const ordenNivel = { "sin-datos": 0, malo: 1, justo: 2, bueno: 3 };
   const calculados = INV.productos.map(function (p) {
     return { p: p, m: invMargenDe(p) };
   }).sort(function (a, b) {
-    const pa = a.m.nivel === 'bueno' ? 1 : 0;
-    const pb = b.m.nivel === 'bueno' ? 1 : 0;
+    const pa = ordenNivel[a.m.nivel] != null ? ordenNivel[a.m.nivel] : 4;
+    const pb = ordenNivel[b.m.nivel] != null ? ordenNivel[b.m.nivel] : 4;
     if (pa !== pb) return pa - pb;
-    return b.m.margen - a.m.margen;
+    const ma = a.m.margen == null ? -999 : a.m.margen;
+    const mb = b.m.margen == null ? -999 : b.m.margen;
+    return ma - mb;
   });
   const lote = INV_PAG_LOTE;
   const paginasMargen = Math.max(1, Math.ceil(calculados.length / lote));
@@ -4079,40 +4198,42 @@ function invPintarMargenes() {
   const hastaMargen = Math.min(calculados.length, desdeMargen + lote);
   const filas = calculados.slice(desdeMargen, hastaMargen).map(function (x) {
     const p = x.p, m = x.m;
-    /* Motor de márgenes con acción real: si el margen no es sano y hay costo
-       conocido, se ofrece fijar el precio sugerido para llegar al 30 % sobre
-       venta. Un toque y el producto queda corregido en la base. */
-    const sugerido = (m.nivel !== "bueno" && m.costo > 0)
+    /* Acción real: sin costo o con margen no sano se ofrece el precio para
+       llegar al 30 % sobre venta (solo si hay costo conocido). */
+    const sugerido = (!m.calculable || m.nivel !== "bueno") && m.costo > 0
       ? invPrecioObjetivo(m.costo, INV_MARGEN_OBJETIVO, m.iva) : 0;
     const accion = sugerido > 0
       ? `<td class="num"><button class="btn btn-mini" data-inv-fijar="${esc(p.codigo)}" data-precio="${sugerido}" title="Fijar ${invClp(sugerido)} (margen ${INV_MARGEN_OBJETIVO} %)">Fijar ${invClp(sugerido)}</button></td>`
       : "<td></td>";
     return `<tr class="${m.nivel === 'bueno' ? '' : 'mejor'}" data-nivel="${m.nivel}">
-      <td><button type="button" class="inv-enlace" data-inv-editar="${esc(p.codigo)}" title="Editar ${esc(p.nombre)}">${esc(p.nombre)}</button></td>
-      <td class="num">${invClp(m.costo)}</td>
+      <td><button type="button" class="inv-enlace" data-inv-editar="${esc(p.codigo)}" title="Abrir ${esc(p.nombre)}">${esc(p.nombre)}</button></td>
+      <td class="num">${m.costo > 0 ? invClp(m.costo) : "—"}</td>
       <td class="num">${invClp(m.precio)}</td>
-      <td class="num">${m.margen}%</td>
+      <td class="num">${invMargenTxt(m)}</td>
       <td class="num">${m.markup < 0 ? '—' : m.markup + '%'}</td>
       <td class="num">${m.stock}</td>
+      <td class="num">${m.utilidad == null ? "—" : invClp(m.utilidad)}</td>
       <td class="num">${invClp(m.valor_costo)}</td>
       <td class="num">${invClp(m.valor_venta)}</td>
       ${accion}
     </tr>`;
   }).join("");
-  const bajos = calculados.filter(function (x) { return x.m.nivel !== 'bueno'; }).length;
+  const sinDatos = calculados.filter(function (x) { return x.m.nivel === "sin-datos"; }).length;
+  const bajos = calculados.filter(function (x) { return x.m.calculable && x.m.nivel !== 'bueno'; }).length;
   const resumen = '<p class="inv-margen-resumen">' +
-    (bajos
-      ? '<b>' + bajos + '</b> producto' + (bajos === 1 ? '' : 's') + ' con margen bajo o sin precio. ' +
-        'El margen se mide sobre la venta; el markup, sobre el costo.'
-      : 'Todos los productos tienen margen sano. El margen se mide sobre la venta; el markup, sobre el costo.') +
+    (sinDatos || bajos
+      ? (sinDatos ? '<b>' + sinDatos + '</b> sin costo o sin precio (margen no calculable). ' : "") +
+        (bajos ? '<b>' + bajos + '</b> con margen bajo. ' : "") +
+        'Primero lo urgente, después lo sano. El margen se mide sobre la venta; el markup, sobre el costo.'
+      : 'Todos los productos tienen costo, precio y margen sano. El margen se mide sobre la venta; el markup, sobre el costo.') +
     '</p>';
   caja.innerHTML = resumen + `
     <div class="inv-tabla-scroll">
       <table class="inv-tabla">
         <thead><tr>
-          <th>Producto</th><th class="num">Costo</th><th class="num">Precio</th>
-          <th class="num">Margen</th><th class="num">Markup</th><th class="num">Stock</th>
-          <th class="num">Valor costo</th><th class="num">Valor venta</th><th class="num">Acción</th>
+          <th>Producto</th><th class="num">Costo compra</th><th class="num">Precio venta</th>
+          <th class="num">Margen</th><th class="num">Markup</th><th class="num">Cantidad</th>
+          <th class="num">Utilidad total</th><th class="num">Valor costo</th><th class="num">Valor venta</th><th class="num">Acción</th>
         </tr></thead>
         <tbody>${filas}</tbody>
       </table>
@@ -4143,9 +4264,6 @@ function invPintarMargenes() {
   });
 }
 
-/** Fija el precio sugerido de un producto desde la tabla de márgenes.
- *  Conserva el resto de la ficha (código, nombre, stock, proveedor…) y sólo
- *  cambia el precio de venta; pide confirmación porque toca la base. */
 function invMargenFijar(codigo, precio) {
   const p = invPorCodigo(codigo);
   if (!p) { toast("Ese producto ya no está en la base", "error"); return; }
@@ -4243,8 +4361,8 @@ function invPintarCarrito() {
   const vista = document.getElementById("invBoletaVista");
   if (!caja) return;
   if (!INV.carrito.length) {
-    caja.innerHTML = `<div class="inv-vacio">Carrito vacío.</div>`;
-    if (vista) vista.innerHTML = `<div class="tk-vacio">${ico("carrito", 30)}<p>El carrito está vacío.<br>Agrega un producto para ver la boleta.</p></div>`;
+    caja.innerHTML = `<div class="inv-vacio">Carrito vacío. Agrega productos desde la lista o escaneando.</div>`;
+    if (vista) vista.innerHTML = `<div class="tk-vacio"><p>Sin productos en la boleta todavía.</p></div>`;
     return;
   }
   caja.innerHTML = INV.carrito.map(function (x, i) {

@@ -8,6 +8,52 @@
 
 Última actualización: 2026-12-23
 
+## Sesión 2026-12-23 (b) · APK 0.9.78: rediseño plano del inventario + lógica de negocio corregida
+
+Pedido con 19 capturas: «todo contenido en card, se ve feo y hecho por IA, la
+lógica está mal; escáner → ver si existe en la base o en la wiki → crear o
+editar; motor de márgenes con costo, precio, cantidad y cálculo de margen».
+
+- **Bug de lógica (el de las capturas)**: `invMargenDe` con costo $0 y precio
+  $150 devolvía margen 100 % «sano». Ahora sin costo o sin precio el margen es
+  **null = «sin datos» («—»)** en cards, tabla de márgenes, medidor, editor,
+  módulo de producto y bodega 3D (cajas grises). El editor además calculaba
+  el markup y lo rotulaba «margen»: corregido a margen sobre venta.
+- **Diseño plano** (bloque final en `inventario.css`, gana en cascada):
+  cabecera sin héroe-tarjeta (título + franja de KPIs con divisores), paneles
+  de etapa sin caja ni radio, selector como pestañas con subrayado lima,
+  campos de 42 px, botones sin glow, productos como **filas** (`.inv2-row`)
+  con hairlines, equipos/importar/guía/formulario planos y DESPUÉS de la
+  lista, stats del módulo/editor sin cajas. Se quedan con superficie solo
+  el viewport de cámara, el lienzo 3D, el papel de boleta y la tabla.
+- **Flujo Escanear rehecho** (`invBuscarCodigo` + `invMostrar*` nuevos):
+  la búsqueda por código va PRIMERO en la etapa y el resultado aparece junto
+  a la acción, plano por origen con su acción correcta — **en tu base**
+  (editar/módulo, stock ±1, precios, boleta), **en tu nube** (revisar y
+  guardar aquí), **en la wiki** (crear en mi inventario con los datos
+  traídos, en el editor) y **no encontrado** (crear a mano con el código).
+  La escena 2D vieja dejó de montarse (el lienzo negro de las capturas).
+- **Búsqueda de Productos en servidor** (`invBuscarServidor`): op `listar`
+  con texto/categoría y debounce de 250 ms; antes filtraba solo los 500
+  cargados (de 8.877). Salió el buscador duplicado de inv-buscar.js
+  (script, contenedor y montaje) y los selectores de Precios y Boleta
+  tienen su campo de filtro.
+- **Motor de márgenes con cantidad**: costo de compra, precio de venta,
+  cantidad, objetivo e IVA calculados en el teléfono (sin esperar al
+  núcleo) → ganancia/unidad, margen, markup, utilidad total y valores,
+  con la **fórmula escrita** y botón «Aplicar precio sugerido». Al cambiar
+  de producto se recargan siempre costo/precio/cantidad/IVA (antes quedaba
+  el cálculo viejo). La tabla ordena por urgencia (sin datos → bajo →
+  justo → sano) y suma la columna Utilidad total.
+- Entra por Escanear (la Bodega 3D queda como última opción, igual de
+  accesible). Version 0.9.78 / versionCode 93, misma firma.
+
+Verificado: `node --check` en los 4 JS del módulo y chequeo de consistencia
+html/js/css. Pendiente en el teléfono: el aspecto plano final, el flujo
+escáner→resultado→crear/editar con datos reales, y la búsqueda sobre los
+8.877 productos.
+
+
 ## Sesión 2026-12-23 · APK 0.9.77: Bodega 3D (Three.js) + módulo de producto
 
 Pedido del usuario (tras dos semanas): «rediseñá toda la página de inventario,

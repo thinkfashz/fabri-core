@@ -7,8 +7,8 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="cl.fabrick.core"
-    android:versionCode="92"
-    android:versionName="0.9.77">
+    android:versionCode="93"
+    android:versionName="0.9.78">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 

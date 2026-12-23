@@ -117,6 +117,9 @@
   /* ── Medidor y niveles ─────────────────────────────────────────────────── */
 
   function gaugeSvg(margen, ancho) {
+    if (margen == null) {
+      return '<p class="inv-prod-gauge-sin">Sin margen calculable: falta costo de compra o precio de venta.</p>';
+    }
     var m = Math.max(0, Math.min(100, num(margen)));
     var color = m >= 30 ? "#6ee7a0" : (m >= 15 ? "#ffc94d" : "#ff8a8a");
     var largo = 251;
@@ -130,7 +133,12 @@
   }
 
   function nivelTxt(m) {
+    if (m.nivel === "sin-datos") return "sin costo o sin precio";
     return m.nivel === "bueno" ? "margen sano" : (m.nivel === "justo" ? "margen justo" : "margen bajo");
+  }
+
+  function margenTxtDe(m) {
+    return (m && m.margen != null) ? m.margen + "%" : "—";
   }
 
   /* ── Pestaña Resumen ───────────────────────────────────────────────────── */
@@ -139,13 +147,13 @@
     var bajo = num(p.stock) <= num(p.stock_minimo);
     return '<div class="inv-prod-precio">' +
         "<strong>" + invClp(p.precio) + "</strong>" +
-        '<span class="inv-prod-nivel ' + m.nivel + '">' + esc(nivelTxt(m)) + " · " + m.margen + "%</span>" +
+        '<span class="inv-prod-nivel ' + m.nivel + '">' + esc(nivelTxt(m)) + " · " + margenTxtDe(m) + "</span>" +
       "</div>" +
       '<div class="inv-prod-gauge-caja">' + gaugeSvg(m.margen, 150) +
         '<p class="inv-ayuda">' + esc(invExplicaMargen(m)) + "</p></div>" +
       '<div class="inv-prod-stats">' +
-        cell("Costo", invClp(m.costo)) +
-        cell("Ganancia/un", invClp(m.ganancia), m.ganancia < 0 ? "malo" : "") +
+        cell("Costo compra", m.costo > 0 ? invClp(m.costo) : "sin costo") +
+        cell("Ganancia/un", m.ganancia == null ? "—" : invClp(m.ganancia), m.ganancia != null && m.ganancia < 0 ? "malo" : "") +
         cell("Stock", num(p.stock) + (bajo ? " ⚠" : ""), bajo ? "malo" : "") +
         cell("Mínimo", num(p.stock_minimo)) +
         cell("Valor venta", invClp(m.valor_venta)) +
@@ -343,23 +351,14 @@
       var precio = num(($("invProdMPrecio") || {}).value);
       var obj = Math.max(0, Math.min(95, num(($("invProdMObj") || {}).value) || 30));
       var iva = num(($("invProdMIva") || {}).value);
-      var margenPct = precio > 0 ? Math.round(((precio - costo) / precio) * 1000) / 10 : 0;
-      var sint = {
-        costo: costo, precio: precio, iva: iva,
-        margen: margenPct,
-        ganancia: Math.round(precio - costo),
-        markup: costo > 0 ? Math.round(((precio - costo) / costo) * 1000) / 10 : -1,
-        nivel: precio <= 0 || margenPct < 15 ? "malo" : (margenPct < 30 ? "justo" : "bueno"),
-        precio_con_iva: Math.round(precio * (1 + iva / 100)),
-        stock: 0, utilidad: 0, valor_costo: 0, valor_venta: 0
-      };
+      var sint = invMargenDe({ costo: costo, precio: precio, stock: num(p.stock), iva: iva });
       var sug = invPrecioObjetivo(costo, obj, iva);
       var g = $("invProdMGauge");
       if (g) g.innerHTML = gaugeSvg(sint.margen, 130);
       var st = $("invProdMStats");
       if (st) {
         st.innerHTML =
-          cell("Utilidad", invClp(sint.ganancia), sint.ganancia < 0 ? "malo" : "bueno") +
+          cell("Ganancia/unidad", sint.ganancia == null ? "—" : invClp(sint.ganancia), sint.ganancia != null && sint.ganancia < 0 ? "malo" : "") +
           cell("Markup s/ costo", sint.markup < 0 ? "—" : sint.markup + "%") +
           cell("Precio con IVA", invClp(sint.precio_con_iva)) +
           cell("Para " + obj + "%", invClp(sug), sug > 0 ? "bueno" : "");

@@ -117,8 +117,9 @@ window.InvEscena3D = (function () {
   /* ── Cajas (InstancedMesh, un draw call) ───────────────────────────────── */
 
   function colorDe(p) {
-    if (!(num(p && p.precio) > 0) && !(num(p && p.costo) > 0)) return COL.vacio;
     var m = invMargenDe(p);
+    // Sin costo o sin precio no es «malo» ni «sano»: es gris (sin datos).
+    if (m.nivel === "sin-datos") return COL.vacio;
     if (m.nivel === "bueno") return COL.bueno;
     if (m.nivel === "justo") return COL.justo;
     return COL.malo;
@@ -333,7 +334,7 @@ window.InvEscena3D = (function () {
     if (nom) nom.textContent = p.nombre || "(sin nombre)";
     if (meta) {
       meta.textContent = invClp(p.precio) + " · stock " + (num(p.stock)) +
-        " · margen " + m.margen + "%";
+        " · margen " + (m.margen == null ? "—" : m.margen + "%");
     }
     hud.dataset.codigo = p.codigo || "";
   }
