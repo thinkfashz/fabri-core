@@ -4281,3 +4281,110 @@ img.inv-mini { object-fit: cover; }
 
 /* ── Editor: la celda de nivel toma el color del semáforo ───────────────── */
 #v-inventario #invEdNivel { font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   Inventario 0.9.80 · opciones siempre a la vista + visor de escáner centrado
+   --------------------------------------------------------------------------
+   Pedido del usuario: al cambiar de etapa/producto no tener que rebajar para
+   llegar a las mismas opciones; y un escáner tipo lector 3D con canvas dentro
+   de la cámara, todo centrado (antes el visor se veía hacia un lado).
+   ========================================================================== */
+
+/* ── Escáner principal: columna centrada (visor y controles a la misma medida) ── */
+#v-inventario .inv-scan { justify-items: center; }
+#v-inventario .inv-camara {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+}
+#v-inventario .inv-camara video { object-position: center center; }
+/* El marco lo dibuja el canvas (#invMalla, 3D centrado): fuera el rect CSS
+   que no calzaba con las esquinas del canvas y duplicaba el marco. */
+#v-inventario .inv-camara-mira { display: none; }
+#v-inventario .inv-scan-controles { width: min(100%, 440px); margin: 0 auto; }
+@media (min-width: 720px) {
+  #v-inventario .inv-scan { justify-items: stretch; }
+  #v-inventario .inv-scan-controles { width: auto; margin: 0; }
+}
+
+/* ── Lector fijo de cada etapa: caja centrada como visor, láser sereno ──── */
+#v-inventario .inv-lector-fijo { align-items: center; }
+#v-inventario .inv-lector-video {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: 220px;
+}
+#v-inventario .inv-lector-video video { object-position: center center; }
+#v-inventario .inv-lector-resultado { width: min(100%, 440px); margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) {
+  #v-inventario .inv-lector-mira i { animation: none; }
+}
+
+/* ── Lector propio del editor: también centrado ─────────────────────────── */
+#v-inventario .inv-ed-lector-caja {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: 220px;
+}
+#v-inventario .inv-ed-lector-caja video { object-position: center center; }
+
+/* ── Apilador: plano, cabecera fija y lista con alto propio ─────────────── */
+#v-inventario .inv-apilador-caja {
+  background: none; border: 0; border-top: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 12px 2px; margin: 14px 0 0;
+  box-shadow: none;
+}
+#v-inventario .inv-apilador-cab {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 104px);
+  z-index: 6;
+  background: #0a0a0a;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--borde, #2A2A2A);
+}
+#v-inventario .inv-apilador-lista {
+  max-height: 38vh;
+  gap: 0;
+  padding-right: 0;
+}
+#v-inventario .inv-apilador-card {
+  background: none; border: 0; border-bottom: 1px solid var(--borde, #2A2A2A);
+  border-radius: 0; padding: 9px 2px; box-shadow: none;
+}
+#v-inventario .inv-apilador-card.foco {
+  border-bottom-color: rgba(200, 255, 0, 0.45);
+  box-shadow: none;
+  background: rgba(200, 255, 0, 0.04);
+}
+
+/* ── Módulo de producto: pie de acciones siempre visible ────────────────── */
+#v-inventario .inv-prod-pie {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--borde-fuerte, #333);
+  background: var(--fondo, #0a0a0a);
+}
+#v-inventario .inv-prod-pie .btn {
+  min-height: 42px;
+  justify-content: center;
+  font-size: 12px;
+  padding: 0 6px;
+  box-shadow: none;
+}
+
+/* ── Márgenes: subtítulo de la zona de ajuste ───────────────────────────── */
+#v-inventario .inv2-subtit {
+  margin: 14px 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto-3, #8A8A8A);
+}

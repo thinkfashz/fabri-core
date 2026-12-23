@@ -8,6 +8,43 @@
 
 Última actualización: 2026-12-23
 
+## Sesión 2026-12-23 (d) · APK 0.9.80: opciones a la vista + visor de escáner 3D centrado
+
+Pedido (voz, transcrito con errores): al cambiar de página/etapa entre un
+producto y otro hay que rebajar demasiado para seleccionar las mismas
+opciones; mejorar el visor de producto/cámara y tener un escáner más 3D con
+canvas dentro de la cámara, todo centrado y organizado (se veía hacia un
+lado), y el apilador por código de barras.
+
+- **Causa del «rebajar»**: `invPaso` hacía `scrollTo(0)` en cada cambio, así
+  que cada etapa partía del héroe. Ahora el panel activo queda justo bajo el
+  selector pegajoso (`scrollY + rect.top − stepper.bottom − 6` en rAF).
+- **Módulo de producto**: pie fijo de acciones siempre visible (Editar,
+  Stock −1/+1, A boleta) bajo el cuerpo scrolleable, más bloqueo de scroll
+  del fondo mientras está abierto (al cerrar vuelves al mismo punto).
+- **Márgenes**: resultados, fórmula, escenarios y «Aplicar precio sugerido»
+  van SOBRE los campos de entrada (se elige producto y se ve todo al
+  instante; los campos quedan para ajustar debajo de un subtítulo).
+- **Escáner principal centrado**: columna del visor y controles a la misma
+  medida (440 px centrados en móvil; en escritorio se mantiene 2 columnas).
+  El canvas `#invMalla` se reescribió como lector 3D centrado: marco al 76 %
+  × 52 % con oscurecimiento exterior (even-odd), grilla en perspectiva
+  convergente, esquinas lima con glow, láser senoidal confinado al marco y
+  retícula central. El marco CSS `.inv-camara-mira` se oculta (duplicaba y no
+  calzaba con el canvas).
+- **Lector fijo (pasos 1–5) y lector del editor**: contenedores centrados a
+  440 px como visores 16:9, vídeo con `object-position: center`.
+- **Apilador**: plano (sin caja), cabecera pegajosa bajo el selector
+  (contador + Guardar lote siempre a la vista), lista con alto propio
+  (38vh) y filas con hairlines.
+- Version 0.9.80 / versionCode 95, misma firma. Sin cambios en Rust.
+
+Verificado: `node --check` y consistencia html/js/css. Pendiente en el
+teléfono: el encuadre real del visor con la cámara (el WebView no simula
+sensores), el barrido del canvas sobre el vídeo y que el auto-scroll entre
+etapas se sienta natural.
+
+
 ## Sesión 2026-12-23 (c) · APK 0.9.79: clasificación en productos, análisis y motor
 
 Pedido: mejorar Productos, su editor, la tabla de análisis (precios/margen/

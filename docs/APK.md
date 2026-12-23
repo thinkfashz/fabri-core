@@ -308,7 +308,7 @@ el lector. El detalle de la nube está en [INSFORGE.md](INSFORGE.md).
 ## 8 · Versiones
 
 > **Cuál APK es la buena.** La APK que se entrega es
-> **`FORGE-CORE-STOCK-0.9.79.apk`** (y sus sucesoras), paquete
+> **`FORGE-CORE-STOCK-0.9.80.apk`** (y sus sucesoras), paquete
 > **`cl.fabrick.core`**, ícono con la letra **F**. Se compila desde
 > `android/` con `bash scripts/compilar.sh` y se deja en
 > `/storage/emulated/0/Download/FORGE-CORE-STOCK.apk`.

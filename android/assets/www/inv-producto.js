@@ -53,6 +53,9 @@
     render();
     fondo.hidden = false;
     pagina.hidden = false;
+    // La vista de atrás no se mueve mientras el módulo está abierto: al
+    // cerrar vuelves al mismo punto de la lista (sin rebajar de nuevo).
+    document.body.style.overflow = "hidden";
     var cuerpo = $("invProdCuerpo");
     if (cuerpo) cuerpo.scrollTop = 0;
   }
@@ -62,6 +65,7 @@
     var fondo = $("invProdFondo");
     if (pagina) pagina.hidden = true;
     if (fondo) fondo.hidden = true;
+    document.body.style.overflow = "";
   }
 
   /** Se llama tras invRefrescar(): si el módulo sigue abierto, se repinta con
@@ -462,6 +466,28 @@
     if (ed) ed.addEventListener("click", function () {
       var p = prod();
       if (p) invEditorAbrir(p);
+    });
+    // Pie de acciones siempre visible: da lo mismo la pestaña o cuánto se
+    // bajó dentro del módulo; editar y mover stock están a un toque.
+    var pieEditar = $("btnInvProdPieEditar");
+    if (pieEditar) pieEditar.addEventListener("click", function () {
+      var p = prod();
+      if (p) invEditorAbrir(p);
+    });
+    var pieMas = $("btnInvProdPieMas");
+    if (pieMas) pieMas.addEventListener("click", function () {
+      var p = prod();
+      if (p) mover(p, 1, "entrada", "módulo de producto", pieMas);
+    });
+    var pieMenos = $("btnInvProdPieMenos");
+    if (pieMenos) pieMenos.addEventListener("click", function () {
+      var p = prod();
+      if (p) mover(p, 1, "salida", "módulo de producto", pieMenos);
+    });
+    var pieBoleta = $("btnInvProdPieBoleta");
+    if (pieBoleta) pieBoleta.addEventListener("click", function () {
+      var p = prod();
+      if (p) invCarritoAgregar(p.codigo);
     });
     document.querySelectorAll("[data-prod-tab]").forEach(function (b) {
       b.addEventListener("click", function () { switchTab(b.dataset.prodTab); });

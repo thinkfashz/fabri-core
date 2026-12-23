@@ -775,7 +775,20 @@ function invPaso(n) {
   invEscenaParar();
   // Cada paso es una página: cabecera con su propósito y pie con avance.
   invPaginaMontar(n);
-  window.scrollTo({ top: 0, behavior: "instant" });
+  // Al cambiar de etapa NO se vuelve arriba de todo (héroe + resumen +
+  // stepper): se deja el panel justo bajo el selector pegajoso, con sus
+  // opciones a la vista. Antes había que rebajar media pantalla cada vez.
+  requestAnimationFrame(function () {
+    const panel = document.getElementById("invPaso" + n);
+    const barra2 = document.getElementById("invPasos");
+    if (panel && barra2) {
+      const destino = window.scrollY + panel.getBoundingClientRect().top -
+        barra2.getBoundingClientRect().bottom - 6;
+      window.scrollTo({ top: Math.max(0, destino), behavior: "auto" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  });
 }
 
 /* ── carga y resumen ────────────────────────────────────────────────────── */
@@ -1050,55 +1063,116 @@ function invMallaParar() {
   }
 }
 
-/** Pinta un fotograma de la malla. `t` en segundos (0 = fotograma fijo). */
+/** Pinta un fotograma del escáner (0.9.80): todo CENTRADO en un marco de
+ *  lectura con aspecto de lector 3D sobre el vídeo:
+ *  - fuera del marco se oscurece (even-odd), dentro se dibuja una grilla en
+ *    perspectiva (verticales que convergen levemente hacia arriba) que da la
+ *    sensación de plano inclinado, como un escáner de mesón;
+ *  - esquinas lima gruesas en las 4 esquinas del marco;
+ *  - línea láser que barre solo dentro del marco (senoidal, con banda);
+ *  - retícula central (cruz + punto) para apuntar el código.
+ *  `t` en segundos (0 = fotograma fijo sin barrido). */
 function invMallaDibujar(cv, t) {
   const ctx = cv.getContext("2d");
   if (!ctx) return;
   const w = cv.width, h = cv.height;
+  if (!w || !h) return;
   const lima = "200,255,0";
   ctx.clearRect(0, 0, w, h);
 
-  // 1) Malla: grilla sutil que da la sensación de «barrido por malla».
-  const paso = Math.max(34, Math.round(w / 14));
-  ctx.lineWidth = Math.max(1, Math.round(w / 900));
-  ctx.strokeStyle = "rgba(" + lima + ",0.10)";
+  // Marco de lectura centrado: 76 % del ancho, 52 % del alto, centrado exacto.
+  const fw = Math.round(w * 0.76);
+  const fh = Math.round(h * 0.52);
+  const fx = Math.round((w - fw) / 2);
+  const fy = Math.round((h - fh) / 2);
+
+  // 1) Oscurecer fuera del marco (el «túnel» del lector).
+  ctx.save();
   ctx.beginPath();
-  for (let x = paso; x < w; x += paso) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-  for (let y = paso; y < h; y += paso) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+  ctx.rect(0, 0, w, h);
+  ctx.rect(fx, fy, fw, fh);
+  ctx.fillStyle = "rgba(0,0,0,0.42)";
+  ctx.fill("evenodd");
+  ctx.restore();
+
+  // 2) Grilla en perspectiva dentro del marco: las verticales convergen hacia
+  //    el centro-arriba (factor 0.82) y las horizontales se espacian igual.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(fx, fy, fw, fh);
+  ctx.clip();
+  const pasoX = fw / 9;
+  const pasoY = fh / 5;
+  ctx.lineWidth = Math.max(1, Math.round(w / 900));
+  ctx.strokeStyle = "rgba(" + lima + ",0.13)";
+  ctx.beginPath();
+  const cx = fx + fw / 2;
+  for (let i = 0; i <= 9; i++) {
+    const bx = fx + i * pasoX;
+    const tx = cx + (bx - cx) * 0.82;
+    ctx.moveTo(bx, fy + fh);
+    ctx.lineTo(tx, fy);
+  }
+  for (let j = 0; j <= 5; j++) {
+    const y = fy + j * pasoY;
+    ctx.moveTo(fx, y); ctx.lineTo(fx + fw, y);
+  }
   ctx.stroke();
 
-  // 2) Barrido vertical (ida y vuelta) con degradado.
-  const yB = t <= 0 ? h * 0.5 : ((Math.sin(t * 1.6) + 1) / 2) * h;
-  const banda = h * 0.5;
+  // 3) Barrido láser confinado al marco (senoidal ida y vuelta) con banda.
+  const yB = fy + (t <= 0 ? fh * 0.5 : ((Math.sin(t * 1.7) + 1) / 2) * fh);
+  const banda = fh * 0.55;
   const grad = ctx.createLinearGradient(0, yB - banda / 2, 0, yB + banda / 2);
   grad.addColorStop(0, "rgba(" + lima + ",0)");
-  grad.addColorStop(0.5, "rgba(" + lima + ",0.22)");
+  grad.addColorStop(0.5, "rgba(" + lima + ",0.20)");
   grad.addColorStop(1, "rgba(" + lima + ",0)");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, yB - banda / 2, w, banda);
-  ctx.strokeStyle = "rgba(" + lima + ",0.7)";
+  ctx.fillRect(fx, yB - banda / 2, fw, banda);
+  ctx.strokeStyle = "rgba(" + lima + ",0.85)";
   ctx.lineWidth = Math.max(1.5, w / 320);
   ctx.beginPath();
-  ctx.moveTo(0, yB); ctx.lineTo(w, yB);
+  ctx.moveTo(fx, yB); ctx.lineTo(fx + fw, yB);
   ctx.stroke();
+  ctx.restore();
 
-  // 3) Esquinas de encuadre.
-  const m = Math.round(w * 0.09), l = Math.round(w * 0.055);
-  ctx.strokeStyle = "rgba(" + lima + ",0.9)";
-  ctx.lineWidth = Math.max(2, w / 220);
+  // 4) Esquinas del marco: brackets gruesos lima con leve glow.
+  const l = Math.round(Math.min(fw, fh) * 0.22);
   ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(" + lima + ",0.55)";
+  ctx.shadowBlur = Math.max(4, w / 90);
+  ctx.strokeStyle = "rgba(" + lima + ",0.95)";
+  ctx.lineWidth = Math.max(2.5, w / 200);
   ctx.beginPath();
-  ctx.moveTo(m, m + l); ctx.lineTo(m, m); ctx.lineTo(m + l, m);
-  ctx.moveTo(w - m - l, m); ctx.lineTo(w - m, m); ctx.lineTo(w - m, m + l);
-  ctx.moveTo(m, h - m - l); ctx.lineTo(m, h - m); ctx.lineTo(m + l, h - m);
-  ctx.moveTo(w - m - l, h - m); ctx.lineTo(w - m, h - m); ctx.lineTo(w - m, h - m - l);
+  ctx.moveTo(fx, fy + l); ctx.lineTo(fx, fy); ctx.lineTo(fx + l, fy);
+  ctx.moveTo(fx + fw - l, fy); ctx.lineTo(fx + fw, fy); ctx.lineTo(fx + fw, fy + l);
+  ctx.moveTo(fx + fw, fy + fh - l); ctx.lineTo(fx + fw, fy + fh); ctx.lineTo(fx + fw - l, fy + fh);
+  ctx.moveTo(fx + l, fy + fh); ctx.lineTo(fx, fy + fh); ctx.lineTo(fx, fy + fh - l);
   ctx.stroke();
+  ctx.shadowBlur = 0;
 
-  // 4) Destello al leer un código.
+  // 5) Retícula central: cruz corta + punto, para centrar el código.
+  const ccx = fx + fw / 2;
+  const ccy = fy + fh / 2;
+  const rl = Math.round(Math.min(fw, fh) * 0.09);
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.fillStyle = "rgba(" + lima + ",0.95)";
+  ctx.lineWidth = Math.max(1.5, w / 320);
+  ctx.beginPath();
+  ctx.moveTo(ccx - rl, ccy); ctx.lineTo(ccx - rl * 0.35, ccy);
+  ctx.moveTo(ccx + rl * 0.35, ccy); ctx.lineTo(ccx + rl, ccy);
+  ctx.moveTo(ccx, ccy - rl); ctx.lineTo(ccx, ccy - rl * 0.35);
+  ctx.moveTo(ccx, ccy + rl * 0.35); ctx.lineTo(ccx, ccy + rl);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(ccx, ccy, Math.max(2, w / 220), 0, Math.PI * 2);
+  ctx.fill();
+
+  // 6) Destello al leer un código.
   if (INV.mallaFlash) {
     const e = Date.now() - INV.mallaFlash;
     if (e < 450) {
-      const a = (1 - e / 450) * 0.3;
+      const a = (1 - e / 450) * 0.28;
       ctx.fillStyle = "rgba(" + lima + "," + a + ")";
       ctx.fillRect(0, 0, w, h);
     }
