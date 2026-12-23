@@ -8,6 +8,42 @@
 
 Última actualización: 2026-12-23
 
+## Sesión 2026-12-23 (c) · APK 0.9.79: clasificación en productos, análisis y motor
+
+Pedido: mejorar Productos, su editor, la tabla de análisis (precios/margen/
+stock), el filtro y la búsqueda real con clasificación por categoría/precio,
+y que el motor de márgenes dé clasificación + resumen de venta y ganancia
+aprox. por cantidad.
+
+- **Productos — clasificación que se toca**: chips por categoría con conteos
+  globales del panel (`INV.panel.categorias`, toda la base; un toque fija la
+  categoría y busca en servidor) y chips por rango de precio con conteos en
+  vivo (Hasta $500 · $500–1.000 · $1.000–2.000 · $2.000–5.000 · +$5.000),
+  sincronizados con los nuevos campos Precio mín/máx. Orden visible
+  (nombre, precio, costo, stock, margen) aplicado sobre lo filtrado. El chip
+  «margen bajo» ya no cuenta los sin-datos como margen malo.
+- **Tabla de análisis de márgenes**: filtro por clasificación (`#invMNivel`:
+  sin datos / bajo / justo / sano), columnas nuevas Ganancia/unidad y
+  pastilla de nivel por producto, y línea de totales sobre lo cargado/buscado
+  (conteos por nivel + utilidad potencial + valor a costo/venta). Orden por
+  urgencia (sin datos → bajo → justo → sano, peor margen primero).
+- **Precios por proveedor**: columna «Vs mi costo» por cotización.
+- **Motor de márgenes**: celda de Clasificación del producto y **escenarios
+  por cantidad** (cantidad actual, 10, 50 y 100 → venta aprox. = precio ×
+  cantidad, ganancia aprox. = ganancia × cantidad). La pestaña Márgenes del
+  módulo de producto suma «Utilidad total (stock)».
+- **Editor**: markup, utilidad total (ganancia × stock) y nivel en vivo en la
+  ficha; al guardar con precio bajo el costo pide confirmación enseñando la
+  pérdida por unidad.
+- Version 0.9.79 / versionCode 94, misma firma (instala encima). Sin cambios
+  en el núcleo Rust: la búsqueda usa la op `listar` existente
+  (texto/categoría/stock_bajo/limite/offset) y el resto filtra lo encontrado.
+
+Verificado: `node --check` y chequeo de consistencia html/js/css. Pendiente
+en el teléfono: conteos de los chips sobre la base real (8.877), el orden por
+margen con sin-datos al inicio y los escenarios del motor.
+
+
 ## Sesión 2026-12-23 (b) · APK 0.9.78: rediseño plano del inventario + lógica de negocio corregida
 
 Pedido con 19 capturas: «todo contenido en card, se ve feo y hecho por IA, la

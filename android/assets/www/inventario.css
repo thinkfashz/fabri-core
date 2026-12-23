@@ -4235,3 +4235,49 @@ img.inv-mini { object-fit: cover; }
 #v-inventario .inv-prod-fichas { border: 0; border-radius: 0; }
 #v-inventario .inv-ed-cell { border: 0; border-top: 1px solid var(--borde, #2A2A2A); border-radius: 0; background: none; }
 #v-inventario .inv-scan-info-celda { border: 0; border-top: 1px solid var(--borde, #2A2A2A); border-radius: 0; background: none; }
+
+/* ==========================================================================
+   Inventario 0.9.79 · clasificación: chips por categoría/precio, pastillas
+   de nivel, escenarios por cantidad y totales de la tabla de análisis.
+   ========================================================================== */
+
+/* ── Filas de chips de clasificación (categoría y rango de precio) ──────── */
+#v-inventario .inv2-chiprow {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0;
+}
+#v-inventario .inv2-chiprow .inv-chip { cursor: pointer; user-select: none; }
+#v-inventario .inv2-chiprow .inv-chip.activo {
+  background: var(--acento, #C8FF00); border-color: var(--acento, #C8FF00);
+  color: #050505; font-weight: 800;
+}
+
+/* ── Pastilla de clasificación en la tabla de márgenes ──────────────────── */
+#v-inventario .inv-nivel {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  border: 1px solid var(--borde, #2A2A2A);
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+#v-inventario .inv-nivel.sin-datos { color: #9a9a9a; border-color: rgba(154, 154, 154, 0.4); }
+#v-inventario .inv-nivel.malo { color: #ff8a8a; border-color: rgba(255, 90, 90, 0.45); background: rgba(255, 90, 90, 0.08); }
+#v-inventario .inv-nivel.justo { color: #ffc94d; border-color: rgba(255, 196, 10, 0.4); background: rgba(255, 196, 10, 0.07); }
+#v-inventario .inv-nivel.bueno { color: #6ee7a0; border-color: rgba(0, 255, 136, 0.35); background: rgba(0, 255, 136, 0.06); }
+#v-inventario .inv-margen-totales { margin-top: 2px; }
+#v-inventario .inv-margen-nota { color: var(--texto-3, #8A8A8A); font-weight: 400; }
+
+/* ── Escenarios del motor: venta y ganancia aprox. por cantidad ─────────── */
+#v-inventario .inv2-esc-tit {
+  margin: 12px 0 2px; font-size: 10px; font-weight: 800;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--texto-3, #8A8A8A);
+}
+#v-inventario .inv2-esc-tit:empty { display: none; }
+#v-inventario .inv2-esc-row {
+  display: grid; grid-template-columns: 64px 1fr 1fr; gap: 8px;
+  padding: 7px 2px; border-top: 1px solid var(--borde, #2A2A2A);
+  font-size: 12px; color: var(--texto-2, #C0C0C0);
+  font-variant-numeric: tabular-nums;
+}
+#v-inventario .inv2-esc-row b { color: var(--texto, #fff); font-weight: 700; }
+#v-inventario .inv2-esc-row span:first-child { color: var(--texto-3, #8A8A8A); font-weight: 700; }
+
+/* ── Editor: la celda de nivel toma el color del semáforo ───────────────── */
+#v-inventario #invEdNivel { font-variant-numeric: tabular-nums; }

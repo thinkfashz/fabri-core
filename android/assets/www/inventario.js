@@ -598,6 +598,20 @@ function invConectarEventos() {
     el.addEventListener("input", invPintarProductos);
     el.addEventListener("change", invPintarProductos);
   });
+  ["invPrecioMin", "invPrecioMax"].forEach(function (id) {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("input", function () {
+      INV._rangoPrecio = "";
+      invPintarProductos();
+    });
+  });
+  if ($("invOrden")) $("invOrden").addEventListener("change", invPintarProductos);
+  if ($("invMNivel")) $("invMNivel").addEventListener("change", function () {
+    INV._mNivel = $("invMNivel").value;
+    INV._margenesPagina = 0;
+    invPintarMargenes();
+  });
 
   if ($("invPrecioProducto")) $("invPrecioProducto").addEventListener("change", function () {
     INV.sel = $("invPrecioProducto").value;
@@ -3137,8 +3151,96 @@ function invBuscarServidor() {
   }, 250);
 }
 
+/** Chips de clasificación por categoría: conteos globales del panel
+ *  (toda la base) o, si aún no llegó, de lo cargado. Un toque fija la
+ *  categoría y dispara la búsqueda en servidor. */
+function invCatChipsPintar() {
+  const caja = document.getElementById("invCatChips");
+  if (!caja) return;
+  const sel = document.getElementById("invFiltroCategoria");
+  const activa = sel ? sel.value : "";
+  let cats = [];
+  if (INV.panel && Array.isArray(INV.panel.categorias) && INV.panel.categorias.length) {
+    cats = INV.panel.categorias.map(function (c) {
+      return { id: c.categoria, n: Number(c.n) || 0 };
+    });
+  } else {
+    const conteo = {};
+    (INV.productos || []).forEach(function (p) {
+      const k = p.categoria || "otros";
+      conteo[k] = (conteo[k] || 0) + 1;
+    });
+    cats = Object.keys(conteo).map(function (k) { return { id: k, n: conteo[k] }; })
+      .sort(function (a, b) { return b.n - a.n; });
+  }
+  const total = (INV.resumen && Number(INV.resumen.total)) || (INV.productos || []).length;
+  const chip = function (id, etq, n) {
+    return '<button type="button" class="inv-chip' + (activa === id ? " activo" : "") +
+      '" data-inv-cat-chip="' + esc(id) + '">' + esc(etq) +
+      (n != null ? " · " + Number(n).toLocaleString("es-CL") : "") + "</button>";
+  };
+  caja.innerHTML = chip("", "Todas", total) + cats.slice(0, 10).map(function (c) {
+    return chip(c.id, INV_CATEGORIAS[c.id] || c.id, c.n);
+  }).join("");
+  caja.querySelectorAll("[data-inv-cat-chip]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      const s2 = document.getElementById("invFiltroCategoria");
+      if (s2) s2.value = b.dataset.invCatChip;
+      invBuscarServidor();
+    });
+  });
+}
+
+/** Chips de rango de precio sobre lo cargado/buscado (conteos en vivo). */
+function invPrecioChipsPintar() {
+  const caja = document.getElementById("invPrecioChips");
+  if (!caja) return;
+  const rangos = [
+    ["", "Todos los precios", 0, 0],
+    ["bajo", "Hasta $500", 0, 500],
+    ["medio1", "$500–$1.000", 500, 1000],
+    ["medio2", "$1.000–$2.000", 1000, 2000],
+    ["alto", "$2.000–$5.000", 2000, 5000],
+    ["premium", "Más de $5.000", 5000, 0]
+  ];
+  const prods = INV.productos || [];
+  const cuenta = function (min, max) {
+    return prods.filter(function (p) {
+      const pr = Number(p.precio) || 0;
+      if (pr <= 0) return false;
+      if (min > 0 && pr < min) return false;
+      if (max > 0 && pr > max) return false;
+      return true;
+    }).length;
+  };
+  const activa = INV._rangoPrecio || "";
+  caja.innerHTML = rangos.map(function (r) {
+    return '<button type="button" class="inv-chip' + (activa === r[0] ? " activo" : "") +
+      '" data-inv-precio-chip="' + r[0] + '" data-min="' + r[2] + '" data-max="' + r[3] + '">' +
+      esc(r[1]) + (r[0] ? " · " + cuenta(r[2], r[3]) : "") + "</button>";
+  }).join("");
+  caja.querySelectorAll("[data-inv-precio-chip]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      const clave = b.dataset.invPrecioChip;
+      INV._rangoPrecio = (INV._rangoPrecio === clave) ? "" : clave;
+      const minEl = document.getElementById("invPrecioMin");
+      const maxEl = document.getElementById("invPrecioMax");
+      if (INV._rangoPrecio) {
+        if (minEl) minEl.value = Number(b.dataset.min) > 0 ? b.dataset.min : "";
+        if (maxEl) maxEl.value = Number(b.dataset.max) > 0 ? b.dataset.max : "";
+      } else {
+        if (minEl) minEl.value = "";
+        if (maxEl) maxEl.value = "";
+      }
+      invPintarProductos();
+    });
+  });
+}
+
 function invPintarProductos() {
   invQuickPintar();
+  invCatChipsPintar();
+  invPrecioChipsPintar();
   const caja = document.getElementById("invLista");
   if (!caja) return;
   const texto = (document.getElementById("invBuscar") || {}).value || "";
@@ -3146,6 +3248,9 @@ function invPintarProductos() {
   const free = (document.getElementById("invFiltroFree") || {}).value || "";
   const bajo = (document.getElementById("invSoloBajo") || {}).checked ? 1 : 0;
   const quick = INV.quick || "";
+  const pmin = invNum((document.getElementById("invPrecioMin") || {}).value);
+  const pmax = invNum((document.getElementById("invPrecioMax") || {}).value);
+  const orden = (document.getElementById("invOrden") || {}).value || "nombre";
 
   const t = texto.trim().toLowerCase();
   const lista = INV.productos.filter(function (p) {
@@ -3155,9 +3260,35 @@ function invPintarProductos() {
     if (quick === "bajo" && !(Number(p.stock) <= Number(p.stock_minimo))) return false;
     if (quick === "agotado" && Number(p.stock) > 0) return false;
     if (quick === "sinprecio" && Number(p.precio) > 0) return false;
-    if (quick === "margen" && invMargenDe(p).nivel === "bueno") return false;
+    if (quick === "margen") {
+      const mm = invMargenDe(p);
+      if (!mm.calculable || mm.nivel === "bueno") return false;
+    }
+    if (pmin > 0 && Number(p.precio) < pmin) return false;
+    if (pmax > 0 && Number(p.precio) > pmax) return false;
     if (!t) return true;
     return (p.nombre + " " + p.marca + " " + p.codigo + " " + p.categoria).toLowerCase().indexOf(t) >= 0;
+  });
+
+  // Orden visible elegido por el dueño (sobre lo filtrado/encontrado).
+  const num2 = function (v) { return Number(v) || 0; };
+  lista.sort(function (a, b) {
+    switch (orden) {
+      case "precio-asc": return num2(a.precio) - num2(b.precio);
+      case "precio-desc": return num2(b.precio) - num2(a.precio);
+      case "costo-asc": return num2(a.costo) - num2(b.costo);
+      case "stock-asc": return num2(a.stock) - num2(b.stock);
+      case "stock-desc": return num2(b.stock) - num2(a.stock);
+      case "margen-asc":
+      case "margen-desc": {
+        const ma = invMargenDe(a).margen;
+        const mb = invMargenDe(b).margen;
+        const va = ma == null ? -999 : ma;
+        const vb = mb == null ? -999 : mb;
+        return orden === "margen-asc" ? va - vb : vb - va;
+      }
+      default: return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+    }
   });
 
   INV._catLista = lista;
@@ -3488,7 +3619,10 @@ function invEdRecalcular() {
     if (el) el.textContent = txt;
   };
   set("invEdMargen", margen == null ? "—" : margen + " %");
+  set("invEdMarkup", margenCalculable ? Math.round((ganancia / costo) * 100) + " %" : "—");
   set("invEdGanancia", margenCalculable ? invClp(ganancia) : "—");
+  set("invEdUtilidadTotal", margenCalculable ? invClp(ganancia * stock) : "—");
+  set("invEdNivel", margen == null ? "Sin datos" : (margen < 15 ? "Bajo" : (margen < 30 ? "Justo" : "Sano")));
   set("invEdCostoV", invClp(costo));
   set("invEdValor", invClp(precio * stock));
   set("invEdProvV", invClp(precioProveedor));
@@ -3671,6 +3805,16 @@ function invEdGuardar() {
     invEdAviso("El stock no puede ser negativo", "error");
     document.getElementById("invEdStock").focus();
     return;
+  }
+  if (producto.costo > 0 && producto.precio > 0 && producto.precio < producto.costo) {
+    const seguir = typeof confirm !== "function" ||
+      confirm("El precio de venta (" + invClp(producto.precio) + ") está bajo el costo de compra (" +
+        invClp(producto.costo) + "): pierdes " + invClp(producto.costo - producto.precio) +
+        " por unidad. ¿Guardar igual?");
+    if (!seguir) {
+      invEdAviso("Guardado cancelado: precio bajo costo", "alerta");
+      return;
+    }
   }
   invEdAviso("Guardando en SQLite…");
   invApiTarde("guardar", { producto: producto }, { maxMs: 20000 }).then(function (r) {
@@ -3983,15 +4127,20 @@ function invPintarPreciosCon(codigo, d) {
   INV._preciosPagina = pagPrecios;
   const desdePrecios = pagPrecios * lote;
   const hastaPrecios = Math.min(lista.length, desdePrecios + lote);
+  const costoActual = p ? (Number(p.costo) || 0) : 0;
   const filas = lista.length ? lista.slice(desdePrecios, hastaPrecios).map(function (x) {
     const mejor = d.mejor > 0 && x.precio === d.mejor;
+    const vsCosto = costoActual > 0
+      ? ((x.precio - costoActual) >= 0 ? "+" : "−") + invClp(Math.abs(x.precio - costoActual))
+      : "—";
     return `<tr class="${mejor ? "mejor" : ""}">
       <td>${esc(x.proveedor || "sin nombre")}</td>
       <td class="num">${invClp(x.precio)}</td>
       <td class="num">${mejor ? "mejor" : (d.mejor > 0 ? "+" + invClp(x.precio - d.mejor) : "—")}</td>
+      <td class="num">${vsCosto}</td>
       <td>${esc(x.nota || "")}</td>
     </tr>`;
-  }).join("") : `<tr><td colspan="4">Sin precios registrados todavía.</td></tr>`;
+  }).join("") : `<tr><td colspan="5">Sin precios registrados todavía.</td></tr>`;
 
   caja.innerHTML = `
     ${!lista.length ? invRefHtml(codigo) : ""}
@@ -4004,7 +4153,7 @@ function invPintarPreciosCon(codigo, d) {
     ${p ? `<p class="inv-ayuda">Costo de compra actual: ${p.costo > 0 ? invClp(p.costo) : "sin costo"} · precio de venta ${invClp(p.precio)} · margen ${invMargenTxt(invMargenDe(p))} · stock ${Number(p.stock) || 0}</p>` : ""}
     <div class="inv-tabla-scroll">
       <table class="inv-tabla">
-        <thead><tr><th>Proveedor</th><th class="num">Precio</th><th class="num">Diferencia</th><th>Nota</th></tr></thead>
+        <thead><tr><th>Proveedor</th><th class="num">Precio</th><th class="num">Vs mejor</th><th class="num">Vs mi costo</th><th>Nota</th></tr></thead>
         <tbody>${filas}</tbody>
       </table>
     </div>` +
@@ -4063,7 +4212,9 @@ function invCalcularMargen() {
   const celda = function (et, val, cls) {
     return `<div class="inv2-motor-celda ${cls || ""}"><span>${et}</span><strong>${val}</strong></div>`;
   };
+  const nivelTxtM = m.nivel === "sin-datos" ? "Sin datos" : (m.nivel === "malo" ? "Bajo" : (m.nivel === "justo" ? "Justo" : "Sano"));
   caja.innerHTML =
+    celda("Clasificación", nivelTxtM, m.nivel) +
     celda("Ganancia por unidad", invGananciaTxt(m), m.margen != null && m.margen < 15 ? "malo" : "") +
     celda("Margen sobre venta", invMargenTxt(m), m.nivel) +
     celda("Markup sobre costo", m.markup < 0 ? "—" : m.markup + "%") +
@@ -4080,6 +4231,25 @@ function invCalcularMargen() {
       : "Ganancia = " + invClp(precio) + " − " + invClp(costo) + " = " + invClp(m.ganancia) +
         " · Margen = " + invClp(m.ganancia) + " ÷ " + invClp(precio) + " = " + invMargenTxt(m) +
         " · Utilidad = " + invClp(m.ganancia) + " × " + cantidad + " = " + invClp(m.utilidad) + ".";
+  }
+
+  // Escenarios por cantidad: si mantengo este precio, ¿cuánto vendería y
+  // cuánto ganaría aprox. con 10, 50 y 100 unidades? (aprox = precio × cant.)
+  const escEl = document.getElementById("invCalcEscenarios");
+  if (escEl) {
+    if (m.ganancia == null) {
+      escEl.innerHTML = "";
+    } else {
+      const cants = [];
+      [cantidad, 10, 50, 100].forEach(function (c) {
+        if (cants.indexOf(c) < 0) cants.push(c);
+      });
+      cants.sort(function (a, b) { return a - b; });
+      escEl.innerHTML = '<p class="inv2-esc-tit">Resumen aproximado por cantidad (al precio actual)</p>' +
+        cants.map(function (c) {
+          return `<div class="inv2-esc-row"><span>${c} un.</span><b>Venta ${invClp(precio * c)}</b><span>Ganancia ${invClp(m.ganancia * c)}</span></div>`;
+        }).join("");
+    }
   }
 
   const btn = document.getElementById("btnInvMAplicarSugerido");
@@ -4189,14 +4359,18 @@ function invPintarMargenes() {
     const mb = b.m.margen == null ? -999 : b.m.margen;
     return ma - mb;
   });
+  const nivelFiltro = INV._mNivel || "";
+  const visibles = nivelFiltro
+    ? calculados.filter(function (x) { return x.m.nivel === nivelFiltro; })
+    : calculados;
   const lote = INV_PAG_LOTE;
-  const paginasMargen = Math.max(1, Math.ceil(calculados.length / lote));
+  const paginasMargen = Math.max(1, Math.ceil(visibles.length / lote));
   let pagMargen = Number(INV._margenesPagina || 0);
   if (pagMargen > paginasMargen - 1) pagMargen = 0;
   INV._margenesPagina = pagMargen;
   const desdeMargen = pagMargen * lote;
-  const hastaMargen = Math.min(calculados.length, desdeMargen + lote);
-  const filas = calculados.slice(desdeMargen, hastaMargen).map(function (x) {
+  const hastaMargen = Math.min(visibles.length, desdeMargen + lote);
+  const filas = visibles.slice(desdeMargen, hastaMargen).map(function (x) {
     const p = x.p, m = x.m;
     /* Acción real: sin costo o con margen no sano se ofrece el precio para
        llegar al 30 % sobre venta (solo si hay costo conocido). */
@@ -4205,40 +4379,56 @@ function invPintarMargenes() {
     const accion = sugerido > 0
       ? `<td class="num"><button class="btn btn-mini" data-inv-fijar="${esc(p.codigo)}" data-precio="${sugerido}" title="Fijar ${invClp(sugerido)} (margen ${INV_MARGEN_OBJETIVO} %)">Fijar ${invClp(sugerido)}</button></td>`
       : "<td></td>";
+    const nivelTxt2 = m.nivel === "sin-datos" ? "Sin datos" : (m.nivel === "malo" ? "Bajo" : (m.nivel === "justo" ? "Justo" : "Sano"));
     return `<tr class="${m.nivel === 'bueno' ? '' : 'mejor'}" data-nivel="${m.nivel}">
       <td><button type="button" class="inv-enlace" data-inv-editar="${esc(p.codigo)}" title="Abrir ${esc(p.nombre)}">${esc(p.nombre)}</button></td>
       <td class="num">${m.costo > 0 ? invClp(m.costo) : "—"}</td>
       <td class="num">${invClp(m.precio)}</td>
+      <td class="num">${invGananciaTxt(m)}</td>
       <td class="num">${invMargenTxt(m)}</td>
       <td class="num">${m.markup < 0 ? '—' : m.markup + '%'}</td>
       <td class="num">${m.stock}</td>
       <td class="num">${m.utilidad == null ? "—" : invClp(m.utilidad)}</td>
       <td class="num">${invClp(m.valor_costo)}</td>
       <td class="num">${invClp(m.valor_venta)}</td>
+      <td class="num"><span class="inv-nivel ${m.nivel}">${nivelTxt2}</span></td>
       ${accion}
     </tr>`;
   }).join("");
   const sinDatos = calculados.filter(function (x) { return x.m.nivel === "sin-datos"; }).length;
   const bajos = calculados.filter(function (x) { return x.m.calculable && x.m.nivel !== 'bueno'; }).length;
+  const porNivel = { "sin-datos": 0, malo: 0, justo: 0, bueno: 0 };
+  calculados.forEach(function (x) { porNivel[x.m.nivel] = (porNivel[x.m.nivel] || 0) + 1; });
+  const totUtilidad = calculados.reduce(function (a, x) { return a + (x.m.utilidad == null ? 0 : x.m.utilidad); }, 0);
+  const totVCosto = calculados.reduce(function (a, x) { return a + x.m.valor_costo; }, 0);
+  const totVVenta = calculados.reduce(function (a, x) { return a + x.m.valor_venta; }, 0);
   const resumen = '<p class="inv-margen-resumen">' +
     (sinDatos || bajos
       ? (sinDatos ? '<b>' + sinDatos + '</b> sin costo o sin precio (margen no calculable). ' : "") +
         (bajos ? '<b>' + bajos + '</b> con margen bajo. ' : "") +
         'Primero lo urgente, después lo sano. El margen se mide sobre la venta; el markup, sobre el costo.'
       : 'Todos los productos tienen costo, precio y margen sano. El margen se mide sobre la venta; el markup, sobre el costo.') +
-    '</p>';
+    '</p>' +
+    '<p class="inv-margen-resumen inv-margen-totales">Clasificación: <b>' + (porNivel["sin-datos"] || 0) + '</b> sin datos · <b>' +
+      (porNivel.malo || 0) + '</b> bajo · <b>' + (porNivel.justo || 0) + '</b> justo · <b>' + (porNivel.bueno || 0) +
+      '</b> sano &nbsp;|&nbsp; Utilidad potencial ' + invClp(totUtilidad) + ' · Valor a costo ' + invClp(totVCosto) +
+      ' · Valor a venta ' + invClp(totVVenta) + ' <span class="inv-margen-nota">(sobre los productos cargados/buscados)</span></p>';
+  if (!visibles.length) {
+    caja.innerHTML = resumen + `<div class="inv-vacio">Ningún producto en esta clasificación.</div>`;
+    return;
+  }
   caja.innerHTML = resumen + `
     <div class="inv-tabla-scroll">
       <table class="inv-tabla">
         <thead><tr>
           <th>Producto</th><th class="num">Costo compra</th><th class="num">Precio venta</th>
-          <th class="num">Margen</th><th class="num">Markup</th><th class="num">Cantidad</th>
-          <th class="num">Utilidad total</th><th class="num">Valor costo</th><th class="num">Valor venta</th><th class="num">Acción</th>
+          <th class="num">Ganancia/un</th><th class="num">Margen</th><th class="num">Markup</th><th class="num">Cantidad</th>
+          <th class="num">Utilidad total</th><th class="num">Valor costo</th><th class="num">Valor venta</th><th class="num">Clasificación</th><th class="num">Acción</th>
         </tr></thead>
         <tbody>${filas}</tbody>
       </table>
     </div>` +
-    (calculados.length > lote ? invPaginacion(pagMargen, paginasMargen, desdeMargen, hastaMargen, calculados.length) : "");
+    (visibles.length > lote ? invPaginacion(pagMargen, paginasMargen, desdeMargen, hastaMargen, visibles.length) : "");
   caja.querySelectorAll("[data-inv-fijar]").forEach(function (b) {
     b.addEventListener("click", function () { invMargenFijar(b.dataset.invFijar, Number(b.dataset.precio)); });
   });

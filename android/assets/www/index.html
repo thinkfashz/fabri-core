@@ -2506,6 +2506,11 @@ npx -y omniroute@latest
         <!-- Filtros rápidos con conteos reales: stock bajo, agotados, sin precio, margen bajo -->
         <div class="inv-quick" id="invQuick" aria-label="Filtros rápidos del inventario"></div>
 
+        <!-- Clasificación: por categoría (conteos del panel) y por rango de precio.
+             Un toque filtra la lista; otro toque limpia. -->
+        <div class="inv2-chiprow" id="invCatChips" aria-label="Filtrar por categoría"></div>
+        <div class="inv2-chiprow" id="invPrecioChips" aria-label="Filtrar por rango de precio"></div>
+
         <!-- ── Lector de código fijo (paso 2) ── -->
         <div class="inv-lector-fijo" id="invLecCaja2">
           <div class="inv-lector-cab">
@@ -2558,6 +2563,27 @@ npx -y omniroute@latest
           </label>
           <label class="inv-check">
             <input type="checkbox" id="invSoloBajo" /> Solo stock bajo
+          </label>
+          <label class="campo">
+            <span>Precio mín</span>
+            <input id="invPrecioMin" inputmode="numeric" placeholder="0" />
+          </label>
+          <label class="campo">
+            <span>Precio máx</span>
+            <input id="invPrecioMax" inputmode="numeric" placeholder="sin tope" />
+          </label>
+          <label class="campo">
+            <span>Ordenar por</span>
+            <select id="invOrden">
+              <option value="nombre">Nombre (A–Z)</option>
+              <option value="precio-asc">Precio: menor a mayor</option>
+              <option value="precio-desc">Precio: mayor a menor</option>
+              <option value="costo-asc">Costo: menor a mayor</option>
+              <option value="stock-asc">Stock: menor primero</option>
+              <option value="stock-desc">Stock: mayor primero</option>
+              <option value="margen-asc">Margen: peor primero</option>
+              <option value="margen-desc">Margen: mejor primero</option>
+            </select>
           </label>
         </div>
         <div class="inv-toolbar-acciones inv2-acciones">
@@ -2936,11 +2962,22 @@ CREATE INDEX IF NOT EXISTS idx_inv_productos_actualizado
         <div class="inv-gauge" id="invGauge" hidden></div>
         <div class="inv-calc-salida inv2-motor" id="invCalcSalida"></div>
         <p class="inv2-formula" id="invCalcFormula"></p>
+        <div id="invCalcEscenarios"></div>
         <div class="inv-toolbar-acciones inv2-acciones">
           <button class="btn btn-primario" id="btnInvMAplicarSugerido" type="button" disabled>Aplicar precio sugerido</button>
           <button class="btn" id="btnInvExportar" type="button">Descargar Excel (CSV)</button>
           <button class="btn" id="btnInvPreguntarIA" type="button">Preguntar a la IA</button>
         </div>
+        <label class="campo">
+          <span>Clasificación</span>
+          <select id="invMNivel">
+            <option value="">Todos los niveles</option>
+            <option value="sin-datos">⚠ Sin costo o sin precio</option>
+            <option value="malo">Margen bajo (&lt;15 %)</option>
+            <option value="justo">Margen justo (15–30 %)</option>
+            <option value="bueno">Margen sano (≥30 %)</option>
+          </select>
+        </label>
         <div id="invMargenesTabla"></div>
       </div>
 
@@ -3053,9 +3090,12 @@ CREATE INDEX IF NOT EXISTS idx_inv_productos_actualizado
             </div>
           </div>
           <div class="inv-ed-cells">
-            <div class="inv-ed-cell"><span>Margen</span><b id="invEdMargen">0 %</b></div>
-            <div class="inv-ed-cell"><span>Ganancia</span><b id="invEdGanancia">$ 0</b></div>
-            <div class="inv-ed-cell"><span>Costo</span><b id="invEdCostoV">$ 0</b></div>
+            <div class="inv-ed-cell"><span>Margen</span><b id="invEdMargen">—</b></div>
+            <div class="inv-ed-cell"><span>Markup</span><b id="invEdMarkup">—</b></div>
+            <div class="inv-ed-cell"><span>Ganancia/unidad</span><b id="invEdGanancia">—</b></div>
+            <div class="inv-ed-cell"><span>Utilidad total</span><b id="invEdUtilidadTotal">—</b></div>
+            <div class="inv-ed-cell"><span>Nivel</span><b id="invEdNivel">—</b></div>
+            <div class="inv-ed-cell"><span>Costo compra</span><b id="invEdCostoV">$ 0</b></div>
             <div class="inv-ed-cell"><span>Stock valor</span><b id="invEdValor">$ 0</b></div>
             <div class="inv-ed-cell"><span>Precio proveedor</span><b id="invEdProvV">$ 0</b></div>
             <div class="inv-ed-cell"><span>Dif. mercado</span><b id="invEdMercadoDif">0 %</b></div>

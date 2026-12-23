@@ -359,6 +359,7 @@
       if (st) {
         st.innerHTML =
           cell("Ganancia/unidad", sint.ganancia == null ? "—" : invClp(sint.ganancia), sint.ganancia != null && sint.ganancia < 0 ? "malo" : "") +
+          cell("Utilidad total (stock)", sint.utilidad == null ? "—" : invClp(sint.utilidad)) +
           cell("Markup s/ costo", sint.markup < 0 ? "—" : sint.markup + "%") +
           cell("Precio con IVA", invClp(sint.precio_con_iva)) +
           cell("Para " + obj + "%", invClp(sug), sug > 0 ? "bueno" : "");
