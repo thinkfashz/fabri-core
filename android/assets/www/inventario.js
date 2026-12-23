@@ -57,7 +57,7 @@ function sonidoImpresion() {
 }
 
 const INV = {
-  paso: 1,
+  paso: 0,             // 0 = Bodega 3D; 1-5 = etapas del recorrido
   productos: [],
   resumen: null,
   quick: "",            // filtro rápido activo: bajo | agotado | sinprecio | margen
@@ -131,7 +131,11 @@ const INV_PAG_LOTE = 20;
 /* Título, explicación y modo de uso de cada paso: así cada uno se siente
    como una página propia y completa (qué es, para qué sirve y cómo se usa). */
 const INV_PASOS_META = [
-  null,
+  {
+    tit: "Bodega 3D",
+    sub: "Tu inventario en 3D con Three.js: una caja por producto, coloreada por su margen y con altura según el stock real.",
+    uso: "Arrastra con el dedo para girar la bodega, pellizca o usa la rueda para acercar. Toca una caja para elegir el producto: abajo aparece su nombre y los botones que abren su módulo con el selector de opciones (Resumen, Stock, Precios, Márgenes y Ficha). Verde = margen sano, amarillo = justo, rojo = bajo, gris = sin datos de precio."
+  },
   {
     tit: "Escanear",
     sub: "Captura códigos de barras con la cámara o escríbelos a mano. Se busca en tu base local, en tu nube y en las bases libres.",
@@ -463,7 +467,9 @@ function invIniciar() {
   // El token global es la credencial de ADMIN (el dueño de la plataforma).
   INV.nube.local = localStorage.getItem("fabrick.nube.local") || "";
   INV.nube.clave = localStorage.getItem("fabrick.nube.clave") || "";
-  invPaso(INV.paso || 1);
+  // `|| 1` se moriría con el paso 0 (la Bodega 3D es ahora la primera opción):
+  // se prueba el tipo, no la verdad.
+  invPaso(typeof INV.paso === "number" ? INV.paso : 1);
   // Si el núcleo todavía migra, la guía se pinta y los datos llegan solos: no
   // se hacen llamadas que van a expirar ni se deja la pantalla en blanco.
   if (!nucleoPreparado()) {
@@ -489,6 +495,8 @@ function invSalir() {
   invEdLector(false);
   invEditorCerrar();
   invEscenaDestruir();   // libera la escena 3D y su bucle de animación
+  if (window.InvEscena3D) InvEscena3D.destruir();   // libera el renderer de la Bodega 3D
+  if (window.InvProducto) InvProducto.cerrar();     // el módulo de producto no queda abierto
 }
 
 function invConectarEventos() {
@@ -692,9 +700,9 @@ function invEquiposIniciar() {
 }
 
 function invPaso(n) {
-  // Al cambiar de etapa la hoja flotante se cierra: nunca queda tapando la
-  // vista siguiente con la ficha de un producto viejo.
-  invHojaCerrar();
+  // Al cambiar de opción se cierra el módulo de producto: nunca queda tapando
+  // la vista siguiente con la ficha de un producto viejo.
+  if (window.InvProducto) InvProducto.cerrar();
   INV.paso = n;
   // La cámara no se abre sola: el botón es un ON/OFF real y el usuario decide.
   if (n !== 1) invCamaraParar();
@@ -711,6 +719,12 @@ function invPaso(n) {
   });
   const info2 = document.getElementById("invScanInfo2");
   if (info2 && n !== 2) info2.hidden = true;
+  if (n === 0) {
+    // Bodega 3D: se arranca al entrar y se PARA al salir (como la escena 2D).
+    if (window.InvEscena3D) InvEscena3D.iniciar();
+  } else if (window.InvEscena3D) {
+    InvEscena3D.parar();
+  }
   if (n === 3) invPintarPrecios();
   if (n === 4) { invPoblarSelectMargen(); invCalcularMargen(); invPintarMargenes(); invPintarRefMargen(); }
   if (n === 5) { invPintarCarrito(); invBoletasHistorial(); }
@@ -762,6 +776,9 @@ function invRefrescar() {
         invPintarSelectores();
         invPintarMargenes();
         invPoblarDatalist();
+        // La Bodega 3D y el módulo de producto se re-pintan con los datos nuevos.
+        if (window.InvEscena3D) InvEscena3D.refrescarDatos();
+        if (window.InvProducto) InvProducto.refrescar();
       }
     });
     invPintarResumen(INV.resumen);
@@ -1793,137 +1810,14 @@ async function invSeleccionarProducto(codigo) {
   invPintarScanInfo2(p, codigo);
 }
 
-/** Muestra la ficha del producto en la HOJA FLOTANTE (#invHoja), siempre a
- *  la vista: antes se pintaba en #invScanInfo2, al fondo del paso 2, y el
- *  usuario tenía que recorrer media página para verla o actuar sobre ella. */
+/** Los resultados de búsqueda, escaneo e InvBuscar abren el MÓDULO DE PRODUCTO
+ *  (inv-producto.js): página completa con selector de opciones en vez de la
+ *  hoja flotante de 0.9.76. Un código que no está en la base va directo al
+ *  editor con el código ya cargado, para darlo de alta al instante. */
 function invPintarScanInfo2(p, codigo) {
-  const hoja = document.getElementById("invHoja");
-  const cuerpo = document.getElementById("invHojaCuerpo");
-  if (!hoja || !cuerpo) return;
-  invHojaCerrar();
-  if (!p) {
-    cuerpo.innerHTML = `
-      <div class="inv-hoja-cab">
-        <div><h4>Código ${esc(codigo)}</h4><p>no está en tu base</p></div>
-        <button class="inv-hoja-x" data-hoja-cerrar type="button" aria-label="Cerrar">✕</button>
-      </div>
-      <p class="inv-hoja-vacio">No lo encontré en tus lectores ni en tu base.
-        Puedes darlo de alta ahora con este código ya cargado.</p>
-      <div class="inv-hoja-acciones">
-        <button class="btn btn-primario" data-hoja-crear="${esc(codigo)}" type="button">Crear este producto</button>
-      </div>`;
-    const crear = cuerpo.querySelector("[data-hoja-crear]");
-    if (crear) crear.addEventListener("click", function () {
-      invHojaCerrar();
-      invFormulario({ codigo: codigo, origen: "manual" });
-    });
-    engancharHojaCerrar(cuerpo);
-    invHojaMostrar(hoja);
-    return;
-  }
-  const m = invMargenDe(p);
-  const bajo = Number(p.stock) <= Number(p.stock_minimo);
-  const cat = INV_CATEGORIAS[p.categoria] || p.categoria || "";
-  cuerpo.innerHTML = `
-    <div class="inv-hoja-cab">
-      <div>
-        <h4>${esc(p.nombre)}</h4>
-        <p>${p.marca ? esc(p.marca) + " · " : ""}${esc(cat)} · ${esc(p.codigo)}</p>
-      </div>
-      <button class="inv-hoja-x" data-hoja-cerrar type="button" aria-label="Cerrar">✕</button>
-    </div>
-    <div class="inv-hoja-precio">${invClp(p.precio)}</div>
-    <div class="inv-hoja-datos">
-      <div class="inv-hoja-dato"><span>Stock</span><b class="${bajo ? "malo" : ""}">${Number(p.stock) || 0}${bajo ? " ⚠" : ""}</b></div>
-      <div class="inv-hoja-dato"><span>Margen s/ venta</span><b class="${m.nivel}">${m.margen}%</b></div>
-      <div class="inv-hoja-dato"><span>Costo</span><b>${invClp(m.costo)}</b></div>
-      <div class="inv-hoja-dato"><span>Ganancia/unidad</span><b>${invClp(m.ganancia)}</b></div>
-    </div>
-    <div class="inv-hoja-acciones">
-      <button class="btn btn-primario" data-hoja-editar type="button">${ico("editar", 14)} Editar</button>
-      <button class="btn" data-hoja-mas type="button">${ico("mas", 14)} Stock +1</button>
-      <button class="btn" data-hoja-menos type="button">${ico("menos", 14)} Stock −1</button>
-      <button class="btn" data-hoja-precios type="button">${ico("etiqueta", 14)} Precios</button>
-      <button class="btn" data-hoja-boleta type="button">${ico("carrito", 14)} A boleta</button>
-      <button class="btn" data-hoja-margen type="button">${ico("barras", 14)} Margen</button>
-    </div>`;
-  const q = function (sel) { return cuerpo.querySelector(sel); };
-  engancharHojaCerrar(cuerpo);
-  const ed = q("[data-hoja-editar]");
-  if (ed) ed.addEventListener("click", function () {
-    invHojaCerrar();
-    invEditorAbrir(invPorCodigo(p.codigo) || p);
-  });
-  const mas = q("[data-hoja-mas]");
-  if (mas) mas.addEventListener("click", function () { invMovimientoRepintar(p.codigo, "entrada", mas); });
-  const menos = q("[data-hoja-menos]");
-  if (menos) menos.addEventListener("click", function () { invMovimientoRepintar(p.codigo, "salida", menos); });
-  const pre = q("[data-hoja-precios]");
-  if (pre) pre.addEventListener("click", function () {
-    invHojaCerrar();
-    INV.sel = p.codigo;
-    invPaso(3);
-  });
-  const bol = q("[data-hoja-boleta]");
-  if (bol) bol.addEventListener("click", function () {
-    invHojaCerrar();
-    INV.sel = p.codigo;
-    invCarritoAgregar(p.codigo);
-  });
-  const mar = q("[data-hoja-margen]");
-  if (mar) mar.addEventListener("click", function () {
-    invHojaCerrar();
-    INV.sel = p.codigo;
-    invPaso(4);
-    const selM = document.getElementById("invMproducto");
-    if (selM && invPorCodigo(p.codigo)) {
-      selM.value = p.codigo;
-      selM.dispatchEvent(new Event("change"));
-    }
-  });
-  invHojaMostrar(hoja);
-}
-
-/** Engancha el botón ✕ y el fondo oscuro para cerrar la hoja flotante. */
-function engancharHojaCerrar(cuerpo) {
-  const x = cuerpo.querySelector("[data-hoja-cerrar]");
-  if (x) x.addEventListener("click", invHojaCerrar);
-  const fondo = document.getElementById("invHojaFondo");
-  if (fondo) {
-    fondo.onclick = invHojaCerrar;
-  }
-}
-
-function invHojaMostrar(hoja) {
-  const fondo = document.getElementById("invHojaFondo");
-  if (fondo) fondo.hidden = false;
-  hoja.hidden = false;
-}
-
-function invHojaCerrar() {
-  const hoja = document.getElementById("invHoja");
-  const fondo = document.getElementById("invHojaFondo");
-  if (hoja) hoja.hidden = true;
-  if (fondo) fondo.hidden = true;
-}
-
-/** Mueve stock y REFRESCA la hoja con los datos nuevos (sin cerrarla). */
-function invMovimientoRepintar(codigo, tipo, boton) {
-  if (boton) { boton.disabled = true; }
-  invApiTarde("movimiento", { codigo: codigo, tipo: tipo, cantidad: 1, motivo: "hoja rápida" })
-    .then(function (r) {
-      if (boton) { boton.disabled = false; }
-      if (!r.ok) { toast("Stock: " + (r.error || "error"), "error"); return; }
-      invRefrescar();
-      // El refresco es asíncrono: se re-pinta la hoja cuando lleguen los datos.
-      let intentos = 0;
-      const esperar = function () {
-        const nuevo = invPorCodigo(codigo);
-        if (nuevo) invPintarScanInfo2(nuevo, codigo);
-        else if (++intentos < 6) setTimeout(esperar, 350);
-      };
-      setTimeout(esperar, 400);
-    });
+  if (p && window.InvProducto) { InvProducto.abrir(p, "resumen"); return; }
+  if (p) { invEditorAbrir(p); return; }
+  if (codigo) invEditorAbrir({ codigo: codigo, origen: "manual" });
 }
 
 /** Guarda el lote completo en la base con UNA sola escritura. */
@@ -3289,9 +3183,12 @@ function invPintarCatalogo() {
 
   caja.querySelectorAll("[data-inv-seleccionar]").forEach(function (el) {
     el.addEventListener("click", function () {
-      // Tocar la card va DIRECTO al editor: es donde se modifica todo.
+      // Tocar la card abre el MÓDULO DE PRODUCTO (página completa con su
+      // selector de opciones); si el producto ya no está en la lista local,
+      // se cae a la búsqueda de siempre (local → nube → bases libres).
       const pr = invPorCodigo(el.dataset.invSeleccionar);
-      if (pr) invEditorAbrir(pr);
+      if (pr && window.InvProducto) InvProducto.abrir(pr, "resumen");
+      else if (pr) invEditorAbrir(pr);
       else invSeleccionarProducto(el.dataset.invSeleccionar);
     });
   });
@@ -4225,7 +4122,12 @@ function invPintarMargenes() {
     b.addEventListener("click", function () { invMargenFijar(b.dataset.invFijar, Number(b.dataset.precio)); });
   });
   caja.querySelectorAll("[data-inv-editar]").forEach(function (b) {
-    b.addEventListener("click", function () { invEditorAbrir(invPorCodigo(b.dataset.invEditar)); });
+    b.addEventListener("click", function () {
+      const p = invPorCodigo(b.dataset.invEditar);
+      // Desde la tabla de márgenes se abre el módulo en su pestaña de márgenes.
+      if (p && window.InvProducto) InvProducto.abrir(p, "margen");
+      else invEditorAbrir(p);
+    });
   });
   caja.querySelectorAll("[data-inv-pag]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -5135,6 +5037,11 @@ window.FabriEan = {
 /** Inserta (una sola vez por panel) la cabecera y el pie de "página" del paso n.
    La cabecera lleva título y una línea de para qué sirve el paso; el pie,
    botones Anterior/Siguiente y el progreso "Paso n de 5". */
+/** Etiqueta de la barra: la Bodega 3D no es una «etapa» del recorrido. */
+function invEtiquetaEtapa(n) {
+  return n === 0 ? "Bodega 3D" : "Etapa " + n + " de 5";
+}
+
 function invPaginaMontar(n) {
   const panel = document.getElementById("invPaso" + n);
   if (!panel) return;
@@ -5144,8 +5051,8 @@ function invPaginaMontar(n) {
     cab.className = "inv-pagina-cab";
     cab.innerHTML =
       '<div class="inv-pagina-cab-top">' +
-        '<span class="inv-pagina-num">Etapa ' + n + " de 5</span>" +
-        '<span class="inv-pagina-rail" aria-hidden="true"><i style="width:' + (n * 20) + '%"></i></span>' +
+        '<span class="inv-pagina-num">' + esc(invEtiquetaEtapa(n)) + "</span>" +
+        '<span class="inv-pagina-rail" aria-hidden="true"><i style="width:' + (n === 0 ? 6 : n * 20) + '%"></i></span>' +
       "</div>" +
       '<h2 class="inv-pagina-tit">' + esc(m.tit) + "</h2>" +
       '<p class="inv-pagina-sub">' + esc(m.sub) + "</p>" +
@@ -5159,28 +5066,28 @@ function invPaginaMontar(n) {
     pie.className = "inv-pagina-pie";
     pie.innerHTML =
       '<button class="inv-pagina-btn inv-pagina-btn--ant" type="button" data-inv-pie="ant" aria-label="Paso anterior">← Anterior</button>' +
-      '<span class="inv-pagina-progreso">Etapa ' + n + " de 5</span>" +
+      '<span class="inv-pagina-progreso">' + esc(invEtiquetaEtapa(n)) + "</span>" +
       '<button class="inv-pagina-btn inv-pagina-btn--sig" type="button" data-inv-pie="sig" aria-label="Paso siguiente">' +
         (n >= 5 ? "Fin del recorrido" : "Siguiente →") + "</button>";
     panel.appendChild(pie);
     pie.addEventListener("click", function (ev) {
       const b = ev.target.closest("button");
       if (!b) return;
-      if (b.dataset.invPie === "ant" && n > 1) invPaso(n - 1);
+      if (b.dataset.invPie === "ant" && n > 0) invPaso(n - 1);
       else if (b.dataset.invPie === "sig" && n < 5) invPaso(n + 1);
     });
   }
   // Cabecera y pie se refrescan en cada visita: el número de etapa y la
   // barra de progreso viven dentro del panel y se actualizan sin montar de nuevo.
   const num = panel.querySelector(".inv-pagina-num");
-  if (num) num.textContent = "Etapa " + n + " de 5";
+  if (num) num.textContent = invEtiquetaEtapa(n);
   const rail = panel.querySelector(".inv-pagina-rail i");
-  if (rail) rail.style.width = n * 20 + "%";
+  if (rail) rail.style.width = (n === 0 ? 6 : n * 20) + "%";
   const prog = panel.querySelector(".inv-pagina-progreso");
-  if (prog) prog.textContent = "Etapa " + n + " de 5";
+  if (prog) prog.textContent = invEtiquetaEtapa(n);
   const ant = panel.querySelector(".inv-pagina-btn--ant");
   const sig = panel.querySelector(".inv-pagina-btn--sig");
-  if (ant) ant.disabled = n <= 1;
+  if (ant) ant.disabled = n <= 0;
   if (sig) sig.disabled = n >= 5;
 }
 

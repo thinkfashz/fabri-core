@@ -2372,15 +2372,46 @@ npx -y omniroute@latest
       </details>
 
       <ol class="inv-pasos" id="invPasos" aria-label="Etapas del inventario">
-        <li><button class="inv-paso activo" data-inv-paso="1" type="button"><b>1</b><span data-ico="scan" data-ico-tam="14"></span><span class="inv-paso-txt">Escanear</span></button></li>
+        <li><button class="inv-paso activo" data-inv-paso="0" type="button"><b>3D</b><span data-ico="caja" data-ico-tam="14"></span><span class="inv-paso-txt">Bodega</span></button></li>
+        <li><button class="inv-paso" data-inv-paso="1" type="button"><b>1</b><span data-ico="scan" data-ico-tam="14"></span><span class="inv-paso-txt">Escanear</span></button></li>
         <li><button class="inv-paso" data-inv-paso="2" type="button"><b>2</b><span data-ico="caja" data-ico-tam="14"></span><span class="inv-paso-txt">Productos</span></button></li>
         <li><button class="inv-paso" data-inv-paso="3" type="button"><b>3</b><span data-ico="etiqueta" data-ico-tam="14"></span><span class="inv-paso-txt">Precios</span></button></li>
         <li><button class="inv-paso" data-inv-paso="4" type="button"><b>4</b><span data-ico="barras" data-ico-tam="14"></span><span class="inv-paso-txt">Márgenes</span></button></li>
         <li><button class="inv-paso" data-inv-paso="5" type="button"><b>5</b><span data-ico="carrito" data-ico-tam="14"></span><span class="inv-paso-txt">Boleta</span></button></li>
       </ol>
 
+      <!-- ── OPCIÓN 0 · BODEGA 3D (Three.js) ────────────────────────────── -->
+      <div class="inv-panel activo" id="invPaso0">
+        <div class="inv-3d-caja">
+          <div class="inv-3d-cab">
+            <div class="inv-3d-leyenda" aria-hidden="true">
+              <span><i class="inv-3d-punto bueno"></i>Margen sano</span>
+              <span><i class="inv-3d-punto justo"></i>Justo</span>
+              <span><i class="inv-3d-punto malo"></i>Bajo</span>
+              <span><i class="inv-3d-punto vacio"></i>Sin datos</span>
+            </div>
+            <span class="inv-chip" id="inv3dConteo">— cajas</span>
+          </div>
+          <canvas id="inv3dCanvas" class="inv-3d-canvas" aria-label="Bodega 3D del inventario: toca una caja para ver su producto"></canvas>
+          <p class="inv-ayuda" id="inv3dAviso" hidden></p>
+          <div class="inv-3d-hud" id="inv3dHud" hidden>
+            <div class="inv-3d-hud-txt">
+              <b id="inv3dHudNombre">—</b>
+              <span id="inv3dHudMeta">—</span>
+            </div>
+            <div class="inv-3d-hud-ops">
+              <button class="btn btn-mini btn-primario" data-3d-go="resumen" type="button">Ficha</button>
+              <button class="btn btn-mini" data-3d-go="stock" type="button">Stock</button>
+              <button class="btn btn-mini" data-3d-go="precios" type="button">Precio</button>
+              <button class="btn btn-mini" data-3d-go="margen" type="button">Margen</button>
+            </div>
+          </div>
+          <p class="inv-ayuda inv-3d-pista">Arrastra para girar la bodega · pellizca o usa la rueda para acercar · toca una caja para elegirla y abre su ficha con el selector de opciones. El color es el margen y la altura, el stock real.</p>
+        </div>
+      </div>
+
       <!-- ── PASO 1 · ESCANEAR ─────────────────────────────────────────── -->
-      <div class="inv-panel activo" id="invPaso1">
+      <div class="inv-panel" id="invPaso1">
         <div class="inv-scan">
           <div class="inv-camara" id="invCamaraCaja">
             <video id="invVideo" playsinline muted></video>
@@ -3076,11 +3107,27 @@ CREATE INDEX IF NOT EXISTS idx_inv_productos_actualizado
         </footer>
       </div>
 
-      <!-- Hoja de acción flotante: al buscar/seleccionar un producto su ficha
-           y sus acciones aparecen AQUÍ, sin tener que bajar al fondo. -->
-      <div class="inv-hoja-fondo" id="invHojaFondo" hidden></div>
-      <div class="inv-hoja" id="invHoja" hidden role="dialog" aria-modal="true" aria-label="Producto seleccionado">
-        <div id="invHojaCuerpo"></div>
+      <!-- MÓDULO DE PRODUCTO: página completa con selector de opciones
+           (Resumen, Stock, Precios, Márgenes, Ficha). Reemplaza a la hoja
+           flotante de 0.9.76, que se tapaba sobre la vista. -->
+      <div class="inv-prod-fondo" id="invProdFondo" hidden></div>
+      <div class="inv-prod" id="invProd" hidden role="dialog" aria-modal="true" aria-label="Producto">
+        <header class="inv-prod-cab">
+          <button class="inv-prod-x" id="btnInvProdCerrar" type="button" aria-label="Cerrar producto">✕</button>
+          <div class="inv-prod-tit">
+            <strong id="invProdNombre">Producto</strong>
+            <span id="invProdSub">—</span>
+          </div>
+          <button class="btn btn-mini" id="btnInvProdEditar" type="button"><span data-ico="editar" data-ico-tam="13"></span> Editar</button>
+        </header>
+        <nav class="inv-prod-tabs" role="tablist" aria-label="Opciones del producto">
+          <button class="inv-prod-tab activo" role="tab" data-prod-tab="resumen" aria-selected="true" type="button">Resumen</button>
+          <button class="inv-prod-tab" role="tab" data-prod-tab="stock" aria-selected="false" type="button">Stock</button>
+          <button class="inv-prod-tab" role="tab" data-prod-tab="precios" aria-selected="false" type="button">Precios</button>
+          <button class="inv-prod-tab" role="tab" data-prod-tab="margen" aria-selected="false" type="button">Márgenes</button>
+          <button class="inv-prod-tab" role="tab" data-prod-tab="ficha" aria-selected="false" type="button">Ficha</button>
+        </nav>
+        <div class="inv-prod-cuerpo" id="invProdCuerpo"></div>
       </div>
     </section>
 
@@ -3407,6 +3454,11 @@ CREATE INDEX IF NOT EXISTS idx_inv_productos_actualizado
   <script src="inventario.js"></script>
   <script src="inv-buscar.js"></script>
   <script src="inv-lector.js"></script>
+  <!-- Bodega 3D del inventario: Three.js r149 vendorizado (mismo de MercaFabrick)
+       + módulo de producto. Van DESPUÉS de inventario.js: comparten sus utilidades. -->
+  <script src="vendor/three.min.js"></script>
+  <script src="inv-producto.js"></script>
+  <script src="inv-escena3d.js"></script>
   <script src="offline-mapa.js"></script>
   <script src="offline-visor.js"></script>
   <script src="offline-panel.js"></script>

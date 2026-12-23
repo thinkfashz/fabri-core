@@ -2116,7 +2116,9 @@ img.inv-mini { object-fit: cover; }
 /* ── visor de código de barras · barra fija de Productos ──────────────────── */
 .inv-scan-bar {
   position: sticky;
-  top: calc(env(safe-area-inset-top) + 56px);
+  /* Debajo del header (safe+58) y del selector de etapas pegajoso (~45px):
+     106 deja la barra de escaneo visible sin tapar el stepper. */
+  top: calc(env(safe-area-inset-top) + 106px);
   z-index: 12;
   display: flex;
   align-items: center;
@@ -2178,7 +2180,7 @@ img.inv-mini { object-fit: cover; }
   border-radius: 12px;
 }
 @media (prefers-reduced-motion: reduce) { .inv-scan-bar-line { animation: none; opacity: 0.85; } }
-@media (max-height: 640px) { .inv-scan-bar { top: calc(env(safe-area-inset-top) + 52px); } }
+@media (max-height: 640px) { .inv-scan-bar { top: calc(env(safe-area-inset-top) + 100px); } }
 
 /* ==========================================================================
    PULIDO · tarjetas de producto y campos
@@ -3672,51 +3674,289 @@ img.inv-mini { object-fit: cover; }
 /* ── La card del catálogo abre el editor al tocarla ────────────────────── */
 #v-inventario .inv-card-cab { cursor: pointer; }
 
-/* ── Hoja de acción flotante: la ficha del elegido, siempre a la vista ─── */
-/* z-index entre el bottomnav (30) y el toast (50): el toast debe quedar
-   visible por encima cuando se avisa de algo con la hoja abierta. */
-.inv-hoja-fondo {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
-  z-index: 40; backdrop-filter: blur(2px);
+/* ==========================================================================
+   Inventario 0.9.77 · Bodega 3D + módulo de producto + selector pegajoso
+   --------------------------------------------------------------------------
+   La hoja flotante de 0.9.76 desapareció: el producto elegido vive ahora en
+   un MÓDULO completo (#invProd) con selector de opciones en pestañas, y la
+   bodega se ve en 3D (#invPaso0, Three.js). El selector de etapas queda
+   pegajoso bajo la cabecera para cambiar de opción sin subir hasta arriba.
+   ========================================================================== */
+
+/* ── Selector de etapas pegajoso ────────────────────────────────────────── */
+#v-inventario .inv-pasos {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 58px);
+  z-index: 16;
+  background: rgba(8, 9, 10, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
-.inv-hoja {
-  position: fixed; left: 10px; right: 10px;
-  bottom: calc(var(--nav-alto, 74px) + env(safe-area-inset-bottom) + 10px);
-  z-index: 41; max-height: 58vh; overflow-y: auto;
+
+/* ── Bodega 3D ──────────────────────────────────────────────────────────── */
+.inv-3d-caja {
+  border: 1px solid var(--borde, #2A2A2A);
+  border-radius: 16px;
   background: var(--card, #0d0d0d);
-  border: 1px solid var(--borde-fuerte, #333);
-  border-radius: 18px; padding: 14px;
-  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.6);
-  animation: inv-hoja-sube 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  padding: 10px;
 }
-@keyframes inv-hoja-sube {
-  from { transform: translateY(24px); opacity: 0; }
+.inv-3d-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.inv-3d-leyenda {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 10.5px;
+  color: var(--texto-3, #8A8A8A);
+}
+.inv-3d-leyenda span { display: inline-flex; align-items: center; gap: 4px; }
+.inv-3d-punto { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.inv-3d-punto.bueno { background: #4ade80; }
+.inv-3d-punto.justo { background: #fbbf24; }
+.inv-3d-punto.malo { background: #f87171; }
+.inv-3d-punto.vacio { background: #6b7280; }
+.inv-3d-canvas {
+  width: 100%;
+  height: 52vh;
+  min-height: 250px;
+  display: block;
+  border-radius: 12px;
+  background: #070907;
+  touch-action: none;
+}
+.inv-3d-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 9px 11px;
+  border: 1px solid rgba(200, 255, 0, 0.35);
+  border-radius: 12px;
+  background: rgba(200, 255, 0, 0.06);
+}
+.inv-3d-hud[hidden] { display: none; }
+.inv-3d-hud-txt { min-width: 0; }
+.inv-3d-hud-txt b { display: block; font-size: 13px; letter-spacing: -0.01em; }
+.inv-3d-hud-txt span { font-size: 11px; color: var(--texto-3, #8A8A8A); }
+.inv-3d-hud-ops { display: flex; gap: 5px; flex-wrap: wrap; }
+.inv-3d-pista { margin-top: 8px; }
+
+/* ── Módulo de producto (reemplaza a la hoja flotante) ──────────────────── */
+/* z-index entre el bottomnav (30) y el toast (50); el editor (.inv-editor,
+   z-45) se abre ENCIMA del módulo: es el paso siguiente de «Editar». */
+.inv-prod-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 42;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+.inv-prod {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(env(safe-area-inset-top) + 62px);
+  bottom: calc(var(--nav-alto, 68px) + env(safe-area-inset-bottom));
+  z-index: 43;
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo, #0a0a0a);
+  border-top: 1px solid var(--borde-fuerte, #333);
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+  box-shadow: 0 -14px 50px rgba(0, 0, 0, 0.65);
+  animation: inv-prod-sub 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes inv-prod-sub {
+  from { transform: translateY(26px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
-@media (prefers-reduced-motion: reduce) { .inv-hoja { animation: none; } }
-.inv-hoja[hidden], .inv-hoja-fondo[hidden] { display: none; }
-.inv-hoja-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
-.inv-hoja-cab h4 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
-.inv-hoja-cab p { margin: 2px 0 0; font-size: 11px; color: var(--texto-3, #8A8A8A); }
-.inv-hoja-x {
-  background: none; border: 1px solid var(--borde, #2A2A2A); border-radius: 999px;
-  width: 30px; height: 30px; color: var(--texto-2, #C0C0C0); cursor: pointer; flex: 0 0 auto;
+@media (prefers-reduced-motion: reduce) { .inv-prod { animation: none; } }
+.inv-prod[hidden], .inv-prod-fondo[hidden] { display: none; }
+.inv-prod-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 8px;
 }
-.inv-hoja-precio { font-size: 22px; font-weight: 800; color: var(--acento, #C8FF00); font-variant-numeric: tabular-nums; }
-.inv-hoja-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
-.inv-hoja-dato {
-  border: 1px solid var(--borde, #2A2A2A); border-radius: 10px;
-  padding: 7px 9px; background: var(--elevado, #111);
+.inv-prod-x {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--borde, #2A2A2A);
+  background: none;
+  color: var(--texto-2, #C0C0C0);
+  cursor: pointer;
+  flex: 0 0 auto;
 }
-.inv-hoja-dato span {
-  display: block; font-size: 9px; letter-spacing: 0.07em;
-  text-transform: uppercase; color: var(--texto-3, #8A8A8A);
+.inv-prod-tit { flex: 1 1 auto; min-width: 0; }
+.inv-prod-tit strong {
+  display: block;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.inv-hoja-dato b { font-size: 13px; }
-.inv-hoja-dato b.malo { color: #ff8a8a; }
-.inv-hoja-dato b.justo { color: #ffc94d; }
-.inv-hoja-dato b.bueno { color: #6ee7a0; }
-.inv-hoja-acciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-.inv-hoja-acciones .btn { min-height: 40px; font-size: 12px; padding: 0 6px; justify-content: center; }
-.inv-hoja-acciones .btn .inv-ico { flex: 0 0 auto; }
-.inv-hoja-vacio { font-size: 12.5px; color: var(--texto-2, #C0C0C0); line-height: 1.5; }
+.inv-prod-tit span {
+  display: block;
+  font-size: 11px;
+  color: var(--texto-3, #8A8A8A);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inv-prod-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 4px 14px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--borde, #2A2A2A);
+}
+.inv-prod-tabs::-webkit-scrollbar { display: none; }
+.inv-prod-tab {
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--borde, #2A2A2A);
+  background: transparent;
+  color: var(--texto-3, #8A8A8A);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.inv-prod-tab.activo {
+  background: var(--acento, #C8FF00);
+  border-color: var(--acento, #C8FF00);
+  color: #050505;
+}
+.inv-prod-cuerpo {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 10px 14px calc(18px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+.inv-prod-precio { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.inv-prod-precio strong {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--acento, #C8FF00);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.inv-prod-nivel {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid;
+}
+.inv-prod-nivel.bueno { color: #6ee7a0; border-color: rgba(110, 231, 160, 0.4); background: rgba(110, 231, 160, 0.08); }
+.inv-prod-nivel.justo { color: #ffc94d; border-color: rgba(255, 201, 77, 0.4); background: rgba(255, 201, 77, 0.08); }
+.inv-prod-nivel.malo { color: #ff8a8a; border-color: rgba(255, 138, 138, 0.4); background: rgba(255, 138, 138, 0.08); }
+.inv-prod-gauge-caja {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid var(--borde, #2A2A2A);
+  border-radius: 14px;
+  background: var(--elevado, #111);
+}
+.inv-prod-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+.inv-prod-stats-2 { grid-template-columns: repeat(2, 1fr); }
+.inv-prod-stat {
+  border: 1px solid var(--borde, #2A2A2A);
+  border-radius: 10px;
+  padding: 7px 9px;
+  background: var(--card, #0d0d0d);
+  min-width: 0;
+}
+.inv-prod-stat span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--texto-3, #8A8A8A);
+}
+.inv-prod-stat b { font-size: 13.5px; }
+.inv-prod-stat b.malo { color: #ff8a8a; }
+.inv-prod-stat b.bueno { color: #6ee7a0; }
+.inv-prod-cod { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--texto-2, #C0C0C0); }
+.inv-prod-cod .inv-barras { width: 110px; height: 24px; flex: 0 0 auto; }
+.inv-prod-cod span { font-family: var(--mono, monospace); font-size: 11px; }
+.inv-prod-quick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 10px; }
+.inv-prod-quick-1 { grid-template-columns: 1fr; }
+.inv-prod-quick .btn { min-height: 42px; justify-content: center; font-size: 12.5px; }
+.inv-prod-subtit {
+  margin: 14px 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto-3, #8A8A8A);
+}
+.inv-prod-mov-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.inv-prod-form { display: grid; gap: 8px; }
+.inv-prod-form-2 { grid-template-columns: 1fr 1fr; }
+.inv-prod-form .campo { margin-bottom: 0; }
+.inv-prod-alerta {
+  margin: 8px 0;
+  padding: 8px 11px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #ffd98a;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 10px;
+}
+.inv-prod-vacio, .inv-prod-cargando {
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--texto-3, #8A8A8A);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.inv-prod-fichas {
+  display: grid;
+  border: 1px solid var(--borde, #2A2A2A);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.inv-prod-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--borde, #2A2A2A);
+  font-size: 12.5px;
+}
+.inv-prod-fila:last-child { border-bottom: 0; }
+.inv-prod-fila span {
+  color: var(--texto-3, #8A8A8A);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+.inv-prod-fila b { text-align: right; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.inv-prod-peligro { color: #ff9a9a; border-color: rgba(255, 90, 90, 0.4); }
+
+/* ── Ritmo general de las páginas del recorrido ─────────────────────────── */
+#v-inventario .inv-pagina-cab { margin-bottom: 10px; }
+#v-inventario .inv-panel > .inv-lector-fijo { margin: 8px 0; }

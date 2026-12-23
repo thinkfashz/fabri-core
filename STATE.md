@@ -6,7 +6,66 @@
 > `cl.fabrick.core`, crate `fabrick-core`, dominio `forge-core-stock.vercel.app`,
 > repo `thinkfashz/fabri-core`.
 
-Última actualización: 2026-12-11
+Última actualización: 2026-12-23
+
+## Sesión 2026-12-23 · APK 0.9.77: Bodega 3D (Three.js) + módulo de producto
+
+Pedido del usuario (tras dos semanas): «rediseñá toda la página de inventario,
+que tenga su página y selector de opciones, mejorá el diseño completo y la
+hoja flotante ya no será hoja flotante sino un módulo completo con su página
+de uso, interacción 3D (three) con selector de opciones».
+
+- **Módulo de producto** (`inv-producto.js`, nuevo): reemplaza a la hoja
+  flotante de 0.9.76 (`#invHoja` eliminada de HTML, JS y CSS). Página completa
+  (`#invProd`, z-43 entre el bottomnav 30 y el toast 50; el editor z-45 se
+  abre encima) con **selector de opciones en pestañas**:
+  · Resumen: precio grande, medidor SVG, semáforo, stats (costo, ganancia,
+    stock, mínimo, valores), código de barras y accesos rápidos.
+  · Stock: stats + movimiento rápido (−5/−1/+1/+5) y a medida (cantidad,
+    tipo, motivo) vía op `movimiento`, con bitácora y refresco de la ficha.
+  · Precios: op `precios` (mejor/promedio/peor/ahorro + tabla por proveedor),
+    alta de cotizaciones (`precio_agregar`) y «usar mejor precio como costo».
+  · Márgenes: calculadora viva (costo/precio/objetivo/IVA → medidor, markup,
+    precio con IVA, sugerido), «Fijar precio sugerido» (`invMargenFijar`) y
+    «Guardar costo y precio» (`guardar`).
+  · Ficha: todos los campos (código, unidad, proveedor, precios, IVA, origen,
+    sync, etiquetas free, Nutri-Score, notas) + «Editar producto completo»
+    (abre `invEditorAbrir`) y «Borrar» (`invBorrar`).
+  Se abre desde: cards del catálogo (toque = módulo), buscador/escaneo
+  (`invPintarScanInfo2` ahora es puente), tabla de márgenes (nombre = módulo
+  en pestaña Márgenes) y HUD de la Bodega 3D. `InvProducto.refrescar()` se
+  engancla al `listar` de `invRefrescar` para re-pintar tras cada cambio.
+- **Bodega 3D** (`inv-escena3d.js`, nuevo + `vendor/three.min.js` r149
+  vendorizado desde MercaFabrick, 608 KB): opción 0 del recorrido y primera
+  por defecto (`INV.paso = 0`, `invIniciar` ya no hace `|| 1`). Una caja
+  (InstancedMesh, un draw call) por producto ordenado por categoría, color =
+  semáforo de margen (verde/ámbar/rojo/gris sin datos), altura y ancho
+  proporcionales al stock real. Órbita con punteros (arrastre), zoom (rueda y
+  pellizco), tap con Raycaster → selección (caja blanca) → HUD con nombre,
+  precio/stock/margen y botones que abren el módulo en la pestaña elegida.
+  Giro automático suave salvo `prefers-reduced-motion`; bucle pausado con
+  pestaña oculta; dpr ≤ 2; WebGL que no arranca → mensaje honesto y el resto
+  del inventario sigue vivo; `destruir()` reemplaza el canvas (contexto
+  perdido) y se llama desde `invSalir`.
+- **Selector de etapas pegajoso** (`#v-inventario .inv-pasos` sticky a
+  safe+58, z-16, fondo con blur) y barra de escaneo del paso 2 bajada a
+  safe+106 para no solaparse; «Bodega 3D» con icono caja entra como primera
+  píldora (`data-inv-paso="0"`); `invPaginaMontar` etiqueta la opción 0 como
+  «Bodega 3D» (no «Etapa 0») y `INV_PASOS_META[0]` explica uso y controles.
+- **Limpieza**: fuera `invHojaCerrar/invHojaMostrar/engancharHojaCerrar/
+  invMovimientoRepintar` y sus ~90 líneas de CSS; `invCarritoAgregar` ya
+  recibe el código forzado en todos los llamadores (fix de 0.9.76).
+- Version 0.9.77 / versionCode 92, misma firma (instala encima).
+
+Verificado: `node --check` en los tres JS; script de consistencia id/html/css/
+data-attributes (un único aviso falso positivo: `invPaso0` se construye como
+`"invPaso"+n`); Three.js servido por `ActivosWeb` (rutas anidadas + MIME js).
+Node de Termux sigue roto (libicui18n.so.79): se usa `/usr/bin/node` v22.
+
+Pendiente de probar en el teléfono: WebGL real en la WebView (MercaFabrick lo
+usa sin problemas, misma engine), peso del APK (+608 KB del vendor), gestos de
+órbita/pellizco y el flujo card→módulo→editor→guardar→refresco.
+
 
 ## Sesión 2026-12-11 (b) · APK 0.9.76: inventario denso y accionable (capturas del usuario)
 
