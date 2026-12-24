@@ -6,7 +6,40 @@
 > `cl.fabrick.core`, crate `fabrick-core`, dominio `forge-core-stock.vercel.app`,
 > repo `thinkfashz/fabri-core`.
 
-Última actualización: 2026-12-23
+Última actualización: 2026-12-24
+
+## Sesión 2026-12-24 · APK 0.9.81: especificación de diseño única (seis sistemas)
+
+Pedido: estudiar Apple HIG (referencia principal de usabilidad/accesibilidad),
+Material 3, Fluent 2, Carbon, Atlassian y Ant Design; comparar espaciado,
+cuadrícula, tipografía y adaptable; crear UNA especificación coherente sin
+mezclar escalas incompatibles; aplicarla y revisar la interfaz.
+
+- **Fuentes**: Fluent 2, Atlassian y Ant Design se leyeron completos vía fetch.
+  Apple HIG, Material 3 y Carbon son sitios JS (devolvieron vacío/404/timeout);
+  sus reglas se resumen desde sus estándares publicados (44 pt y Dynamic Type
+  de Apple; clases de ventana y base 4 de Material; tokens de 2 px y grid de
+  16 columnas de Carbon). Quedó declarado en la spec.
+- **Spec creada** (`docs/DISENO.md`): tabla comparativa de los seis; decisión
+  única = **rampa de 4 px de Fluent sin las excepciones 2/6/10 de iconos**
+  (Atlassian/Ant en base 8 quedan como subconjunto válido; Carbon en pasos de
+  2 se rechaza). Cuadrícula: una columna móvil, márgenes 16→24 desde 600 y
+  contenido ≤880 px centrado desde 840. Tipografía: escala `--tipo-*`
+  (11/12/14/16/18/20/24, nunca <11). Accesibilidad HIG: targets ≥44, contraste
+  ≥4,5:1, foco visible, reduced-motion. Radios en escala única 4/8/12/16/20.
+- **Aplicado en `app.css`**: tokens `--sp-*` (0–80 en pasos de 4) y `--tipo-*`;
+  `--r-sm/md/lg` alineados a 8/12/16 (+`--r-xl` 20); botón base con
+  `min-height:44px` y padding `--sp-3/--sp-4`; `main` con ancho máximo 880 px
+  ≥840; paddings/márgenes/gaps literales 14→16 y 11→12 normalizados en la
+  hoja global.
+- **Auditoría de coherencia**: script sobre las hojas del sistema — 1.178
+  valores de espaciado fuera de la rampa en total (~970 en hojas de módulos
+  antiguos, ~200 chicos en app.css: gaps de 6/10 px en componentes densos).
+  La spec deja la regla de consumo (tokens en todo bloque nuevo o tocado;
+  normalizar al editar) porque una purga mecánica de 1.178 valores en
+  4.400 líneas heredadas arriesga regresiones — se hace incremental por módulo.
+- Version 0.9.81 / versionCode 96, misma firma (instala encima).
+
 
 ## Sesión 2026-12-23 (d) · APK 0.9.80: opciones a la vista + visor de escáner 3D centrado
 

@@ -35,12 +35,48 @@
   --error: #f87171;
   --info: #60a5fa;
 
-  /* geometría · radios del brand */
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 20px;
+  /* geometría · radios del brand (escala única: ver docs/DISENO.md) */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-full: 999px;
+  /* espaciado · UNA sola rampa de 4 px (Fluent 2, sin excepciones 2/6/10).
+     Todo margin/padding/gap nuevo usa estos tokens — nunca valores sueltos. */
+  --sp-0: 0;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+  --sp-9: 36px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-14: 56px;
+  --sp-16: 64px;
+  --sp-20: 80px;
   --esp: 16px;
   --nav-alto: 68px;
+
+  /* tipografía · escala única (HIG/Dynamic Type adaptada a WebView) */
+  --tipo-caption: 11px;
+  --tipo-small: 12px;
+  --tipo-body: 14px;
+  --tipo-body-lg: 16px;
+  --tipo-title: 18px;
+  --tipo-title-lg: 20px;
+  --tipo-display: 24px;
+  --lh-caption: 16px;
+  --lh-small: 16px;
+  --lh-body: 20px;
+  --lh-body-lg: 24px;
+  --lh-title: 24px;
+  --lh-title-lg: 28px;
+  --lh-display: 32px;
 
   /* radios FORGE CORE STOCK PRO (12px) */
   --fb-radio-boton: 12px;
@@ -315,7 +351,19 @@ html, body {
 /* ---------- estructura de vistas ---------- */
 main {
   padding: var(--esp);
-  padding-bottom: calc(var(--nav-alto) + env(safe-area-inset-bottom) + 22px);
+  padding-bottom: calc(var(--nav-alto) + env(safe-area-inset-bottom) + var(--sp-5));
+}
+
+/* Ventana expandida (Material ≥840): el contenido se centra con ancho máximo
+   en vez de estirarse a todo el ancho. Márgenes de página suben a --sp-6. */
+@media (min-width: 840px) {
+  main {
+    max-width: 880px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
 }
 
 .vista { display: none; animation: aparecer 0.18s ease-out; }
@@ -327,7 +375,7 @@ main {
 }
 
 .cab-vista h2 { margin: 4px 0 4px; font-size: 22px; letter-spacing: -0.02em; }
-.cab-vista p { margin: 0 0 14px; color: var(--texto-2); font-size: 13px; }
+.cab-vista p { margin: 0 0 16px; color: var(--texto-2); font-size: 13px; }
 
 /* ---------- hero ---------- */
 .hero {
@@ -368,7 +416,7 @@ main {
   background: var(--card);
   border: 1px solid var(--borde);
   border-radius: var(--r-md);
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -396,17 +444,20 @@ main {
   background: var(--elevado);
   color: var(--texto);
   font-family: inherit;
-  font-size: 13px;
+  /* Accesibilidad (HIG): objetivo táctil mínimo de 44 px de alto */
+  min-height: 44px;
+  font-size: var(--tipo-body);
+  line-height: var(--lh-body);
   font-weight: 600;
-  padding: 11px 14px;
-  border-radius: 12px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
   cursor: pointer;
   transition: transform 0.08s ease, background 0.15s ease;
 }
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.38; cursor: not-allowed; }
 .btn-primario { background: var(--acento); color: #050505; border-color: var(--acento); }
-.btn-icono { padding: 8px 11px; }
+.btn-icono { padding: 8px 12px; }
 .btn-peligro { border-color: rgba(248,113,113,0.4); color: var(--error); }
 
 /* ---------- inputs ---------- */
@@ -418,7 +469,7 @@ main {
   color: var(--texto);
   font-family: inherit;
   font-size: 13px;
-  padding: 11px 12px;
+  padding: 12px 12px;
   border-radius: 12px;
 }
 .input:focus { outline: none; border-color: var(--acento); }
@@ -461,7 +512,7 @@ main {
   background: var(--card);
   border: 1px solid var(--borde);
   border-radius: var(--r-md);
-  padding: 14px;
+  padding: 16px;
 }
 .item-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .item h4 { margin: 0 0 3px; font-size: 15px; letter-spacing: -0.01em; }
@@ -553,7 +604,7 @@ main {
 }
 
 /* ---------- consola ---------- */
-.consola-bloque { padding: 14px; }
+.consola-bloque { padding: 16px; }
 .terminal {
   margin-top: 10px;
   height: 300px;
@@ -621,7 +672,7 @@ main {
   background: linear-gradient(180deg, rgba(200,245,66,0.06), rgba(200,245,66,0.02));
   border: 1px solid rgba(200,245,66,0.22);
   border-radius: var(--r-md);
-  padding: 14px;
+  padding: 16px;
   margin-bottom: 14px;
 }
 .aviso strong { display: block; color: var(--acento); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
@@ -694,7 +745,7 @@ main {
   overflow-y: auto;
   background: var(--bg-alt);
   border-right: 1px solid var(--borde-fuerte);
-  padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 18px);
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 18px);
   animation: entrar-drawer 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .drawer[hidden] { display: none; }
@@ -803,7 +854,7 @@ body.drawer-abierto { overflow: hidden; }
   border: 1px solid var(--borde-fuerte);
   color: var(--texto);
   font-size: 12.5px;
-  padding: 11px 16px;
+  padding: 12px 16px;
   border-radius: 12px;
   max-width: 88vw;
   text-align: center;
@@ -965,7 +1016,7 @@ body.drawer-abierto { overflow: hidden; }
 /* ---------- panel de ajustes ---------- */
 .chat-config {
   margin: 0 0 10px;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--borde);
   border-radius: 14px;
   background: var(--card);
@@ -1091,7 +1142,7 @@ body.drawer-abierto { overflow: hidden; }
   color: var(--acento);
 }
 .mensaje .burbuja h1, .mensaje .burbuja h2, .mensaje .burbuja h3 {
-  margin: 14px 0 6px; font-size: 15px; line-height: 1.3;
+  margin: 16px 0 6px; font-size: 15px; line-height: 1.3;
 }
 .mensaje .burbuja ul, .mensaje .burbuja ol { margin: 0 0 10px; padding-left: 20px; }
 .mensaje .burbuja li { margin: 3px 0; }
@@ -1134,7 +1185,7 @@ body.drawer-abierto { overflow: hidden; }
 .code-bloque-cab button:hover { color: var(--acento); background: rgba(255,255,255,0.05); }
 .code-bloque pre {
   margin: 0;
-  padding: 11px 12px;
+  padding: 12px 12px;
   overflow-x: auto;
   font-family: var(--mono);
   font-size: 12px;
@@ -1211,7 +1262,7 @@ body.drawer-abierto { overflow: hidden; }
 }
 .chat-sugerencias button {
   text-align: left;
-  padding: 11px 13px;
+  padding: 12px 13px;
   border: 1px solid var(--borde);
   border-radius: 11px;
   background: var(--card);
@@ -1237,7 +1288,7 @@ body.drawer-abierto { overflow: hidden; }
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  padding: 6px 6px 6px 14px;
+  padding: 6px 6px 6px 16px;
   border: 1px solid rgba(255,255,255,0.10);
   border-radius: 26px;
   background: #212121;
@@ -1482,7 +1533,7 @@ body.drawer-abierto { overflow: hidden; }
   border-radius: 12px;
   background: var(--card);
   color: var(--texto);
-  padding: 11px 12px;
+  padding: 12px 12px;
 }
 .sql-tabla-item:active {
   border-color: rgba(200,245,66,0.4);
@@ -1544,7 +1595,7 @@ body.drawer-abierto { overflow: hidden; }
 .sql-tabla tr:last-child td { border-bottom: 0; }
 .sql-tabla td.num { color: var(--info); font-variant-numeric: tabular-nums; }
 .sql-null { color: var(--texto-3); font-style: italic; }
-.sql-vacio { padding: 14px; text-align: center; color: var(--texto-3); font-size: 12px; }
+.sql-vacio { padding: 16px; text-align: center; color: var(--texto-3); font-size: 12px; }
 
 .sql-entrada {
   font-family: var(--mono);
@@ -1646,7 +1697,7 @@ body.drawer-abierto { overflow: hidden; }
   margin-bottom: 8px;
 }
 .conx-item-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
-.conx-item-acciones .btn { font-size: 11.5px; padding: 7px 11px; }
+.conx-item-acciones .btn { font-size: 11.5px; padding: 7px 12px; }
 .conx-pill {
   font-size: 10px;
   font-weight: 700;
@@ -1786,7 +1837,7 @@ body.login-abierto { overflow: hidden; }
   max-width: 390px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .login-marca {
@@ -1846,7 +1897,7 @@ body.login-abierto { overflow: hidden; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px 10px;
+  padding: 12px 16px 10px;
   border-bottom: 1px solid rgba(200, 255, 0, 0.16);
 }
 .id-et {
@@ -1870,7 +1921,7 @@ body.login-abierto { overflow: hidden; }
   display: grid;
   grid-template-columns: 96px 1fr;
   gap: 12px;
-  padding: 14px;
+  padding: 16px;
   align-items: start;
 }
 
@@ -2058,7 +2109,7 @@ body.login-abierto { overflow: hidden; }
 .barcode-full {
   position: relative;
   z-index: 1;
-  margin: 0 14px 14px;
+  margin: 0 16px 16px;
   padding: 8px 10px 6px;
   border-radius: 6px;
   border: 1px solid rgba(200, 255, 0, 0.22);
@@ -2348,7 +2399,7 @@ body.login-abierto { overflow: hidden; }
   height: 96px;
   display: grid;
   place-items: center;
-  margin: 0 auto 14px;
+  margin: 0 auto 16px;
   border-radius: 24px;
   border: 1px solid rgba(200, 255, 0, 0.22);
   background:
@@ -2398,7 +2449,7 @@ body.login-abierto { overflow: hidden; }
 .id-tarjeta {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding: 16px;
   margin-bottom: 14px;
   border: 1px solid var(--borde);
@@ -2987,7 +3038,7 @@ input[type="range"]:active { opacity: 0.9; }
   display: grid;
   gap: 2px;
   margin-top: 10px;
-  padding: 9px 11px;
+  padding: 9px 12px;
   border: 1px solid var(--borde);
   border-radius: 10px;
   background: linear-gradient(135deg, rgba(200, 245, 66, 0.06), transparent 65%);
@@ -3003,7 +3054,7 @@ input[type="range"]:active { opacity: 0.9; }
 
 /* preset del modelo */
 .chat-preset {
-  padding: 11px 12px;
+  padding: 12px 12px;
   margin-bottom: 12px;
   border: 1px solid rgba(200, 245, 66, 0.22);
   border-radius: 11px;
@@ -3053,7 +3104,7 @@ input[type="range"]:active { opacity: 0.9; }
   left: 0;
   bottom: calc(100% + 8px);
   width: min(260px, 78vw);
-  padding: 9px 11px;
+  padding: 9px 12px;
   border-radius: 10px;
   border: 1px solid var(--borde);
   background: #171717;
@@ -3100,7 +3151,7 @@ input[type="range"]:active { opacity: 0.9; }
   gap: 8px;
 }
 .chat-dato {
-  padding: 10px 11px;
+  padding: 10px 12px;
   border: 1px solid var(--borde);
   border-radius: 11px;
   background: var(--card);
@@ -3161,7 +3212,7 @@ input[type="range"]:active { opacity: 0.9; }
   align-items: stretch;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px;
+  padding: 16px;
   margin-bottom: 12px;
   border: 1px solid var(--borde);
   border-radius: var(--r-md, 12px);
@@ -3508,7 +3559,7 @@ input[type="range"]:active { opacity: 0.9; }
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-bottom: 1px solid var(--borde, #2A2A2A);
 }
 .chat-hoja-cab b { font-size: 15px; letter-spacing: -0.01em; }
@@ -3532,7 +3583,7 @@ input[type="range"]:active { opacity: 0.9; }
 .chat-hoja-item {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   padding: 10px 12px;
   border-radius: 14px;
   border: 1px solid transparent;
@@ -3649,7 +3700,7 @@ body.menu-abierto .drawer-luz { display: block; }
 /* Ítems: texto siempre 100 % opaco y contraste alto. */
 .nav-drawer {
   gap: 12px;
-  padding: 11px 12px;
+  padding: 12px 12px;
   border-radius: 14px;
   font-size: 14.5px;
   font-weight: 600;
