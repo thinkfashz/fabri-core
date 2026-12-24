@@ -8,6 +8,32 @@
 
 Última actualización: 2026-12-24
 
+## Sesión 2026-12-24 (b) · APK 0.9.82: tokens Material 3 verificados (doc oficial)
+
+El usuario aportó la documentación oficial de Material 3 en Compose
+(developer.android.com), que faltaba en el estudio de la 0.9.81 (la página de
+M3 devolvía vacío por ser JS). Se incorporó a `docs/DISENO.md` y a los tokens:
+
+- **Escala tipográfica M3 oficial** (display/headline/title/body/label):
+  labelSmall 11/16, bodySmall 12/16, bodyMedium 14/20, bodyLarge y
+  titleMedium 16/24, titleLarge 22/28, headlineSmall 24/32. Mapeada a
+  `--tipo-*`: caption=labelSmall, small=bodySmall, body=bodyMedium,
+  body-lg=bodyLarge, title-lg sube de 20 a **22/28** (titleLarge).
+- **Formas M3**: extraSmall 4 · small 8 · medium 12 · large 16 · extraLarge
+  24 — calzan exacto con `--r-xs/sm/md/lg`; `--r-xl` sube de 20 a **24**.
+- **Roles de color M3** en `app.css` (tema oscuro): primario lima
+  (`--primary`/`--on-primary` #050505), contenedores tonales oscuros con su
+  `on-*` (primary-container #223300 / on #D9FF7A; secondary y tertiary
+  análogos), superficies `--surface`/`--surface-variant` con `on-surface` y
+  `on-surface-variant`. Regla M3 incorporada a la spec: texto siempre sobre
+  su `on-*`; énfasis por tono sobre sombra en oscuro.
+- **Navegación por tamaño** (M3): barra inferior ≤5 destinos en compacto (ya
+  cumplida), riel en mediano apaisado y cajón desde expandido (futuro ≥840).
+- Nueva §2.7 en `docs/DISENO.md`; la nota de fuentes ya no lista a Material
+  como «resumido de memoria» sino leído desde la doc oficial aportada.
+- Version 0.9.82 / versionCode 97, misma firma (instala encima).
+
+
 ## Sesión 2026-12-24 · APK 0.9.81: especificación de diseño única (seis sistemas)
 
 Pedido: estudiar Apple HIG (referencia principal de usabilidad/accesibilidad),

@@ -35,12 +35,31 @@
   --error: #f87171;
   --info: #60a5fa;
 
+  /* roles de color Material 3 · tema oscuro (docs/DISENO.md §2.7):
+     primario = lima de marca; pares on-* garantizan contraste ≥4,5:1 */
+  --primary: var(--acento);
+  --on-primary: #050505;
+  --primary-container: #223300;
+  --on-primary-container: #D9FF7A;
+  --secondary: var(--fb-color-lima-alt);
+  --on-secondary: #050505;
+  --secondary-container: #1A2400;
+  --on-secondary-container: #C6FF4D;
+  --tertiary: var(--info);
+  --on-tertiary: #050505;
+  --tertiary-container: #12233d;
+  --on-tertiary-container: #A8C8FF;
+  --surface: var(--card);
+  --surface-variant: var(--elevado);
+  --on-surface: var(--texto);
+  --on-surface-variant: var(--texto-3);
+
   /* geometría · radios del brand (escala única: ver docs/DISENO.md) */
   --r-xs: 4px;
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
-  --r-xl: 20px;
+  --r-xl: 24px;
   --r-full: 999px;
   /* espaciado · UNA sola rampa de 4 px (Fluent 2, sin excepciones 2/6/10).
      Todo margin/padding/gap nuevo usa estos tokens — nunca valores sueltos. */
@@ -68,7 +87,7 @@
   --tipo-body: 14px;
   --tipo-body-lg: 16px;
   --tipo-title: 18px;
-  --tipo-title-lg: 20px;
+  --tipo-title-lg: 22px;
   --tipo-display: 24px;
   --lh-caption: 16px;
   --lh-small: 16px;

@@ -8,7 +8,10 @@
 
 Fuentes consultadas (diciembre de 2026):
 Apple HIG · Material Design 3 · Fluent 2 · IBM Carbon · Atlassian · Ant Design.
-Fluent 2, Atlassian y Ant Design se leyeron completos; Apple, Material y Carbon
+Fluent 2, Atlassian y Ant Design se leyeron completos vía web. Material 3 se
+leyó desde la documentación oficial de Android Developers (Jetpack Compose /
+Material Design 3, aportada por el usuario el 24-12-2026): escala tipográfica,
+formas, roles de color y navegación citados en §2.3 y §2.7. Apple HIG y Carbon
 son sitios JavaScript (devolvieron vacío/timeout en consulta automática), así
 que sus reglas se resumen desde sus estándares publicados conocidos.
 
@@ -79,10 +82,13 @@ Reglas:
 
 - Pila del sistema: `-apple-system, system-ui, Roboto…` (SF en iPhone, Roboto
   en Android; Inter solo si se empaqueta de verdad, hoy es fallback declarado).
-- Escala única (tokens `--tipo-*`): caption 11/16 · small **12/16** · **body
-  14/20** · body-lg 16/24 · title 18/24 · title-lg 20/28 · display 24/32.
-  Nada de 10, 10.5, 11.5, 12.5, 13.5, 15… (la auditoría 0.9.81 lista los
-  heredados y se normalizan al tocarlos).
+- Escala única (tokens `--tipo-*`), alineada con la escala oficial de
+  Material 3 (display/headline/title/body/label; verificada en la doc de
+  Compose): labelSmall **11/16** = caption · bodySmall **12/16** = small ·
+  bodyMedium **14/20** = body · bodyLarge/titleMedium **16/24** = body-lg ·
+  titleSmall 14/20 medio · titleLarge **22/28** = title-lg · headlineSmall
+  **24/32** = display. Nada de 10, 10.5, 11.5, 12.5, 13.5, 15… (la auditoría
+  0.9.81 lista los heredados y se normalizan al tocarlos).
 - **Nunca bajar de 11 px** (eyebrows incluidos) y respetar el tamaño del sistema:
   la app usa px fijos en WebView, así que el mínimo legible manda.
 - Pesos: 400 normal, 600 énfasis, 700–800 solo títulos y cifras clave.
@@ -125,6 +131,29 @@ Reglas:
 | Tabla | Cabecera pegajosa, números a la derecha tabulares, filas `--sp-2` de alto |
 | Pestañas de etapa | Subrayado lima 2 px, alto ≥44, especiado `--sp-4` entre grupos |
 | Hoja/módulo | Cabecera fija + cuerpo scrolleable + **pie fijo de acciones** ≥44 |
+
+### 2.7 Color y navegación Material 3 (tema oscuro de la casa)
+
+- **Roles, no colores sueltos**: primario lima de marca sobre `#050505`
+  (`--on-primary`), contenedores tonales oscuros (`--primary-container`
+  `#223300` con `--on-primary-container` `#D9FF7A`), secundario lima-alt,
+  terciario azul de información, y superficies `--surface` /
+  `--surface-variant` con sus `on-*`. Regla M3: texto siempre sobre su `on-*`;
+  nunca mezclar contenedores cruzados (tertiary-container con primary-container
+  = contraste pobre, ejemplo oficial).
+- **Énfasis por tono, no por sombra**: la elevación tonal separa superficies
+  en modo oscuro (como ya hace el diseño plano de 0.9.78); la sombra queda
+  solo para elementos flotantes sobre la página.
+- **Énfasis de acción decreciente** (M3): FAB extendido > botón relleno >
+  botón con borde > botón de texto. En esta app: acción primaria lima sólida,
+  secundarias con borde, terciarias como texto.
+- **Navegación por tamaño** (M3): barra inferior hasta 5 destinos en compacto
+  (la app ya usa 5), riel lateral en mediano/landscape apaisado y cajón
+  permanente desde expandido. En WebView el riel/cajón son trabajo futuro de
+  ≥840 px; la barra inferior actual ya cumple la regla compacta.
+- **Formas M3**: extraSmall 4 · small 8 · medium 12 · large 16 · extraLarge 24
+  — son exactamente `--r-xs/sm/md/lg/xl` de esta spec (0.9.82 alinea `--r-xl`
+  a 24 y `--tipo-title-lg` a 22/28 según la escala oficial).
 
 ## 3 · Auditoría de coherencia (0.9.81)
 
