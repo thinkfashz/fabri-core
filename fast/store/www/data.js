@@ -137,28 +137,45 @@
     ]
   };
 
-  /* ── Dibujo SVG de la zapatilla (ilustración propia, sin fotos externas) ── */
+  /* ── Dibujo SVG de la zapatilla (ilustración propia, sin fotos externas) ──
+     Silueta de runner baja de perfil: puntera baja a la derecha, pendiente de
+     cordones hacia la lengüeta, collar trasero alto y suela con entresuela.
+     El colorway cambia upper/accent/sole/fondo sin tocar la forma. */
   var dibujar = function (p, cw) {
     var c = p.colorways[cw] || p.colorways[0];
     if (p.tipo === "sandalia") {
-      return '<svg viewBox="0 0 320 170" role="img" aria-label="' + p.nombre + '">' +
-        '<path d="M16 118 C90 142 226 144 304 116 L306 134 C222 160 88 158 18 136 Z" fill="' + c.sole + '" stroke="rgba(20,20,20,.18)"/>' +
-        '<path d="M84 66 C146 28 228 28 268 74 L252 96 C204 60 142 60 100 92 Z" fill="' + c.upper + '"/>' +
-        '<rect x="150" y="52" width="34" height="18" rx="6" fill="' + c.accent + '"/>' +
-        '<path d="M30 126 C96 146 214 146 292 124" fill="none" stroke="' + c.accent + '" stroke-width="3" opacity=".65"/>' +
+      return '<svg viewBox="0 0 340 180" role="img" aria-label="' + p.nombre + '">' +
+        '<ellipse cx="172" cy="152" rx="150" ry="10" fill="rgba(20,20,20,.10)"/>' +
+        '<path d="M14 124 C90 150 240 152 326 122 L328 142 C242 168 92 166 16 146 Z" fill="' + c.sole + '" stroke="rgba(20,20,20,.18)"/>' +
+        '<path d="M78 78 C132 34 224 30 274 78 L258 102 C212 64 142 62 96 100 Z" fill="' + c.upper + '"/>' +
+        '<rect x="158" y="52" width="36" height="20" rx="7" fill="' + c.accent + '"/>' +
+        '<path d="M28 134 C100 156 232 156 314 130" fill="none" stroke="' + c.accent + '" stroke-width="3" opacity=".55" stroke-dasharray="8 6"/>' +
         "</svg>";
     }
-    return '<svg viewBox="0 0 320 170" role="img" aria-label="' + p.nombre + '">' +
-      '<path d="M14 128 C84 150 224 152 306 124 L308 142 C222 164 86 162 16 144 Z" fill="' + c.sole + '" stroke="rgba(20,20,20,.18)"/>' +
-      '<path d="M22 126 C50 90 98 62 152 48 L198 34 C208 58 218 76 240 94 C264 113 292 118 304 122 C306 134 294 138 248 140 L54 142 C30 142 18 136 22 126 Z" fill="' + c.upper + '"/>' +
-      '<path d="M240 94 C264 113 292 118 304 122 C306 134 294 138 248 140 L212 140 C228 124 236 108 240 94 Z" fill="' + c.accent + '" opacity=".16"/>' +
-      '<ellipse cx="152" cy="52" rx="36" ry="11" fill="rgba(20,20,20,.20)"/>' +
-      '<path d="M198 34 L218 46 L208 70 L188 56 Z" fill="' + c.accent + '"/>' +
-      '<path d="M84 118 C142 92 212 78 274 62 C222 104 158 128 100 128 Z" fill="' + c.accent + '"/>' +
-      '<g stroke="rgba(255,255,255,.85)" stroke-width="4" stroke-linecap="round">' +
-        '<path d="M158 62 L182 70"/><path d="M166 76 L190 84"/><path d="M176 90 L198 98"/>' +
+    return '<svg viewBox="0 0 340 180" role="img" aria-label="' + p.nombre + '">' +
+      '<ellipse cx="172" cy="158" rx="152" ry="10" fill="rgba(20,20,20,.10)"/>' +
+      // entresuela + suela
+      '<path d="M16 136 C92 158 242 158 324 128 L326 146 C242 170 94 168 18 150 Z" fill="' + c.sole + '" stroke="rgba(20,20,20,.18)"/>' +
+      '<path d="M20 150 C96 168 240 168 324 143 L326 152 C242 176 96 176 20 158 Z" fill="' + c.accent + '" opacity=".28"/>' +
+      // cuerpo superior (runner baja de perfil, mira a la derecha)
+      '<path d="M28 132 C34 104 58 70 94 48 C110 38 128 34 141 40 C150 44 154 52 160 60 ' +
+        'C178 80 216 98 254 110 C282 119 304 122 314 126 C317 137 306 143 258 145 L62 147 C36 147 24 141 28 132 Z" fill="' + c.upper + '"/>' +
+      // talón trasero sombreado
+      '<path d="M28 132 C34 104 58 70 94 48 C104 83 108 112 106 146 L62 147 C36 147 24 141 28 132 Z" fill="rgba(20,20,20,.10)"/>' +
+      // puntera
+      '<path d="M254 110 C282 119 304 122 314 126 C317 137 306 143 258 145 L224 145 C240 132 250 120 254 110 Z" fill="rgba(20,20,20,.12)"/>' +
+      // abertura del pie (collar)
+      '<ellipse cx="128" cy="50" rx="30" ry="9" fill="rgba(20,20,20,.26)" transform="rotate(-8 128 50)"/>' +
+      // lengüeta
+      '<path d="M172 56 L188 28 L208 38 L196 68 C188 64 179 60 172 56 Z" fill="' + c.accent + '"/>' +
+      // franja lateral (swoosh genérico contenido, no llega a la punta)
+      '<path d="M88 120 C146 94 216 82 278 68 C224 108 160 128 102 130 Z" fill="' + c.accent + '"/>' +
+      // cordones sobre la pendiente
+      '<g stroke="rgba(255,255,255,.92)" stroke-width="5" stroke-linecap="round">' +
+        '<path d="M164 64 L188 72"/><path d="M174 80 L198 88"/><path d="M186 96 L208 104"/>' +
       "</g>" +
-      '<path d="M26 134 C96 150 216 150 298 130" fill="none" stroke="' + c.accent + '" stroke-width="2.5" opacity=".5" stroke-dasharray="7 6"/>' +
+      // costura de la entresuela
+      '<path d="M24 140 C98 160 238 160 318 134" fill="none" stroke="' + c.accent + '" stroke-width="2.5" opacity=".55" stroke-dasharray="8 6"/>' +
       "</svg>";
   };
 

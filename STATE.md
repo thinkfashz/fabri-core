@@ -8,6 +8,40 @@
 
 Última actualización: 2026-12-24
 
+## Sesión 2026-12-24 (d) · FabrickStore 1.1.0: motion Apple, visor de compra fijo y zapatilla redibujada
+
+Pedido con capturas del teléfono de la 1.0.0: mejorar diseño/estilo, hacerlo
+más app móvil, agregar animación/transiciones y mejor tipografía
+(@apple-design cargada).
+
+- **Zapatilla SVG redibujada** (`data.js`): la silueta anterior se leía como
+  un sombrero geométrico (domo + hoja negra + cuadrado flotante). Nueva
+  silueta runner baja de perfil: puntera, pendiente de cordones, lengüeta,
+  collar con abertura, talón sombreado, franja lateral contenida y entresuela
+  con costura. La sandalia suma elipse de sombra y hebilla.
+- **Barra inferior tapaba el Add to Cart**: `.fs-bottomnav` tiene
+  `display:grid`, que le ganaba al atributo `hidden` en el detalle. Fix:
+  `.fs-bottomnav[hidden]{display:none!important}` + barra de compra pegajosa
+  translúcida en el detalle (cantidad + Add to Cart siempre a la vista).
+- **Motion Apple Design** (`components.css`/`screens.css` bloque 1.1.0 +
+  `app.js`): transiciones direccionales entre vistas (avanzar desde la
+  derecha, retroceder desde la izquierda; solo transform/opacity,
+  interrumpibles), respuesta en pointer-down (`.fs-press`), latido del
+  corazón al marcar favorito, pop del badge al agregar, entrada escalonada
+  de tarjetas solo la primera vez (`.sin-anim`), flotación suave del hero
+  (splash/promo/nosotros) y fundido al cambiar de colorway.
+- **Materiales**: topbars y bottom nav translúcidos (blur+saturate, hairline),
+  safe-area superior en el contenido y overscroll contenido.
+- **Tipografía**: tracking negativo y leading inverso al tamaño en titulares
+  (arregla el solape «More Than a Store. / Una forma de vestir.» de Nosotros).
+- Todo el motion extra se apaga con `prefers-reduced-motion`.
+- Version FabrickStore 1.1.0 / versionCode 2.
+
+Verificado: `node --check` y consistencia de ids. Pendiente en el teléfono:
+el aspecto final del nuevo dibujo por colorway y la sensación de las
+transiciones direccionales con el pulgar.
+
+
 ## Sesión 2026-12-24 (c) · FabrickStore 1.0.0: tienda nueva pantalla por pantalla
 
 Pedido: con las normas de diseño (DISENO.md/M3) y los componentes de Rust/UI

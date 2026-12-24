@@ -374,3 +374,82 @@
 .fs-mapa-pin b { display: block; margin-top: var(--sp-1); font-size: var(--tipo-small); }
 .fs-contacto-dir { margin-top: var(--sp-4); font-size: var(--tipo-body); }
 .fs-contacto-dir span { display: block; font-size: var(--tipo-small); color: var(--on-surface-variant); margin-top: 2px; }
+
+/* ==========================================================================
+   FabrickStore 1.1.0 · pantallas: chrome fijo, motion direccional, flotación
+   ========================================================================== */
+
+/* Área segura superior + overscroll contenido (sensación de app nativa) */
+.fs-main {
+  padding-top: calc(var(--sp-3) + env(safe-area-inset-top));
+  overscroll-behavior-y: contain;
+}
+
+/* Transiciones entre pantallas: la entrante surge desde la dirección de
+   navegación (espacialmente consistente, interrumpible — solo transform/
+   opacity, sin bloquear input). La clase la pone app.js según avance/retroceso. */
+.fs-vista.entra { animation: fs-entra-der 340ms var(--curva) both; }
+.fs-vista.atras { animation: fs-entra-izq 340ms var(--curva) both; }
+@keyframes fs-entra-der {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fs-entra-izq {
+  from { opacity: 0; transform: translateX(-26px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Topbar pegajosa con material translúcido */
+.fs-topbar {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + var(--sp-2));
+  z-index: 30;
+  background: rgba(247, 243, 236, 0.82);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-radius: var(--r-md);
+}
+
+/* Detalle: barra de compra fija abajo (cantidad + Add to Cart siempre visibles) */
+.fs-det-acciones {
+  position: sticky;
+  bottom: var(--sp-2);
+  z-index: 20;
+  background: rgba(255, 253, 249, 0.9);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--outline);
+  border-radius: var(--r-xl);
+  padding: var(--sp-3);
+  box-shadow: 0 12px 32px rgba(20, 20, 20, 0.10);
+}
+
+/* Flotación suave de la zapatilla hero (splash y promo): sube y baja leve,
+   respetando reduced-motion */
+.fs-zapa-grande { animation: fs-flota 5s ease-in-out infinite alternate; }
+@keyframes fs-flota {
+  from { transform: rotate(-14deg) translateY(2px); }
+  to { transform: rotate(-11deg) translateY(-8px); }
+}
+.fs-promo__foto svg { animation: fs-flota-promo 6s ease-in-out infinite alternate; }
+@keyframes fs-flota-promo {
+  from { transform: rotate(-12deg) translateY(3px); }
+  to { transform: rotate(-9deg) translateY(-5px); }
+}
+.fs-about-hero__foto svg { animation: fs-flota-promo 6.5s ease-in-out infinite alternate; }
+
+/* Arreglo de solape: el titular serif de Nosotros respira (leading inverso
+   al tamaño, tracking negativo en display — Apple Typography) */
+.fs-about-tit { line-height: 1.14; letter-spacing: -0.015em; }
+.fs-splash__tit { line-height: 1.12; letter-spacing: -0.01em; }
+.fs-det-nombre { letter-spacing: -0.02em; line-height: 1.2; }
+.fs-promo__tit { line-height: 1.14; letter-spacing: -0.01em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-vista.entra, .fs-vista.atras { animation: fs-fade-ui 180ms ease both; }
+  .fs-zapa-grande, .fs-promo__foto svg, .fs-about-hero__foto svg { animation: none; }
+}
+@keyframes fs-fade-ui {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

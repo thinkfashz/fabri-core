@@ -98,10 +98,17 @@
     home: "home", categorias: "categorias", favoritos: "favoritos",
     carrito: "carrito", nosotros: "nosotros", contacto: "nosotros"
   };
-  function show(vista) {
+  function show(vista, direccion) {
     S.vista = vista;
     $$(".fs-vista").forEach(function (sec) {
-      sec.classList.toggle("activa", sec.id === "v-" + vista);
+      var esEsta = sec.id === "v-" + vista;
+      sec.classList.toggle("activa", esEsta);
+      sec.classList.remove("entra", "atras");
+      if (esEsta && direccion) {
+        // Fuerza reflow para reiniciar la animación de entrada si ya estaba.
+        void sec.offsetWidth;
+        sec.classList.add(direccion > 0 ? "entra" : "atras");
+      }
     });
     var nav = $("#fsNav");
     if (nav) {
@@ -115,15 +122,15 @@
   function ir(vista) {
     if (vista === S.vista) return;
     S.historial.push(S.vista);
-    show(vista);
+    show(vista, 1);
   }
   function atras() {
     if (S.historial.length) {
-      show(S.historial.pop());
+      show(S.historial.pop(), -1);
       return true;
     }
     if (S.vista !== "splash" && S.vista !== "home") {
-      show("home");
+      show("home", -1);
       return true;
     }
     return false;
@@ -131,10 +138,17 @@
   window.FS = { back: atras, ir: ir };
 
   /* ── Tarjetas de producto ──────────────────────────────────────────────── */
-  function cardHtml(p) {
+  function marcarUnaVez(el) {
+    if (!el) return;
+    if (el.dataset.animado) { el.classList.add("sin-anim"); return; }
+    el.dataset.animado = "1";
+    setTimeout(function () { el.classList.add("sin-anim"); }, 1100);
+  }
+
+  function cardHtml(p, i) {
     var cw = p.colorways[0];
     var fav = esFav(p.id);
-    return '<article class="fs-card-prod">' +
+    return '<article class="fs-card-prod" style="--i:' + (i || 0) + '">' +
       '<div class="fs-card-prod__foto" style="background:' + cw.bg + '">' +
         '<button type="button" data-fav="' + p.id + '" class="fs-icon-btn fs-card-prod__fav' + (fav ? " marcado" : "") +
           '" aria-label="Marcar favorito">' + ico("corazon", 18) + "</button>" +
@@ -150,7 +164,7 @@
 
   function pintarHome() {
     var trend = ["af1", "nb530"].map(prod).filter(Boolean);
-    $("#homeTrend").innerHTML = trend.map(cardHtml).join("");
+    $("#homeTrend").innerHTML = trend.map(function (p, i) { return cardHtml(p, i); }).join("");
 
     var lista = FS_DATA.productos.filter(function (p) {
       if (S.marca !== "All" && p.marca !== S.marca) return false;
@@ -163,8 +177,10 @@
     });
     $("#homeConteo").textContent = lista.length + " productos";
     $("#homeTodos").innerHTML = lista.length
-      ? lista.map(cardHtml).join("")
+      ? lista.map(function (p, i) { return cardHtml(p, i); }).join("")
       : '<p style="grid-column:1/-1;color:var(--on-surface-variant);padding:var(--sp-6) 0">Sin resultados para este filtro.</p>';
+    marcarUnaVez($("#homeTrend"));
+    marcarUnaVez($("#homeTodos"));
   }
 
   function pintarMarcas() {
@@ -254,6 +270,9 @@
     if (badge) {
       badge.hidden = n === 0;
       badge.textContent = n;
+      badge.classList.remove("pop");
+      void badge.offsetWidth;
+      badge.classList.add("pop");
     }
   }
   function totalCarrito() {
@@ -309,10 +328,12 @@
     var lista = S.favs.map(prod).filter(Boolean);
     $("#favTitulo").textContent = "Favorites (" + lista.length + ")";
     $("#favGrid").innerHTML = lista.length
-      ? lista.map(cardHtml).join("")
+      ? lista.map(function (p, i) { return cardHtml(p, i); }).join("")
       : '<p style="grid-column:1/-1;color:var(--on-surface-variant);padding:var(--sp-6) 0">Todavía no tienes favoritos. Toca el corazón en un producto para guardarlo aquí.</p>';
+    marcarUnaVez($("#favGrid"));
   }
   function toggleFav(id) {
+    // (la clase .marcado dispara el latido CSS al re-pintar la tarjeta)
     var i = S.favs.indexOf(id);
     if (i >= 0) S.favs.splice(i, 1);
     else S.favs.push(id);
@@ -322,6 +343,18 @@
     if (S.det && S.det.id === id) pintarDetalle();
     toast(i >= 0 ? "Quitado de favoritos" : "Guardado en favoritos");
   }
+
+  /* Respuesta inmediata: la marca visual parte en pointer-down, no al soltar.
+     Complementa el :active de CSS para controles sin estado :active estable. */
+  document.addEventListener("pointerdown", function (e) {
+    var b = e.target.closest ? e.target.closest(".fs-btn,.fs-icon-btn,.fs-card-prod,.fs-size,.fs-det-dot,.fs-det-thumb") : null;
+    if (b) b.classList.add("fs-press");
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      $$(".fs-press").forEach(function (el) { el.classList.remove("fs-press"); });
+    });
+  });
 
   /* ── Eventos (delegación: sobrevive re-pintados) ───────────────────────── */
   document.addEventListener("click", function (e) {

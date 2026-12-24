@@ -6,9 +6,9 @@ escala única de 4 px, tipografía y formas Material 3, targets ≥44) y la
 gramática de componentes de **Rust/UI** (catálogo shadcn-style para Dioxus:
 Button, Card, Chips, Badge, Avatar, Bottom Nav, Input Group, Stepper, Toast).
 
-**Paquete:** `cl.fabrick.store` · **Versión:** 1.0.0 (versionCode 1) ·
+**Paquete:** `cl.fabrick.store` · **Versión:** 1.1.0 (versionCode 2) ·
 **Compilación:** `bash build-store.sh` (mismo pipeline sin Gradle que
-MercaFabrick) → `out/FabrickStore-1.0.0.apk`.
+MercaFabrick) → `out/FabrickStore-1.1.0.apk`.
 
 ## Estructura modular (cambios rápidos y precisos)
 
@@ -84,6 +84,30 @@ del estudio de bibliotecas), se conservan intactos `tokens.css` (→ `Color.kt`/
 capa de render. El núcleo compartido a futuro es el `data.js` → catálogo real
 de `fabri-api` (mismo contrato que MercaFabrick: `pedido_crear` con
 sku+cantidad), igual que hace MercaFabrick hoy.
+
+## Motion y material (1.1.0, principios Apple Design)
+
+- **Transiciones direccionales** entre pantallas: avanzar entra desde la
+  derecha, retroceder desde la izquierda (consistencia espacial); solo
+  `transform`/`opacity`, sin bloquear el input (interrumpibles).
+- **Respuesta inmediata**: feedback en `pointer-down` (`.fs-press`), latido
+  del corazón al marcar favorito y pop del badge del carrito al agregar.
+- **Entrada escalonada** de tarjetas la primera vez (`--i` por índice); al
+  re-pintar no se repite (`.sin-anim` tras montar).
+- **Material translúcido** en topbars y barra inferior (blur + saturate con
+  hairline), safe-areas respetadas y overscroll contenido.
+- **Detalle con compra fija**: cantidad + Add to Cart en barra pegajosa
+  inferior translúcida; la bottom nav se oculta en el detalle (y el atributo
+  `hidden` manda sobre su `display`).
+- **Flotación** suave de la zapatilla hero (splash/promo/nosotros) y fundido
+  del dibujo al cambiar de colorway; todo se apaga con
+  `prefers-reduced-motion` (cross-fade).
+- **Tipografía**: tracking negativo en títulos grandes y leading inverso al
+  tamaño (arregla el solape del titular serif de Nosotros).
+
+Y la zapatilla SVG cambió de silueta (runner baja de perfil con puntera,
+cordones, lengüeta y entresuela) — la forma anterior se leía como un sombrero
+geométrico en las capturas del teléfono.
 
 ## Pendiente de probar en el teléfono
 
