@@ -1,0 +1,3 @@
+/data/data/com.termux/files/home/repos/fabri-core/fast/store/out/classes/cl/fabrick/store/ActivosStore.class
+/data/data/com.termux/files/home/repos/fabri-core/fast/store/out/classes/cl/fabrick/store/StoreActivity.class
+/data/data/com.termux/files/home/repos/fabri-core/fast/store/out/classes/cl/fabrick/store/StoreActivity$onCreate$2.class

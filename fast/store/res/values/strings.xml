@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FabrickStore</string>
+    <string name="app_desc">Sneakers originales: catálogo, favoritos, carrito y checkout.</string>
+</resources>

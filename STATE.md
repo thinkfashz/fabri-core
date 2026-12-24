@@ -8,6 +8,45 @@
 
 Última actualización: 2026-12-24
 
+## Sesión 2026-12-24 (c) · FabrickStore 1.0.0: tienda nueva pantalla por pantalla
+
+Pedido: con las normas de diseño (DISENO.md/M3) y los componentes de Rust/UI
+(rust-ui.com/docs/components, catálogo estilo shadcn para Dioxus/Rust),
+generar la app de la captura adjunta (tienda de sneakers «ATLETE TREND»,
+8 pantallas), exacta, módulo por módulo con tokens compartidos y estructura
+modular para cambios rápidos («FabrickStore»), con su lógica de app.
+
+- **Nueva app** en `fast/store/` (paquete `cl.fabrick.store`, 1.0.0/vc1),
+  mismo patrón probado de MercaFabrick: WebView + `ActivosStore`
+  (`https://store.local/`) + `build-store.sh` (pipeline sin Gradle).
+- **Modularización para cambios precisos**:
+  `www/tokens.css` (tokens globales: rampa de 4, formas M3 4/8/12/16/24, roles
+  de color M3 en tema claro cálido, escala `--tipo-*`),
+  `www/components.css` (gramática Rust/UI: `fs-btn` con variantes
+  primary/secondary/ghost/white, `fs-card-prod`, `fs-chip`, `fs-badge`,
+  `fs-avatar`, `fs-input-group`, `fs-bottomnav`, `fs-stepper`, `fs-size`,
+  `fs-toast`), `www/screens.css` (un bloque por pantalla),
+  `www/data.js` (catálogo: 12 productos con colorways + dibujo SVG propio por
+  colorway, sin fotos externas) y `www/app.js` (router de las 8 vistas,
+  favoritos y carrito persistidos en localStorage, detalle con talla/color/
+  cantidad, checkout simulado).
+- **Las 8 pantallas de la captura**: splash «More Than Sneakers. *A
+  Lifestyle.*» con SKIP y Explore Now; home con buscador, promo «New
+  Season / *New Energy*», marcas y Trending/All Products; categorías 2×4;
+  detalle con galería 1/N, estrellas 4.8 (134), Size 36–43, Color con puntos
+  y Add to Cart; carrito con resumen (Subtotal · Shipping Free · Total) y
+  Checkout; favoritos; nosotros («More Than a Store.» + 4 sellos); contacto
+  con mapa estilizado y «Cómo llegar». Marca adaptada: monograma FS +
+  FABRICK STORE; textos ES donde la captura trae albanés.
+- El botón atrás de Android delega en `FS.back()` (historial de vistas).
+- Docs: `docs/FABRICKSTORE.md` con el mapa módulo por módulo y la ruta de
+  migración futura (Tauri/Dioxus o Compose+UniFFI conservando tokens/datos).
+
+Verificado: `node --check` en app.js/data.js, consistencia de ids HTML↔JS y
+badging/firma de la APK. Pendiente en el teléfono: render del splash/detalle
+(serif del sistema y SVG por colorway) y el flujo completo con el pulgar.
+
+
 ## Sesión 2026-12-24 (b) · APK 0.9.82: tokens Material 3 verificados (doc oficial)
 
 El usuario aportó la documentación oficial de Material 3 en Compose

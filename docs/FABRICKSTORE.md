@@ -1,0 +1,93 @@
+# FabrickStore · tienda de sneakers (app nueva)
+
+App de tienda construida pantalla por pantalla desde la referencia visual del
+usuario, con la especificación de diseño del proyecto (`docs/DISENO.md`:
+escala única de 4 px, tipografía y formas Material 3, targets ≥44) y la
+gramática de componentes de **Rust/UI** (catálogo shadcn-style para Dioxus:
+Button, Card, Chips, Badge, Avatar, Bottom Nav, Input Group, Stepper, Toast).
+
+**Paquete:** `cl.fabrick.store` · **Versión:** 1.0.0 (versionCode 1) ·
+**Compilación:** `bash build-store.sh` (mismo pipeline sin Gradle que
+MercaFabrick) → `out/FabrickStore-1.0.0.apk`.
+
+## Estructura modular (cambios rápidos y precisos)
+
+```
+fast/store/
+├── AndroidManifest.xml                  paquete, versión, actividad
+├── res/                                 ícono y tema (valores)
+├── java/cl/fabrick/store/
+│   ├── StoreActivity.kt                 WebView a pantalla completa, botón atrás delega en FS.back()
+│   └── ActivosStore.kt                  sirve assets/store/www en https://store.local/
+└── www/
+    ├── tokens.css     ← TOKENS GLOBALES: espaciado (rampa 4), formas M3 4/8/12/16/24,
+    │                    roles de color M3 (tema claro cálido de la captura),
+    │                    escala tipográfica. Cambiar aquí = cambia toda la app.
+    ├── components.css ← COMPONENTES (variantes Rust/UI): fs-btn (--primary/--secondary/
+    │                    --ghost/--white), fs-icon-btn, fs-badge, fs-avatar,
+    │                    fs-input-group, fs-chip, fs-card-prod, fs-bottomnav,
+    │                    fs-stepper, fs-size, fs-toast, fs-grid-2.
+    ├── screens.css    ← PANTALLAS: un bloque por vista (fs-splash-*, fs-home-*,
+    │                    fs-cat-*, fs-det-*, fs-cart-*, fs-about-*, fs-contacto-*).
+    │                    Tocar una pantalla = tocar solo su bloque.
+    ├── data.js        ← DATOS: catálogo y categorías. Para agregar un producto
+    │                    se edita SOLO este archivo (nombre, precio, colorways).
+    │                    Incluye el dibujo SVG de cada zapatilla por colorway.
+    ├── app.js         ← LÓGICA: router de las 8 vistas, favoritos y carrito
+    │                    (localStorage), detalle (talla/color/cantidad),
+    │                    checkout simulado, buscador y filtro por marca.
+    └── index.html     ← ESTRUCTURA: las 8 <section id="v-*"> + bottom nav.
+```
+
+## Las 8 pantallas (como la captura)
+
+1. **Splash** — monograma serif FS + FABRICK STORE, botón SKIP, zapatilla
+   grande inclinada sobre fondo rocoso, titular serif «More Than Sneakers.
+   *A Lifestyle.*», subtítulo y botón pill blanco «Explore Now».
+2. **Home** — marca, campana y avatar; buscador pill con sliders; promo oscura
+   «New Season / *New Energy*» con Shop Now; fila de marcas (All, NIKE,
+   adidas, NB); **Trending Now** y **All Products** en grilla de 2 (3–4 en
+   pantallas grandes).
+3. **Categories** — grilla 2×4 con las 8 tarjetas de la captura (All Sneakers,
+   Lifestyle, Running, Classic, Chunky, Slides & Sandals, Kids, Sale).
+4. **Detalle** — foto grande con contador 1/N, miniaturas por colorway,
+   nombre, precio €129.00, estrellas 4.8 (134), descripción, **Size** 36–43
+   con Size Guide, **Color** con nombre y puntos seleccionables, stepper de
+   cantidad y **Add to Cart**.
+5. **Carrito** — filas con miniatura, variante (color • talla), precio,
+   stepper −/+ y borrar; **Order Summary** (Subtotal · Shipping Free · Total)
+   y Checkout que confirma y vacía el carrito.
+6. **Favorites** — grilla con corazón activo; vacío con mensaje guía.
+7. **Nosotros** — hero oscuro con zapatilla y monograma, «More Than a Store.
+   *Una forma de vestir.*», texto y 4 sellos (Originales, Envío, Pago al
+   recibir, Atención 24/7) + botón Saber más.
+8. **Contacto** — teléfono, Instagram y correo como filas con icono circular;
+   mapa estilizado con pin, dirección y horario; botón «Cómo llegar» (abre
+   Google Maps).
+
+## Flujo de uso (lógica)
+
+Splash → Home (buscar/filtrar por marca o categoría) → Detalle (elegir talla,
+color y cantidad) → Agregar al carrito → Carrito (ajustar cantidades, quitar,
+limpiar) → Checkout. Favoritos se marcan con el corazón desde cualquier
+tarjeta y persisten junto al carrito en `localStorage`
+(`fs_cart_v1`, `fs_favs_v1`). El botón atrás de Android delega en `FS.back()`:
+vuelve a la pantalla anterior y solo cierra la app desde Splash/Home.
+
+## Por qué HTML/CSS/JS y no Rust nativo (todavía)
+
+La captura se replica pixel a pixel más rápido en WebView con los componentes
+de arriba, y el mismo `www/` sirve mañana en una app Tauri/Dioxus o envuelto
+en Compose. Si se migra la UI a Compose Multiplatform + UniFFI (recomendación
+del estudio de bibliotecas), se conservan intactos `tokens.css` (→ `Color.kt`/
+`Typography.kt`/`Shapes` M3) y `data.js` (→ modelo de datos), y solo cambia la
+capa de render. El núcleo compartido a futuro es el `data.js` → catálogo real
+de `fabri-api` (mismo contrato que MercaFabrick: `pedido_crear` con
+sku+cantidad), igual que hace MercaFabrick hoy.
+
+## Pendiente de probar en el teléfono
+
+- El render del splash y del detalle (tipografía serif del sistema, tamaño del
+  dibujo SVG de cada zapatilla por colorway).
+- El flujo completo con el pulgar: bottom nav, stepper de cantidad, talla y
+  color, y el botón atrás del sistema entre pantallas.

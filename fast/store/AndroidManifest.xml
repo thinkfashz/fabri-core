@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cl.fabrick.store"
+    android:versionCode="1"
+    android:versionName="1.0.0">
+
+    <application
+        android:label="@string/app_name"
+        android:description="@string/app_desc"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.FabriCore"
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:supportsRtl="true">
+        <activity
+            android:name="cl.fabrick.store.StoreActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:label="@string/app_name"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Metadatos de la app: los lee el panel y cualquier auditoría. -->
+        <meta-data android:name="cl.fabrick.store.canal" android:value="directo" />
+        <meta-data android:name="cl.fabrick.store.esquema" android:value="https://store.local" />
+    </application>
+</manifest>

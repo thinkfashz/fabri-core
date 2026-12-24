@@ -1,0 +1,96 @@
+/* ==========================================================================
+   FabrickStore · TOKENS (única fuente de verdad del diseño)
+   --------------------------------------------------------------------------
+   Especificación: docs/DISENO.md del repo — UNA escala de espaciado de 4 px
+   (Fluent 2), escala tipográfica y formas Material 3, roles de color M3.
+   Cambiar un token aquí cambia TODA la app: por eso todo vive en este archivo.
+
+   Tema: claro cálido como la captura de referencia (fondo hueso, texto casi
+   negro, botones negros pill, acentos serif itálicos).
+   ========================================================================== */
+:root {
+  /* ── Espaciado: rampa única de 4 px (nada fuera de estos valores) ── */
+  --sp-0: 0;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* ── Formas M3: extraSmall 4 · small 8 · medium 12 · large 16 · XL 24 ── */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-full: 999px;
+
+  /* ── Roles de color M3 (tema claro cálido) ── */
+  --primary: #141414;
+  --on-primary: #FFFFFF;
+  --primary-container: #E9E2D6;
+  --on-primary-container: #141414;
+  --secondary: #6E675D;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #EFEAE1;
+  --on-secondary-container: #2A251F;
+  --tertiary: #8A6D4B;
+  --on-tertiary: #FFFFFF;
+  --tertiary-container: #F1E7D8;
+  --on-tertiary-container: #3A2C17;
+  --error: #B3261E;
+  --on-error: #FFFFFF;
+  --background: #F7F3EC;
+  --on-background: #141414;
+  --surface: #FFFDF9;
+  --surface-variant: #EFE9E0;
+  --on-surface: #141414;
+  --on-surface-variant: #6E675D;
+  --outline: #E3DCCF;
+  --outline-strong: #CFC6B4;
+
+  /* Alias cortos usados por los componentes */
+  --bg: var(--background);
+  --card: var(--surface);
+  --elevado: #FFFFFF;
+  --borde: var(--outline);
+  --borde-fuerte: var(--outline-strong);
+  --texto: var(--on-surface);
+  --texto-2: #3D382F;
+  --texto-3: var(--on-surface-variant);
+  --acento: var(--primary);
+
+  /* ── Tipografía: escala única (HIG/M3) ── */
+  --fuente: -apple-system, system-ui, "Roboto", "Segoe UI", Arial, sans-serif;
+  --fuente-display: Georgia, "Times New Roman", serif;
+  --tipo-caption: 11px;
+  --tipo-small: 12px;
+  --tipo-body: 14px;
+  --tipo-body-lg: 16px;
+  --tipo-title: 18px;
+  --tipo-title-lg: 22px;
+  --tipo-display: 24px;
+  --lh-caption: 16px;
+  --lh-small: 16px;
+  --lh-body: 20px;
+  --lh-body-lg: 24px;
+  --lh-title: 24px;
+  --lh-title-lg: 28px;
+  --lh-display: 32px;
+
+  /* ── Geometría de app ── */
+  --nav-alto: 64px;
+  --touch-min: 44px;
+  --contenido-max: 880px;
+
+  /* ── Movimiento (respetar prefers-reduced-motion en components.css) ── */
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-rapida: 150ms;
+  --dur-normal: 260ms;
+}

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>FabrickStore · Sneakers originales</title>
+<meta name="description" content="FabrickStore: sneakers originales, tendencias nuevas y tu próximo par favorito.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="screens.css">
+</head>
+<body>
+<div class="fs-app">
+
+  <!-- ═══ 1 · SPLASH ═══════════════════════════════════════════════════════ -->
+  <section class="fs-vista activa" id="v-splash" aria-label="Portada">
+    <div class="fs-splash">
+      <div class="fs-splash__top">
+        <div class="fs-splash__monogramo">
+          <span class="fs-mono">FS</span>
+          <span class="fs-mono-sub">Fabrick Store</span>
+        </div>
+        <button class="fs-splash__skip" id="btnSaltar" type="button">SKIP</button>
+      </div>
+      <div class="fs-splash__foto" id="splashFoto" aria-hidden="true"></div>
+      <div class="fs-splash__pie">
+        <h1 class="fs-splash__tit">More Than Sneakers.<br><em>A Lifestyle.</em></h1>
+        <p class="fs-splash__sub">Original brands. New trends.<br>Your next favorite pair.</p>
+        <button class="btn fs-btn fs-btn--white fs-btn--block fs-splash__cta" id="btnExplorar" type="button">
+          Explore Now <span class="fs-ico" data-ico="flecha"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <main class="fs-main" id="fsMain">
+    <!-- ═══ 2 · HOME ═══════════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-home" aria-label="Inicio">
+      <header class="fs-home-cab">
+        <div class="fs-home-marca">
+          <span class="fs-mono">FS</span>
+          <span class="fs-mono-sub">Fabrick Store</span>
+        </div>
+        <button class="fs-icon-btn" id="btnNotis" type="button" aria-label="Notificaciones"><span class="fs-ico" data-ico="campana"></span></button>
+        <button class="fs-avatar" id="btnAvatar" type="button" aria-label="Mi perfil">FS</button>
+      </header>
+
+      <div class="fs-input-group fs-buscador">
+        <span class="fs-ico" data-ico="buscar"></span>
+        <input id="fsBuscar" type="text" placeholder="Search for sneakers, brands..." autocomplete="off" aria-label="Buscar productos">
+        <button class="fs-icon-btn" id="btnFiltros" type="button" aria-label="Filtros"><span class="fs-ico" data-ico="sliders"></span></button>
+      </div>
+
+      <button class="fs-promo" id="promoNueva" type="button">
+        <span>
+          <span class="fs-promo__tit">New Season<br><em>New Energy</em></span>
+          <span class="fs-promo__sub" style="display:block">Discover the latest sneaker collection</span>
+          <span class="btn fs-btn fs-promo__cta">Shop Now <span class="fs-ico" data-ico="flecha"></span></span>
+        </span>
+        <span class="fs-promo__foto" id="promoFoto" aria-hidden="true"></span>
+      </button>
+
+      <div class="fs-marcas" id="fsMarcas" role="group" aria-label="Filtrar por marca"></div>
+
+      <div class="fs-sec-tit">
+        <h3>Trending Now</h3>
+        <button id="btnVerTodos" type="button">See All</button>
+      </div>
+      <div class="fs-grid-2" id="homeTrend"></div>
+
+      <div class="fs-sec-tit">
+        <h3>All Products</h3>
+        <span class="num" id="homeConteo" style="color:var(--on-surface-variant);font-size:var(--tipo-small)"></span>
+      </div>
+      <div class="fs-grid-2" id="homeTodos"></div>
+    </section>
+
+    <!-- ═══ 3 · CATEGORÍAS ═════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-categorias" aria-label="Categorías">
+      <header class="fs-topbar">
+        <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
+        <h2 class="fs-topbar__tit">Categories</h2>
+        <span style="width:44px"></span>
+      </header>
+      <div class="fs-grid-2" id="catGrid"></div>
+    </section>
+
+    <!-- ═══ 4 · DETALLE DE PRODUCTO ════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-producto" aria-label="Detalle del producto">
+      <header class="fs-topbar">
+        <button class="fs-icon-btn" id="detVolver" type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
+        <span class="fs-topbar__tit"></span>
+        <button class="fs-icon-btn" id="detFav" type="button" aria-label="Agregar a favoritos"><span class="fs-ico" data-ico="corazon"></span></button>
+        <button class="fs-icon-btn" id="detShare" type="button" aria-label="Compartir"><span class="fs-ico" data-ico="compartir"></span></button>
+      </header>
+      <div class="fs-det-foto" id="detFoto">
+        <span class="fs-det-contador num" id="detContador">1/4</span>
+      </div>
+      <div class="fs-det-thumbs" id="detThumbs" role="group" aria-label="Galería"></div>
+      <h2 class="fs-det-nombre" id="detNombre">—</h2>
+      <div class="fs-det-precio-row">
+        <span class="fs-det-precio num" id="detPrecio">—</span>
+        <span class="fs-det-rating" id="detRating">—</span>
+      </div>
+      <p class="fs-det-desc" id="detDesc">—</p>
+      <div class="fs-det-rotulo">
+        <b>Size</b>
+        <button id="detGuia" type="button">Size Guide</button>
+      </div>
+      <div class="fs-sizes" id="detTallas" role="radiogroup" aria-label="Talla"></div>
+      <div class="fs-det-rotulo" style="margin-top:var(--sp-5)">
+        <b>Color: <span class="fs-det-color" id="detColorNombre" style="margin:0">—</span></b>
+      </div>
+      <div class="fs-det-dots" id="detDots" role="radiogroup" aria-label="Color"></div>
+      <div class="fs-det-acciones">
+        <div class="fs-stepper" aria-label="Cantidad">
+          <button id="detMenos" type="button" aria-label="Quitar uno">−</button>
+          <b id="detCant">1</b>
+          <button id="detMas" type="button" aria-label="Agregar uno">+</button>
+        </div>
+        <button class="btn fs-btn fs-btn--primary" id="detAgregar" type="button">
+          <span class="fs-ico" data-ico="bolsa"></span> Add to Cart
+        </button>
+      </div>
+    </section>
+
+    <!-- ═══ 5 · CARRITO ════════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-carrito" aria-label="Carrito">
+      <header class="fs-topbar">
+        <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
+        <h2 class="fs-topbar__tit fs-topbar__tit--izq" id="cartTitulo">Your Cart (0)</h2>
+        <button class="fs-topbar__mic" id="cartLimpiar" type="button">Clear All</button>
+      </header>
+      <div id="cartLista"></div>
+      <div id="cartResumenWrap" hidden>
+        <div class="fs-resumen">
+          <div class="fs-sec-tit"><h3>Order Summary</h3></div>
+          <div class="fs-resumen-fila"><span>Subtotal</span><span class="num" id="cartSubtotal">—</span></div>
+          <div class="fs-resumen-fila"><span>Shipping</span><span class="num" id="cartEnvio">Free</span></div>
+          <div class="fs-resumen-fila total"><span>Total</span><span class="num" id="cartTotal">—</span></div>
+        </div>
+        <button class="btn fs-btn fs-btn--primary fs-btn--block" id="btnCheckout" type="button" style="margin-top:var(--sp-5)">
+          Checkout <span class="fs-ico" data-ico="flecha"></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ═══ 6 · FAVORITOS ══════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-favoritos" aria-label="Favoritos">
+      <header class="fs-topbar">
+        <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
+        <h2 class="fs-topbar__tit fs-topbar__tit--izq" id="favTitulo">Favorites (0)</h2>
+        <span style="width:44px"></span>
+      </header>
+      <div class="fs-grid-2" id="favGrid"></div>
+    </section>
+
+    <!-- ═══ 7 · NOSOTROS ═══════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-nosotros" aria-label="Nosotros">
+      <div class="fs-about-hero">
+        <div class="fs-about-hero__top">
+          <span style="width:44px"></span>
+          <div class="fs-about-hero__mono">
+            <span class="fs-mono">FS</span>
+            <span class="fs-mono-sub" style="display:block;margin-top:2px;font-size:8px;letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.75)">Fabrick Store</span>
+          </div>
+          <button class="fs-icon-btn" id="btnAboutMenu" type="button" aria-label="Menú" style="color:#fff"><span class="fs-ico" data-ico="menu"></span></button>
+        </div>
+        <div class="fs-about-hero__foto" id="aboutFoto" aria-hidden="true"></div>
+      </div>
+      <h2 class="fs-about-tit">More Than a Store.<br><em>Una forma de vestir.</em></h2>
+      <p class="fs-about-txt">En Fabrick Store elegimos cada par como si fuera para nosotros: originales, cómodos y con carácter. Si no lo usaríamos, no lo vendemos. — el equipo de la tienda.</p>
+      <div class="fs-about-feats">
+        <div><span class="fs-ico" data-ico="escudo"></span><span>100%<br>Originales</span></div>
+        <div><span class="fs-ico" data-ico="camion"></span><span>Envío a<br>todo el país</span></div>
+        <div><span class="fs-ico" data-ico="tarjeta"></span><span>Pago al<br>recibir</span></div>
+        <div><span class="fs-ico" data-ico="audifonos"></span><span>Atención<br>24/7</span></div>
+      </div>
+      <button class="btn fs-btn fs-btn--primary fs-btn--block" id="btnAboutMas" type="button">
+        Saber más <span class="fs-ico" data-ico="flecha"></span>
+      </button>
+    </section>
+
+    <!-- ═══ 8 · CONTACTO ═══════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-contacto" aria-label="Contacto">
+      <header class="fs-topbar">
+        <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
+        <h2 class="fs-topbar__tit fs-topbar__tit--izq">Contáctanos</h2>
+        <span style="width:44px"></span>
+      </header>
+      <a class="fs-contacto-fila" href="tel:+56912345678" style="text-decoration:none">
+        <span class="fs-contacto-ico"><span class="fs-ico" data-ico="telefono"></span></span>
+        <span><b>+56 9 1234 5678</b><span>Lun – Sáb · 09:00 · 20:00</span></span>
+      </a>
+      <button class="fs-contacto-fila" id="btnInstagram" type="button">
+        <span class="fs-contacto-ico"><span class="fs-ico" data-ico="instagram"></span></span>
+        <span><b>@fabrickstore</b><span>Síguenos en Instagram</span></span>
+      </button>
+      <a class="fs-contacto-fila" href="mailto:hola@fabrickstore.cl" style="text-decoration:none">
+        <span class="fs-contacto-ico"><span class="fs-ico" data-ico="correo"></span></span>
+        <span><b>hola@fabrickstore.cl</b><span>Escríbenos cuando quieras</span></span>
+      </a>
+
+      <div class="fs-sec-tit"><h3>Nuestra ubicación</h3></div>
+      <div class="fs-mapa" aria-label="Mapa de la tienda">
+        <div class="fs-mapa-pin">
+          <span class="fs-ico" data-ico="pin" data-ico-tam="34"></span>
+          <b>Fabrick Store</b>
+          <span style="font-size:var(--tipo-small);color:var(--on-surface-variant)">Santiago</span>
+        </div>
+      </div>
+      <p class="fs-contacto-dir">Av. Principal 123, Santiago, Chile
+        <span>Horario: Lun–Sáb 09:00–20:00</span>
+      </p>
+      <button class="btn fs-btn fs-btn--primary fs-btn--block" id="btnDirecciones" type="button" style="margin-top:var(--sp-5)">
+        Cómo llegar <span class="fs-ico" data-ico="flecha"></span>
+      </button>
+    </section>
+  </main>
+
+  <!-- ═══ NAVEGACIÓN INFERIOR (Bottom Nav, M3 ≤5 destinos) ════════════════ -->
+  <nav class="fs-bottomnav" id="fsNav" aria-label="Navegación principal" hidden>
+    <button type="button" data-nav="home"><span class="fs-ico" data-ico="casa"></span>Home</button>
+    <button type="button" data-nav="categorias"><span class="fs-ico" data-ico="bolsa"></span>Shop</button>
+    <button type="button" data-nav="favoritos"><span class="fs-ico" data-ico="corazon"></span>Favorites</button>
+    <button type="button" data-nav="carrito"><span class="fs-ico" data-ico="carro"></span>Cart<span class="fs-badge" id="navBadge" hidden>0</span></button>
+    <button type="button" data-nav="nosotros"><span class="fs-ico" data-ico="usuario"></span>Profile</button>
+  </nav>
+
+  <div class="fs-toast" id="fsToast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
