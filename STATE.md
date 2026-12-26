@@ -9,6 +9,31 @@
 Última actualización: 2026-12-26
 
 
+
+## Sesión 2026-12-26 (c) · FabrickStore 1.3.0: detalle reparado, tema noir rosado y guías
+
+- **Bug reparado** (por qué no se veían los detalles): `producto.js` usaba
+  `ir()` sin definir → ReferenceError al abrir cualquier producto; y
+  `carrito.js` usaba `marcarUnaVez/cardHtml/totalCarrito/guardarCarrito` de
+  otros módulos sin cualificarlas, lo que abortaba `iniciar()` en
+  `pintarFavoritos`. Todo cableado a `FSEstado`/`FSCatalogo`/`FSRouter`.
+  Verificado con Chrome headless vía CDP: detalle abre (nike AF1, 8 tallas,
+  foto, €129), carrito, checkout completa (FS-853275, carrito vaciado) y
+  fallida (tarjeta 0002, motivo visible, carrito conservado), sin errores de
+  consola.
+- **Rediseño negro/blanco/rosado**: tokens nuevos (`--grad-app`, `--grad-pink`,
+  `--glass`, `--glow-pink`, `--brillo-mate`), todos los CSS actualizados, fotos
+  de producto con `--foto-bg` oscuro y halo rosado; Android theme oscuro
+  (#07070A) y `color-scheme: dark`.
+- **Cards M3** (guía de Material 3 Cards): variantes elevated/filled/outlined,
+  forma 12dp, contenido único y estado de presión.
+- **Guías**: `docs/FABRICKSTORE-RECORRIDO.md` (recorrido completo del usuario y
+  máquina de estados) y `docs/FABRICKSTORE-API.md` (contrato, APIs externas
+  recomendadas y bibliotecas verificadas: Ionic, Capacitor, Radix, Headless UI,
+  Stripe SDKs, Medusa/Vendure/Sylius…). Prueba E2E en
+  `fast/store/pruebas/recorrido.mjs`.
+- Versión FabrickStore 1.3.0 / versionCode 5.
+
 ## Sesión 2026-12-26 (b) · FabrickStore 1.2.1: biblioteca de componentes + animación de inicio
 
 Pedido: revisar por qué fallaba, mejorar las imágenes de producto y dejar

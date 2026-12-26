@@ -27,9 +27,10 @@
   position: sticky;
   top: calc(env(safe-area-inset-top) + var(--sp-2));
   z-index: 30;
-  background: rgba(247, 243, 236, 0.82);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: var(--r-md);
 }
 
@@ -38,13 +39,13 @@
   position: sticky;
   bottom: var(--sp-2);
   z-index: 20;
-  background: rgba(255, 253, 249, 0.9);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid var(--outline);
+  background: var(--glass-fuerte);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: var(--r-xl);
   padding: var(--sp-3);
-  box-shadow: 0 12px 32px rgba(20, 20, 20, 0.10);
+  box-shadow: 0 -6px 32px rgba(0, 0, 0, 0.55), var(--brillo-mate);
 }
 
 /* Flotación suave de la zapatilla hero (splash y promo): sube y baja leve,

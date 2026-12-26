@@ -31,10 +31,10 @@
         rating: 4.8, resenas: 134, cat: "classic", tipo: "baja",
         desc: "Un clásico atemporal: el estilo icónico del Air Force 1 con comodidad para todos los días. Perfecto para cualquier ocasión.",
         colorways: [
-          COL("Light Bone", "#EDE6DA", "#2B2B2B", "#F7F2E7", "#EFE9E0"),
-          COL("Olive", "#7A7D5A", "#33331F", "#E9E4D2", "#E6E4D3"),
-          COL("Café", "#8A6D4B", "#2B1D0E", "#F1E7D8", "#EDE3D2"),
-          COL("Negro", "#26262B", "#0C0C0E", "#3A3A40", "#DEDEE2")
+          COL("Light Bone", "#EDE6DA", "#2B2B2B", "#F7F2E7", "#2C2B2E"),
+          COL("Olive", "#7A7D5A", "#33331F", "#E9E4D2", "#1C1D1C"),
+          COL("Café", "#8A6D4B", "#2B1D0E", "#F1E7D8", "#1E1A1A"),
+          COL("Negro", "#26262B", "#0C0C0E", "#3A3A40", "#101016")
         ]
       },
       {
@@ -42,9 +42,9 @@
         rating: 4.7, resenas: 98, cat: "lifestyle", tipo: "baja",
         desc: "ADN de runner retro con amortiguación moderna: malla respirable y entresuela ABZORB para usar todo el día.",
         colorways: [
-          COL("Grey", "#D8D8DC", "#5A5A64", "#F4F4F6", "#ECECF0"),
-          COL("White", "#F2EFE9", "#9A8F7D", "#FFFFFF", "#F0EBE2"),
-          COL("Navy", "#33415C", "#141A28", "#E8ECF2", "#E3E7EE")
+          COL("Grey", "#D8D8DC", "#5A5A64", "#F4F4F6", "#29292E"),
+          COL("White", "#F2EFE9", "#9A8F7D", "#FFFFFF", "#2D2D30"),
+          COL("Navy", "#33415C", "#141A28", "#E8ECF2", "#12141C")
         ]
       },
       {
@@ -52,8 +52,8 @@
         rating: 4.6, resenas: 87, cat: "classic", tipo: "baja",
         desc: "Un ícono de cancha de los 2000 rehecho para la calle: gamuza completa, tres franjas y suela de goma gruesa.",
         colorways: [
-          COL("Black", "#232327", "#F2EFE9", "#EDEAE2", "#E7E4DC"),
-          COL("Grey", "#B9BDC4", "#3A3E46", "#F4F2EC", "#E9EBEF")
+          COL("Black", "#232327", "#F2EFE9", "#EDEAE2", "#101015"),
+          COL("Grey", "#B9BDC4", "#3A3E46", "#F4F2EC", "#25262B")
         ]
       },
       {
@@ -61,8 +61,8 @@
         rating: 4.9, resenas: 212, cat: "lifestyle", tipo: "baja",
         desc: "Nació en la cancha y lo adoptó la calle. Cuero premium con la silueta clásica del Dunk.",
         colorways: [
-          COL("Sail Pink", "#EFC9CE", "#8E4A58", "#F7EFEA", "#F6E8EA"),
-          COL("Panda", "#F2F2F2", "#17171A", "#FFFFFF", "#ECECEC")
+          COL("Sail Pink", "#EFC9CE", "#8E4A58", "#F7EFEA", "#2D272C"),
+          COL("Panda", "#F2F2F2", "#17171A", "#FFFFFF", "#2D2D31")
         ]
       },
       {
@@ -70,8 +70,8 @@
         rating: 4.7, resenas: 76, cat: "running", tipo: "baja",
         desc: "Una corredora de maratón de 2010 renace: capas de malla y gamuza sobre amortiguación NERGY.",
         colorways: [
-          COL("Grey", "#C9CDD4", "#4A4F59", "#F2F3F5", "#E8EAEF"),
-          COL("Brown", "#9C7B5A", "#3D2A16", "#F0E6D8", "#EDE2D2")
+          COL("Grey", "#C9CDD4", "#4A4F59", "#F2F3F5", "#27282D"),
+          COL("Brown", "#9C7B5A", "#3D2A16", "#F0E6D8", "#211C1C")
         ]
       },
       {
@@ -79,8 +79,8 @@
         rating: 4.8, resenas: 301, cat: "classic", tipo: "baja",
         desc: "De la cancha a la calle desde 1950: cuero, puntera de gamuza y la inconfundible suela de goma del Samba.",
         colorways: [
-          COL("White", "#F4F1EA", "#1E1E22", "#C9A227", "#EFE9DA"),
-          COL("Black", "#232327", "#F2EFE9", "#C9A227", "#E7E2D6")
+          COL("White", "#F4F1EA", "#1E1E22", "#C9A227", "#2D2D30"),
+          COL("Black", "#232327", "#F2EFE9", "#C9A227", "#101015")
         ]
       },
       {
@@ -88,8 +88,8 @@
         rating: 4.5, resenas: 64, cat: "running", tipo: "baja",
         desc: "La unidad Air más grande en el talón para pisar como en una nube: malla técnica con presencia moderna.",
         colorways: [
-          COL("Black", "#26262B", "#E8E8EA", "#17171B", "#DFDFE3"),
-          COL("White", "#F2F0EB", "#C8FF00", "#FFFFFF", "#EFEBDD")
+          COL("Black", "#26262B", "#E8E8EA", "#17171B", "#101016"),
+          COL("White", "#F2F0EB", "#C8FF00", "#FFFFFF", "#2D2D30")
         ]
       },
       {
@@ -97,8 +97,8 @@
         rating: 4.4, resenas: 52, cat: "chunky", tipo: "baja",
         desc: "Volumen extremo, comodidad extrema: ADN retro de running con una entresuela esculpida y exagerada.",
         colorways: [
-          COL("Multicolor", "#D8C9E8", "#5A3D8A", "#EFEAF6", "#EAE3F4"),
-          COL("Grey", "#CFd2d8", "#2C2F36", "#F2F3F5", "#E8EAEF")
+          COL("Multicolor", "#D8C9E8", "#5A3D8A", "#EFEAF6", "#292730"),
+          COL("Grey", "#CFd2d8", "#2C2F36", "#F2F3F5", "#28292E")
         ]
       },
       {
@@ -106,7 +106,7 @@
         rating: 4.6, resenas: 143, cat: "chunky", tipo: "baja",
         desc: "Energía skate de los 90 bien acolchada: lengüeta y collar gruesos, cordones anchos y espíritu Old Skool.",
         colorways: [
-          COL("Black", "#232327", "#F2EFE9", "#F4F1EA", "#E7E4DC")
+          COL("Black", "#232327", "#F2EFE9", "#F4F1EA", "#101015")
         ]
       },
       {
@@ -114,7 +114,7 @@
         rating: 4.6, resenas: 91, cat: "sale", tipo: "baja",
         desc: "Clásico de cancha limpio de 1985 en cuero de grano completo. Marca mínima, versatilidad máxima.",
         colorways: [
-          COL("White", "#F5F2EC", "#2B5EA7", "#FFFFFF", "#EFEADF")
+          COL("White", "#F5F2EC", "#2B5EA7", "#FFFFFF", "#2D2D31")
         ]
       },
       {
@@ -122,8 +122,8 @@
         rating: 4.8, resenas: 118, cat: "chunky", tipo: "baja",
         desc: "Running futurista de los 90 remixado: entresuela esculpida cuadrada con capas premium de gamuza y malla.",
         colorways: [
-          COL("Grey Day", "#D5D8DC", "#6A6E78", "#F4F4F6", "#ECECF0"),
-          COL("Blue", "#5B7DB1", "#22304A", "#E9EEF6", "#E4EAF3")
+          COL("Grey Day", "#D5D8DC", "#6A6E78", "#F4F4F6", "#29292E"),
+          COL("Blue", "#5B7DB1", "#22304A", "#E9EEF6", "#181D28")
         ]
       },
       {
@@ -131,7 +131,7 @@
         rating: 4.3, resenas: 57, cat: "slides", tipo: "sandalia",
         desc: "El ícono original de piscina: comodidad cloudfoam y plantilla contorneada para días tranquilos.",
         colorways: [
-          COL("Black", "#232327", "#F2EFE9", "#17171B", "#E3E1DA")
+          COL("Black", "#232327", "#F2EFE9", "#17171B", "#101015")
         ]
       }
     ]

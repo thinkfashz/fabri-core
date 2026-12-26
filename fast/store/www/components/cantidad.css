@@ -40,3 +40,15 @@
 .fs-size.activo { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .fs-sizes { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 
+
+/* ── Tema 1.3.0 · stepper y tallas oscuros ─────────────────────────────── */
+.fs-stepper { background: var(--elevado); border-color: var(--outline-strong); }
+.fs-stepper button { color: var(--on-surface); }
+.fs-stepper button:active { background: rgba(255, 255, 255, 0.08); }
+.fs-size { background: var(--elevado); border-color: var(--outline-strong); color: var(--on-surface); }
+.fs-size.activo {
+  background: var(--grad-pink);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(255, 77, 141, 0.4);
+}

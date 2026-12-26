@@ -1,7 +1,7 @@
 <resources>
     <style name="Theme.FabriCore" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#F7F3EC</item>
-        <item name="android:navigationBarColor">#F7F3EC</item>
-        <item name="android:windowBackground">#F7F3EC</item>
+        <item name="android:statusBarColor">#07070A</item>
+        <item name="android:navigationBarColor">#07070A</item>
+        <item name="android:windowBackground">#07070A</item>
     </style>
 </resources>

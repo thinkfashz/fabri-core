@@ -15,7 +15,7 @@
     var cw = p.colorways[0];
     var fav = o.favorito;
     return '<article class="fs-card-prod" style="--i:' + (o.indice || 0) + '">' +
-      '<div class="fs-card-prod__foto" style="background:' + cw.bg + '">' +
+      '<div class="fs-card-prod__foto" style="--foto-bg:' + cw.bg + '">' +
         C.iconoBoton({ icono: "corazon", tam: 18, sobreFoto: true, marcado: fav,
                      clase: "fs-card-prod__fav", datos: { fav: p.id }, aria: "Marcar favorito" }) +
         '<button type="button" data-open="' + esc(p.id) + '" aria-label="Ver ' + esc(p.nombre) +

@@ -51,11 +51,12 @@
    verse jamás sobre el detalle: el Add to Cart del producto va fijo abajo). */
 .fs-bottomnav[hidden] { display: none !important; }
 
-/* Material translúcido tipo iOS: el contenido pasa por debajo del chrome */
+/* Material translúcido tipo iOS: el contenido pasa por debajo del chrome
+   (tema 1.3.0: vidrio oscuro con acento rosado) */
 .fs-bottomnav {
-  background: rgba(255, 253, 249, 0.84);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  background: rgba(8, 8, 12, 0.80);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
 }
 .fs-bottomnav button { transition: color var(--dur-rapida) ease; }
 .fs-bottomnav button .fs-ico { transition: transform var(--dur-normal) var(--curva); }
@@ -113,3 +114,13 @@
 @media (prefers-reduced-motion: reduce) {
   .fs-det-foto svg { animation: none; }
   .fs-size, .fs-det-dot, .fs-det-thumb { transition: none; }
+
+/* ── Tema 1.3.0 · toast y títulos ───────────────────────────────────────── */
+.fs-toast {
+  background: #191921;
+  border: 1px solid rgba(255, 77, 141, 0.55);
+  color: #FFFFFF;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), var(--glow-rosa);
+}
+.fs-sec-tit h3 { color: #FFFFFF; }
+.fs-sec-tit button { color: var(--primary); }

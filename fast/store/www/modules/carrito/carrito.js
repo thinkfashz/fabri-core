@@ -14,7 +14,7 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
   function pintarCarrito() {
-    var total = totalCarrito();
+    var total = window.FSEstado.totalCarrito();
     var cant = S.cart.reduce(function (a, x) { return a + x.qty; }, 0);
     $("#cartTitulo").textContent = "Tu carrito (" + cant + ")";
     var lista = $("#cartLista");
@@ -24,7 +24,7 @@
       $("#cartResumenWrap").hidden = true;
       var b = $("#btnSeguirComprando");
       if (b) b.addEventListener("click", function () { window.FSRouter.ir("home"); });
-      guardarCarrito();
+      window.FSEstado.guardarCarrito();
       return;
     }
     lista.innerHTML = S.cart.map(function (x, i) {
@@ -55,7 +55,7 @@
     $("#cartSubtotal").textContent = eur(total);
     $("#cartEnvio").textContent = "Gratis";
     $("#cartTotal").textContent = eur(total);
-    guardarCarrito();
+    window.FSEstado.guardarCarrito();
   }
 
   /* ── Favoritos ─────────────────────────────────────────────────────────── */
@@ -63,9 +63,9 @@
     var lista = S.favs.map(prod).filter(Boolean);
     $("#favTitulo").textContent = "Favoritos (" + lista.length + ")";
     $("#favGrid").innerHTML = lista.length
-      ? lista.map(function (p, i) { return cardHtml(p, i); }).join("")
+      ? lista.map(function (p, i) { return window.FSCatalogo.cardHtml(p, i); }).join("")
       : '<p style="grid-column:1/-1;color:var(--on-surface-variant);padding:var(--sp-6) 0">Todavía no tienes favoritos. Toca el corazón en un producto para guardarlo aquí.</p>';
-    marcarUnaVez($("#favGrid"));
+    window.FSCatalogo.marcarUnaVez($("#favGrid"));
   }
   function toggleFav(id) {
     // (la clase .marcado dispara el latido CSS al re-pintar la tarjeta)

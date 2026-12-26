@@ -46,3 +46,16 @@ h1, h2, h3, h4, p { margin: 0; }
   .fs-btn, .fs-chip, .fs-card-prod, .fs-icon-btn { transition: none !important; }
 }
 
+
+/* ==========================================================================
+   Tema 1.3.0 · noir rosado (negro · blanco · rosado)
+   ========================================================================== */
+html { background: #060608; }
+body { background: #060608; color: var(--on-surface); }
+.fs-app {
+  background: var(--grad-app);
+  background-attachment: fixed;
+}
+/* selección y foco visibles en rosado (accesibilidad HIG) */
+::selection { background: rgba(255, 77, 141, 0.35); color: #fff; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

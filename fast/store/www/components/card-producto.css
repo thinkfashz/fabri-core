@@ -1,43 +1,77 @@
-/* FabrickStore · componente: Card de producto. Tokens en tokens/tokens.css. */
-/* ── Card de producto (Rust/UI Card + Card Carousel visual) ─────────────── */
+/* ==========================================================================
+   FabrickStore · Card de producto (guía Material 3 Cards
+   https://m3.material.io/components/cards/guidelines)
+   --------------------------------------------------------------------------
+   Una card = un solo contenido coherente (un producto). Variantes M3:
+   · elevated (por defecto): sombra + brillo mate superior;
+   · filled: superficie tonal sin borde visible;
+   · outlined: borde hairline marcado.
+   Forma M3 medium (12dp), contenido con relleno de 16dp y capa de estado
+   al presionar. Tema oscuro negro/blanco/rosado: la foto es un estudio con
+   halo rosado y fondo propio del colorway (--foto-bg).
+   ========================================================================== */
 .fs-card-prod {
-  background: var(--surface);
-  border-radius: var(--r-lg);
+  display: grid;
+  background: var(--grad-surface);
+  background-image: var(--textura), var(--grad-surface);
+  border-radius: var(--r-md);                 /* M3 medium = 12dp */
   border: 1px solid var(--outline);
+  box-shadow: var(--brillo-mate), var(--sombra-caja);
   overflow: hidden;
   text-align: left;
   padding: 0;
   width: 100%;
   font: inherit;
   color: inherit;
-  transition: transform var(--dur-rapida) var(--curva), border-color var(--dur-rapida) ease;
   position: relative;
+  transition: transform var(--dur-rapida) var(--curva), border-color var(--dur-rapida) ease,
+    box-shadow var(--dur-rapida) ease;
 }
-.fs-card-prod:active { transform: scale(0.985); }
+.fs-card-prod:active { transform: scale(0.98); box-shadow: var(--brillo-mate), 0 6px 16px rgba(0, 0, 0, 0.5); }
+.fs-card-prod:hover { border-color: rgba(255, 77, 141, 0.45); }
+.fs-card-prod--filled { background: var(--surface-variant); border-color: transparent; box-shadow: none; }
+.fs-card-prod--outlined { box-shadow: none; border-color: var(--outline-strong); }
+
 .fs-card-prod__foto {
   position: relative;
   aspect-ratio: 4 / 3;
   display: grid;
   place-items: center;
   padding: var(--sp-4);
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 77, 141, 0.20), transparent 60%),
+    var(--foto-bg, var(--surface-variant));
 }
-.fs-card-prod__foto svg { width: 100%; height: auto; max-height: 100%; }
+.fs-card-prod__foto svg { width: 100%; height: auto; max-height: 100%; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.45)); }
 .fs-card-prod__fav {
   position: absolute;
   top: var(--sp-2);
   right: var(--sp-2);
-  width: 36px;
-  height: 36px;
+  z-index: 2;
 }
-.fs-card-prod__fav.marcado { color: var(--error); }
 .fs-card-prod__datos { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
 .fs-card-prod__nombre {
   font-size: var(--tipo-body);
   font-weight: 600;
   letter-spacing: -0.01em;
+  color: #FFFFFF;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.fs-card-prod__precio { font-size: var(--tipo-body); font-weight: 700; margin-top: var(--sp-1); }
-
+.fs-card-prod__marca {
+  font-size: var(--tipo-caption);
+  color: var(--on-surface-variant);
+  margin-top: 1px;
+}
+.fs-card-prod__precio {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--tipo-body-lg);
+  font-weight: 800;
+  margin-top: var(--sp-2);
+  color: #FFFFFF;
+}
+.fs-card-prod__rating { color: var(--primary); font-size: var(--tipo-small); font-weight: 700; }

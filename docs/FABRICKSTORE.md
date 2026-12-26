@@ -6,9 +6,9 @@ escala única de 4 px, tipografía y formas Material 3, targets ≥44) y la
 gramática de componentes de **Rust/UI** (catálogo shadcn-style para Dioxus:
 Button, Card, Chips, Badge, Avatar, Bottom Nav, Input Group, Stepper, Toast).
 
-**Paquete:** `cl.fabrick.store` · **Versión:** 1.2.1 (versionCode 4) ·
+**Paquete:** `cl.fabrick.store` · **Versión:** 1.3.0 (versionCode 5) ·
 **Compilación:** `bash build-store.sh` (mismo pipeline sin Gradle que
-MercaFabrick) → `out/FabrickStore-1.2.1.apk`.
+MercaFabrick) → `out/FabrickStore-1.3.0.apk`.
 
 ## Estructura modular (cambios rápidos y precisos)
 
@@ -167,3 +167,30 @@ sus filas en la biblioteca; buscador, banner, navbar, footer, checkout y
 login se montan desde ella. Y el splash ganó animación de inicio:
 entrada escalonada (monograma → zapatilla → titular → textos → botón) y
 salida suave al entrar a la tienda, con reduced-motion respetado.
+
+## 1.3.0 · Tema noir rosado, detalle reparado y guías
+
+- **Bug de los detalles de producto**: `producto.js` llamaba a `ir("producto")`
+  (variable inexistente; es `window.FSRouter.ir`). Además `carrito.js` usaba
+  `marcarUnaVez`, `cardHtml`, `totalCarrito` y `guardarCarrito` sin definirlas
+  en su módulo: al arrancar, `pintarFavoritos()` lanzaba ReferenceError y
+  detenía todo el cableado. Reparado y verificado en Chrome headless: el
+  detalle abre con 8 tallas, foto, precio, carrito, checkout completo y fallido.
+- **Tema oscuro «noir rosado»** (negro · blanco · rosado): tokens nuevos en
+  `tokens/tokens.css` (background #07070A, primary #FF4D8D, gradientes
+  `--grad-app`, `--grad-pink`, vidrio `--glass`, brillo mate, glow rosado).
+  Todos los CSS actualizados (botones, buscador, chips, cards M3, navbar glass,
+  stepper, tallas, toast, splash, promo, categorías, detalle, carrito, checkout,
+  login, topbars). Fotos de producto con fondo oscuro propio por colorway
+  (`--foto-bg`) y halo rosado.
+- **Cards de producto según la guía M3 Cards**: variedades elevated (por
+  defecto), filled y outlined (`fs-card-prod--filled/--outlined`), forma
+  medium 12dp, contenido único, padding 16 y estado de presión.
+- **Guías nuevas**: `docs/FABRICKSTORE-RECORRIDO.md` (recorrido del usuario de
+  inicio a compra, con máquina de estados y checklist) y
+  `docs/FABRICKSTORE-API.md` (contrato backend, APIs de pago/envío/correo,
+  bibliotecas móviles verificadas en GitHub y mapa de conexión).
+- Prueba E2E reutilizable: `fast/store/pruebas/recorrido.mjs` (Chrome headless
+  por CDP): completa compra de verdad, verifica compra fallida (tarjeta 0002) y
+  carrito conservado.
+- Versión FabrickStore 1.3.0 / versionCode 5.

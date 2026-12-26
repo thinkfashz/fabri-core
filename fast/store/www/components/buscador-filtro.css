@@ -46,3 +46,26 @@
 .fs-chiprow { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-1); scrollbar-width: none; }
 .fs-chiprow::-webkit-scrollbar { display: none; }
 
+
+/* ── Tema 1.3.0 · buscador y chips oscuros ─────────────────────────────── */
+.fs-input-group {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--outline);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.fs-input-group:focus-within {
+  border-color: rgba(255, 77, 141, 0.6);
+  box-shadow: var(--glow-rosa);
+}
+.fs-chip {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--outline);
+  color: var(--on-surface);
+}
+.fs-chip.activo {
+  background: var(--grad-pink);
+  border-color: transparent;
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(255, 77, 141, 0.35);
+}

@@ -17,7 +17,7 @@
     if (!p) return;
     S.det = { id: id, cw: 0, talla: "38", cant: 1 };
     pintarDetalle();
-    ir("producto");
+    window.FSRouter.ir("producto");
   }
   function pintarDetalle() {
     var d = S.det;
@@ -25,7 +25,7 @@
     if (!p) return;
     var cw = p.colorways[d.cw] || p.colorways[0];
     var foto = $("#detFoto");
-    foto.style.background = cw.bg;
+    foto.style.setProperty("--foto-bg", cw.bg);
     var svgViejo = foto.querySelector("svg");
     if (svgViejo) svgViejo.remove();
     var holder = document.createElement("div");
@@ -34,7 +34,7 @@
     $("#detContador").textContent = (d.cw + 1) + "/" + p.colorways.length;
     $("#detThumbs").innerHTML = p.colorways.map(function (c, i) {
       return '<button type="button" class="fs-det-thumb' + (i === d.cw ? " activo" : "") +
-        '" data-cw="' + i + '" style="background:' + c.bg + '" aria-label="Color ' + esc(c.nombre) + '">' +
+        '" data-cw="' + i + '" style="--foto-bg:' + c.bg + '" aria-label="Color ' + esc(c.nombre) + '">' +
         FS_ZAPATO(p, i) + "</button>";
     }).join("");
     $("#detNombre").textContent = p.nombre;

@@ -5,10 +5,14 @@
    (Fluent 2), escala tipográfica y formas Material 3, roles de color M3.
    Cambiar un token aquí cambia TODA la app: por eso todo vive en este archivo.
 
-   Tema: claro cálido como la captura de referencia (fondo hueso, texto casi
-   negro, botones negros pill, acentos serif itálicos).
+   Tema 1.3.0 "noir rosado": negro profundo, blanco y rosado de acento, con
+   gradientes suaves, vidrio (glassmorphism) y brillos mate. Dirección visual
+   tipo app de Apple: superficies oscuras, chrome translúcido, tipografía
+   grande y clara, acento único.
    ========================================================================== */
 :root {
+  color-scheme: dark;
+
   /* ── Espaciado: rampa única de 4 px (nada fuera de estos valores) ── */
   --sp-0: 0;
   --sp-1: 4px;
@@ -31,43 +35,60 @@
   --r-xl: 24px;
   --r-full: 999px;
 
-  /* ── Roles de color M3 (tema claro cálido) ── */
-  --primary: #141414;
+  /* ── Roles de color M3 · tema oscuro (negro / blanco / rosado) ── */
+  --primary: #FF4D8D;
   --on-primary: #FFFFFF;
-  --primary-container: #E9E2D6;
-  --on-primary-container: #141414;
-  --secondary: #6E675D;
-  --on-secondary: #FFFFFF;
-  --secondary-container: #EFEAE1;
-  --on-secondary-container: #2A251F;
-  --tertiary: #8A6D4B;
-  --on-tertiary: #FFFFFF;
-  --tertiary-container: #F1E7D8;
-  --on-tertiary-container: #3A2C17;
-  --error: #B3261E;
-  --on-error: #FFFFFF;
-  --background: #F7F3EC;
-  --on-background: #141414;
-  --surface: #FFFDF9;
-  --surface-variant: #EFE9E0;
-  --on-surface: #141414;
-  --on-surface-variant: #6E675D;
-  --outline: #E3DCCF;
-  --outline-strong: #CFC6B4;
+  --primary-container: #3D1024;
+  --on-primary-container: #FFD3E5;
+  --secondary: #F5F5F7;
+  --on-secondary: #08080A;
+  --secondary-container: #1C1C22;
+  --on-secondary-container: #F5F5F7;
+  --tertiary: #FFB3D1;
+  --on-tertiary: #3A0C1E;
+  --tertiary-container: #2B1420;
+  --on-tertiary-container: #FFD3E5;
+  --error: #FF6B7A;
+  --on-error: #1B0507;
+  --background: #07070A;
+  --on-background: #FFFFFF;
+  --surface: #111116;
+  --surface-variant: #1A1A22;
+  --on-surface: #FFFFFF;
+  --on-surface-variant: #9C9CAB;
+  --outline: rgba(255, 255, 255, 0.10);
+  --outline-strong: rgba(255, 255, 255, 0.20);
 
   /* Alias cortos usados por los componentes */
   --bg: var(--background);
   --card: var(--surface);
-  --elevado: #FFFFFF;
+  --elevado: #16161D;
   --borde: var(--outline);
   --borde-fuerte: var(--outline-strong);
   --texto: var(--on-surface);
-  --texto-2: #3D382F;
+  --texto-2: #D9D9E3;
   --texto-3: var(--on-surface-variant);
   --acento: var(--primary);
 
+  /* ── Luz y material (tema 1.3.0) ─────────────────────────────────────
+     gradientes, vidrio y brillos mate; todo deriva de estos 6 valores */
+  --grad-app:
+    radial-gradient(120% 70% at 85% -5%, rgba(255, 77, 141, 0.20), transparent 55%),
+    radial-gradient(90% 60% at -10% 45%, rgba(255, 77, 141, 0.08), transparent 60%),
+    linear-gradient(180deg, #0B0B10 0%, #060608 100%);
+  --grad-surface: linear-gradient(180deg, #17171E 0%, #0E0E13 100%);
+  --grad-pink: linear-gradient(135deg, #FF7DB3 0%, #FF4D8D 48%, #D92C72 100%);
+  --grad-pink-suave: linear-gradient(135deg, rgba(255, 125, 179, 0.22), rgba(255, 77, 141, 0.06));
+  --glass: rgba(10, 10, 14, 0.72);
+  --glass-fuerte: rgba(14, 14, 19, 0.86);
+  --glow-pink: 0 10px 28px rgba(255, 77, 141, 0.32);
+  --glow-rosa: 0 0 0 3px rgba(255, 77, 141, 0.20);
+  --brillo-mate: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --sombra-caja: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --textura: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 6px);
+
   /* ── Tipografía: escala única (HIG/M3) ── */
-  --fuente: -apple-system, system-ui, "Roboto", "Segoe UI", Arial, sans-serif;
+  --fuente: -apple-system, system-ui, "SF Pro Text", "Roboto", "Segoe UI", Arial, sans-serif;
   --fuente-display: Georgia, "Times New Roman", serif;
   --tipo-caption: 11px;
   --tipo-small: 12px;

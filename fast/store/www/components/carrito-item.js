@@ -13,7 +13,7 @@
   function carritoItem(p, item, indice) {
     var cw = p.colorways[item.cw] || p.colorways[0];
     return '<div class="fs-cart-item">' +
-      '<div class="fs-cart-thumb" style="background:' + cw.bg + '">' + window.FS_ZAPATO(p, item.cw) + "</div>" +
+      '<div class="fs-cart-thumb" style="--foto-bg:' + cw.bg + '">' + window.FS_ZAPATO(p, item.cw) + "</div>" +
       '<div class="fs-cart-datos">' +
         '<div class="fs-cart-nom">' + esc(p.nombre) + "</div>" +
         '<div class="fs-cart-var">' + esc(cw.nombre) + " • talla " + esc(item.talla) + "</div>" +

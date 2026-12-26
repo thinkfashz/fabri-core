@@ -48,3 +48,16 @@
 .fs-vacio { text-align: center; padding: var(--sp-12) var(--sp-4); color: var(--on-surface-variant); }
 .fs-vacio .fs-btn { margin-top: var(--sp-4); }
 
+
+/* ── Tema 1.3.0 · carrito oscuro ───────────────────────────────────────── */
+.fs-cart-item { border-bottom-color: var(--outline); }
+.fs-stepper-mini { background: var(--elevado); border-color: var(--outline-strong); }
+.fs-stepper-mini button { color: var(--on-surface); }
+.fs-cart-borrar { color: var(--on-surface-variant); }
+.fs-resumen-fila { border-top-color: var(--outline); }
+.fs-cart-thumb {
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 77, 141, 0.16), transparent 65%),
+    var(--foto-bg, var(--surface-variant));
+  border-color: var(--outline);
+}

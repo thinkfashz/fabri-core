@@ -27,7 +27,7 @@
     var cw = p.colorways[0];
     var fav = esFav(p.id);
     return '<article class="fs-card-prod" style="--i:' + (i || 0) + '">' +
-      '<div class="fs-card-prod__foto" style="background:' + cw.bg + '">' +
+      '<div class="fs-card-prod__foto" style="--foto-bg:' + cw.bg + '">' +
         '<button type="button" data-fav="' + p.id + '" class="fs-icon-btn fs-card-prod__fav' + (fav ? " marcado" : "") +
           '" aria-label="Marcar favorito">' + ico("corazon", 18) + "</button>" +
         '<button type="button" data-open="' + p.id + '" aria-label="Ver ' + esc(p.nombre) + '" style="background:none;border:0;padding:0;width:100%">' +
@@ -85,12 +85,12 @@
       var cw = p.colorways[0];
       var falsa = { nombre: p.nombre, tipo: c.tipo, colorways: p.colorways };
       return '<button type="button" class="fs-cat-card" data-cat="' + c.id + '">' +
-        '<span class="fs-cat-card__foto" style="background:' + cw.bg + '">' + FS_ZAPATO(falsa, 0) + "</span>" +
+        '<span class="fs-cat-card__foto" style="--foto-bg:' + cw.bg + '">' + FS_ZAPATO(falsa, 0) + "</span>" +
         '<span class="fs-cat-card__nom" style="display:block">' + esc(c.nombre) + "</span>" +
         '<span class="fs-cat-card__sub" style="display:block">' + esc(c.sub) + "</span>" +
         "</button>";
     }).join("");
   }
 
-  window.FSCatalogo = { cardHtml: cardHtml, pintarHome: pintarHome, pintarMarcas: pintarMarcas, pintarCategorias: pintarCategorias };
+  window.FSCatalogo = { cardHtml: cardHtml, marcarUnaVez: marcarUnaVez, pintarHome: pintarHome, pintarMarcas: pintarMarcas, pintarCategorias: pintarCategorias };
 })();

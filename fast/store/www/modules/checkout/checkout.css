@@ -27,7 +27,7 @@
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
   border: 1px solid var(--outline-strong);
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--on-surface);
   font: inherit;
   font-size: var(--tipo-body);
@@ -36,7 +36,7 @@
 .fs-campo input:focus, .fs-campo textarea:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.08);
+  box-shadow: var(--glow-rosa);
 }
 .fs-campo input::placeholder, .fs-campo textarea::placeholder { color: var(--on-surface-variant); }
 
@@ -49,7 +49,7 @@
   padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--outline-strong);
   border-radius: var(--r-lg);
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.04);
   cursor: pointer;
   transition: border-color var(--dur-rapida) ease, background var(--dur-rapida) ease;
 }
@@ -78,9 +78,9 @@
   margin: var(--sp-3) 0 0;
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
-  background: #FBEAE8;
-  border: 1px solid #E8B4AE;
-  color: #7A1F18;
+  background: #2A1216;
+  border: 1px solid #6E2833;
+  color: #FFB4BC;
   font-size: var(--tipo-small);
   font-weight: 600;
 }
@@ -99,7 +99,7 @@
   height: 48px;
   border-radius: var(--r-md);
   margin-bottom: var(--sp-2);
-  background: linear-gradient(100deg, var(--surface-variant) 40%, #FFFFFF 50%, var(--surface-variant) 60%);
+  background: linear-gradient(100deg, #1A1A22 40%, #2C2C38 50%, #1A1A22 60%);
   background-size: 200% 100%;
   animation: fs-shimmer 1.2s infinite linear;
 }

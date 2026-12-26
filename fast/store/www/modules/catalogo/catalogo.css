@@ -17,3 +17,17 @@
 .fs-cat-card__nom { font-weight: 700; font-size: var(--tipo-body); letter-spacing: -0.01em; }
 .fs-cat-card__sub { font-size: var(--tipo-caption); color: var(--on-surface-variant); margin-top: 2px; }
 
+
+/* ── Tema 1.3.0 · categorías oscuras ───────────────────────────────────── */
+.fs-cat-card {
+  background: var(--grad-surface);
+  background-image: var(--textura), var(--grad-surface);
+  border-color: var(--outline);
+  box-shadow: var(--brillo-mate), var(--sombra-caja);
+}
+.fs-cat-card__foto {
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 77, 141, 0.18), transparent 60%),
+    var(--foto-bg, var(--surface-variant));
+}
+.fs-cat-card__nom { color: #FFFFFF; }
