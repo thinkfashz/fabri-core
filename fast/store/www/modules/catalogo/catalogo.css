@@ -1,0 +1,19 @@
+/* FabrickStore · módulo Catálogo: tarjetas de categoría (comparten card de components.css) */
+/* ── 3 · Categorías ──────────────────────────────────────────────────────── */
+.fs-cat-card {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  transition: transform var(--dur-rapida) var(--curva);
+}
+.fs-cat-card:active { transform: scale(0.985); }
+.fs-cat-card__foto { border-radius: var(--r-md); padding: var(--sp-3); display: grid; place-items: center; margin-bottom: var(--sp-3); }
+.fs-cat-card__foto svg { width: 88%; height: auto; }
+.fs-cat-card__nom { font-weight: 700; font-size: var(--tipo-body); letter-spacing: -0.01em; }
+.fs-cat-card__sub { font-size: var(--tipo-caption); color: var(--on-surface-variant); margin-top: 2px; }
+

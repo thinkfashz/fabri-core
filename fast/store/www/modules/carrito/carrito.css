@@ -1,0 +1,50 @@
+/* FabrickStore · módulo Carrito: filas, steppers y resumen */
+/* ── 5 · Carrito ─────────────────────────────────────────────────────────── */
+.fs-cart-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--outline);
+}
+.fs-cart-thumb {
+  width: 68px; height: 56px; flex: 0 0 auto;
+  border-radius: var(--r-md);
+  display: grid; place-items: center;
+  padding: var(--sp-1);
+  border: 1px solid var(--outline);
+}
+.fs-cart-thumb svg { width: 100%; height: auto; }
+.fs-cart-datos { flex: 1 1 auto; min-width: 0; }
+.fs-cart-nom { font-weight: 600; font-size: var(--tipo-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-cart-var { font-size: var(--tipo-caption); color: var(--on-surface-variant); }
+.fs-cart-precio { font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.fs-cart-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-1); }
+.fs-cart-borrar {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  background: none; border: 0; color: var(--on-surface-variant);
+}
+.fs-stepper-mini {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  border: 1px solid var(--outline-strong); border-radius: var(--r-full);
+  padding: 2px; background: var(--surface);
+}
+.fs-stepper-mini button {
+  width: 30px; height: 30px; border-radius: var(--r-full); border: 0;
+  background: transparent; font-size: 16px; font-weight: 700; color: var(--on-surface);
+  display: grid; place-items: center;
+}
+.fs-stepper-mini b { min-width: 20px; text-align: center; font-size: var(--tipo-small); font-variant-numeric: tabular-nums; }
+.fs-resumen { margin-top: var(--sp-5); }
+.fs-resumen .fs-sec-tit { margin-top: 0; }
+.fs-resumen-fila {
+  display: flex; justify-content: space-between;
+  padding: var(--sp-2) 0;
+  font-size: var(--tipo-body);
+  border-top: 1px solid var(--outline);
+}
+.fs-resumen-fila.total { font-weight: 800; font-size: var(--tipo-body-lg); }
+.fs-vacio { text-align: center; padding: var(--sp-12) var(--sp-4); color: var(--on-surface-variant); }
+.fs-vacio .fs-btn { margin-top: var(--sp-4); }
+

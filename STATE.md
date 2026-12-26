@@ -6,7 +6,68 @@
 > `cl.fabrick.core`, crate `fabrick-core`, dominio `forge-core-stock.vercel.app`,
 > repo `thinkfashz/fabri-core`.
 
-Última actualización: 2026-12-24
+Última actualización: 2026-12-26
+
+## Sesión 2026-12-26 · FabrickStore 1.2.0: jerarquía e-commerce completa + skill fabrick-ecommerce
+
+Pedido: jerarquía y carpetas con su lógica backend/frontend/componentes
+reutilizables; módulos de pago, carrito, detalle, formulario de compra
+(checkout) y animaciones de entrada/salida; compra completa, compra fallida y
+límite de espera; todo con instrucciones por carpeta; login profesional
+completo; todo en español; y un skill para que los próximos proyectos usen
+los 10 repos de diseño citados (identificados vía GitHub API: flohoeller/
+affectui, prathameshagrawal/design-anti-slop, pbakaus/impeccable,
+nextlevelbuilder/ui-ux-pro-max-skill, Leonxlnx/taste-skill,
+LeoStehlik/no-slop-ui, anthropics/skills, agshinrajabov/no-slop-design,
+Nutlope/hallmark, emilkowalski/skills) + Apple HIG + Material 3 + Rust/UI.
+
+- **Reestructura de `fast/store/www/`** en módulos con namespace propio
+  (`FSU`, `FSEstado`, `FSRouter`, `FSBackend`, `FSCatalogo`, `FSProducto`,
+  `FSCarrito`, `FSCheckout`, `FSAuth`, `FSFx`): `tokens/`, `components/`,
+  `styles/`, `core/` (estado/router/backend/bootstrap) y `modules/`
+  (catalogo, producto, carrito, checkout, auth, animaciones). El CSS se
+  repartió por bloques de pantalla; el JS monolítico se extrajo por funciones
+  sin cambiar comportamiento. Cada carpeta lleva su `INSTRUCCIONES.md`.
+- **Backend cliente y servidor de referencia**: `core/backend.js` con dos
+  adaptadores del mismo contrato (demo local / real con `FS_API_BASE`,
+  timeout de 8 s, errores `{codigo, mensaje}`) y `fast/store/backend/
+  server.mjs` (Node sin dependencias: productos, checkout que recalcula el
+  total en servidor y rechaza la tarjeta demo terminada en 0002, login).
+  Probado con curl real: 200 productos, 201 checkout, 402 pago rechazado,
+  200 login.
+- **Checkout completo** (`modules/checkout`): formulario (datos, entrega
+  retiro/despacho con dirección/comuna condicional, pago
+  efectivo/transferencia/tarjeta con campo condicional, notas), resumen con
+  envío (gratis en retiro o ≥€200; €4,90 en despacho), validación con error
+  visible + shake, estado procesando con skeleton, **compra completa**
+  (check animado, número, total, método, correo; vacía el carrito) y
+  **compra fallida** (motivo, reintentar conservando todo). Timeout de 8 s
+  con mensaje claro y sin cargo.
+- **Login profesional** (`modules/auth`): tabs Ingresar/Crear cuenta,
+  mostrar-ocultar clave, recordar sesión, invitado, cerrar sesión desde
+  Nosotros; sesión en `fs_sesion_v1`; avatar con iniciales; Perfil/avatar
+  van a login sin sesión y a la cuenta con sesión.
+- **Skill `fabrick-ecommerce`** creada en
+  `~/.config/opencode/skills/fabrick-ecommerce/SKILL.md` (disponible global):
+  jerarquía obligatoria, contratos backend/checkout/auth, reglas de motion
+  Apple, tabla de los 10 repos con su uso en el flujo y checklist anti-slop.
+  Referenciada desde `docs/DISENO.md`.
+- **Todo en español**: textos visibles traducidos (splash, home, categorías,
+  detalle, carrito, checkout, login, navegación) y descripciones del catálogo
+  en `datos.js`. Nombres de marca/modelo se mantienen (son nombres propios).
+- Version FabrickStore 1.2.0 / versionCode 3 (misma firma debug del pipeline).
+
+Pulido post-reinicio (misma versión): título dinámico del carrito 100 % en
+español («Tu carrito (n)»), cards con marca + cantidad de colores + estrella
+de rating, fila de beneficios en el detalle (envío/devolución/originales) y
+fila de confianza en el splash (4,8 · +12.000 clientes).
+
+Verificado: `node --check` en los 11 JS, consistencia de ids HTML↔JS (detectó
+y corrigió un `id="btnFinalizar compra"` roto por un reemplazo de texto),
+backend de referencia probado por HTTP y badging/assets de la APK. Pendiente
+en el teléfono: flujo completo login→detalle→carrito→checkout (completa y
+fallida con tarjeta terminada en 0002) y el tiempo de espera con red real.
+
 
 ## Sesión 2026-12-24 (d) · FabrickStore 1.1.0: motion Apple, visor de compra fijo y zapatilla redibujada
 

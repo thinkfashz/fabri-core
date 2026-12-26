@@ -189,3 +189,16 @@ porcentajes). Resultado al publicar esta especificación:
 
 *Versión 1 · diciembre de 2026 · Se aplica a FORGE CORE STOCK (WebView) y, por
 contrato de tokens, a MercaFabrick y a los paneles web del sistema.*
+
+---
+
+## Skill del proyecto
+
+Para crear o mejorar tiendas/apps con esta misma jerarquía y contratos, usar
+el skill **`fabrick-ecommerce`** (`~/.config/opencode/skills/fabrick-ecommerce/SKILL.md`):
+incluye los 10 repos de referencia de diseño (affectui, design-anti-slop,
+impeccable, ui-ux-pro-max-skill, taste-skill, no-slop-ui, anthropics/skills,
+no-slop-design, hallmark, emilkowalski/skills), Apple HIG, Material 3 y
+Rust/UI, la jerarquía backend/frontend/componentes/módulos, la máquina de
+estados del checkout (procesando/completa/fallida/timeout) y el checklist de
+revisión anti-slop.

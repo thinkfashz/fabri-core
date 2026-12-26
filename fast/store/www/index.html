@@ -6,9 +6,15 @@
 <meta name="color-scheme" content="light">
 <title>FabrickStore · Sneakers originales</title>
 <meta name="description" content="FabrickStore: sneakers originales, tendencias nuevas y tu próximo par favorito.">
-<link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="components.css">
-<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="tokens/tokens.css">
+<link rel="stylesheet" href="components/components.css">
+<link rel="stylesheet" href="styles/screens.css">
+<link rel="stylesheet" href="modules/catalogo/catalogo.css">
+<link rel="stylesheet" href="modules/producto/producto.css">
+<link rel="stylesheet" href="modules/carrito/carrito.css">
+<link rel="stylesheet" href="modules/checkout/checkout.css">
+<link rel="stylesheet" href="modules/auth/login.css">
+<link rel="stylesheet" href="modules/animaciones/motion.css">
 </head>
 <body>
 <div class="fs-app">
@@ -21,14 +27,15 @@
           <span class="fs-mono">FS</span>
           <span class="fs-mono-sub">Fabrick Store</span>
         </div>
-        <button class="fs-splash__skip" id="btnSaltar" type="button">SKIP</button>
+        <button class="fs-splash__skip" id="btnSaltar" type="button">Saltar</button>
       </div>
       <div class="fs-splash__foto" id="splashFoto" aria-hidden="true"></div>
       <div class="fs-splash__pie">
-        <h1 class="fs-splash__tit">More Than Sneakers.<br><em>A Lifestyle.</em></h1>
-        <p class="fs-splash__sub">Original brands. New trends.<br>Your next favorite pair.</p>
+        <h1 class="fs-splash__tit">Más que zapatillas.<br><em>Un estilo de vida.</em></h1>
+        <p class="fs-splash__sub">Marcas originales. Tendencias nuevas.<br>Tu próximo par favorito.</p>
+        <p class="fs-splash__confianza"><span class="fs-splash__estrellas">★★★★★</span> 4,8 · Más de 12.000 clientes felices</p>
         <button class="btn fs-btn fs-btn--white fs-btn--block fs-splash__cta" id="btnExplorar" type="button">
-          Explore Now <span class="fs-ico" data-ico="flecha"></span>
+          Explorar ahora <span class="fs-ico" data-ico="flecha"></span>
         </button>
       </div>
     </div>
@@ -48,15 +55,15 @@
 
       <div class="fs-input-group fs-buscador">
         <span class="fs-ico" data-ico="buscar"></span>
-        <input id="fsBuscar" type="text" placeholder="Search for sneakers, brands..." autocomplete="off" aria-label="Buscar productos">
+        <input id="fsBuscar" type="text" placeholder="Buscar zapatillas, marcas…" autocomplete="off" aria-label="Buscar productos">
         <button class="fs-icon-btn" id="btnFiltros" type="button" aria-label="Filtros"><span class="fs-ico" data-ico="sliders"></span></button>
       </div>
 
       <button class="fs-promo" id="promoNueva" type="button">
         <span>
-          <span class="fs-promo__tit">New Season<br><em>New Energy</em></span>
-          <span class="fs-promo__sub" style="display:block">Discover the latest sneaker collection</span>
-          <span class="btn fs-btn fs-promo__cta">Shop Now <span class="fs-ico" data-ico="flecha"></span></span>
+          <span class="fs-promo__tit">Nueva temporada<br><em>Nueva energía</em></span>
+          <span class="fs-promo__sub" style="display:block">Descubre la última colección</span>
+          <span class="btn fs-btn fs-promo__cta">Comprar ahora <span class="fs-ico" data-ico="flecha"></span></span>
         </span>
         <span class="fs-promo__foto" id="promoFoto" aria-hidden="true"></span>
       </button>
@@ -64,13 +71,13 @@
       <div class="fs-marcas" id="fsMarcas" role="group" aria-label="Filtrar por marca"></div>
 
       <div class="fs-sec-tit">
-        <h3>Trending Now</h3>
-        <button id="btnVerTodos" type="button">See All</button>
+        <h3>Tendencias</h3>
+        <button id="btnVerTodos" type="button">Ver todo</button>
       </div>
       <div class="fs-grid-2" id="homeTrend"></div>
 
       <div class="fs-sec-tit">
-        <h3>All Products</h3>
+        <h3>Todos los productos</h3>
         <span class="num" id="homeConteo" style="color:var(--on-surface-variant);font-size:var(--tipo-small)"></span>
       </div>
       <div class="fs-grid-2" id="homeTodos"></div>
@@ -80,7 +87,7 @@
     <section class="fs-vista" id="v-categorias" aria-label="Categorías">
       <header class="fs-topbar">
         <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
-        <h2 class="fs-topbar__tit">Categories</h2>
+        <h2 class="fs-topbar__tit">Categorías</h2>
         <span style="width:44px"></span>
       </header>
       <div class="fs-grid-2" id="catGrid"></div>
@@ -104,9 +111,14 @@
         <span class="fs-det-rating" id="detRating">—</span>
       </div>
       <p class="fs-det-desc" id="detDesc">—</p>
+      <div class="fs-det-perks" aria-label="Beneficios de compra">
+        <span><span class="fs-ico" data-ico="camion"></span> Envío gratis desde €200</span>
+        <span><span class="fs-ico" data-ico="escudo"></span> Originales garantizados</span>
+        <span><span class="fs-ico" data-ico="tarjeta"></span> Devolución en 30 días</span>
+      </div>
       <div class="fs-det-rotulo">
-        <b>Size</b>
-        <button id="detGuia" type="button">Size Guide</button>
+        <b>Talla</b>
+        <button id="detGuia" type="button">Guía de tallas</button>
       </div>
       <div class="fs-sizes" id="detTallas" role="radiogroup" aria-label="Talla"></div>
       <div class="fs-det-rotulo" style="margin-top:var(--sp-5)">
@@ -120,7 +132,7 @@
           <button id="detMas" type="button" aria-label="Agregar uno">+</button>
         </div>
         <button class="btn fs-btn fs-btn--primary" id="detAgregar" type="button">
-          <span class="fs-ico" data-ico="bolsa"></span> Add to Cart
+          <span class="fs-ico" data-ico="bolsa"></span> Agregar al carrito
         </button>
       </div>
     </section>
@@ -129,19 +141,19 @@
     <section class="fs-vista" id="v-carrito" aria-label="Carrito">
       <header class="fs-topbar">
         <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
-        <h2 class="fs-topbar__tit fs-topbar__tit--izq" id="cartTitulo">Your Cart (0)</h2>
-        <button class="fs-topbar__mic" id="cartLimpiar" type="button">Clear All</button>
+        <h2 class="fs-topbar__tit fs-topbar__tit--izq" id="cartTitulo">Tu carrito (0)</h2>
+        <button class="fs-topbar__mic" id="cartLimpiar" type="button">Vaciar</button>
       </header>
       <div id="cartLista"></div>
       <div id="cartResumenWrap" hidden>
         <div class="fs-resumen">
-          <div class="fs-sec-tit"><h3>Order Summary</h3></div>
+          <div class="fs-sec-tit"><h3>Resumen del pedido</h3></div>
           <div class="fs-resumen-fila"><span>Subtotal</span><span class="num" id="cartSubtotal">—</span></div>
-          <div class="fs-resumen-fila"><span>Shipping</span><span class="num" id="cartEnvio">Free</span></div>
+          <div class="fs-resumen-fila"><span>Envío</span><span class="num" id="cartEnvio">Gratis</span></div>
           <div class="fs-resumen-fila total"><span>Total</span><span class="num" id="cartTotal">—</span></div>
         </div>
         <button class="btn fs-btn fs-btn--primary fs-btn--block" id="btnCheckout" type="button" style="margin-top:var(--sp-5)">
-          Checkout <span class="fs-ico" data-ico="flecha"></span>
+          Finalizar compra <span class="fs-ico" data-ico="flecha"></span>
         </button>
       </div>
     </section>
@@ -150,7 +162,7 @@
     <section class="fs-vista" id="v-favoritos" aria-label="Favoritos">
       <header class="fs-topbar">
         <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
-        <h2 class="fs-topbar__tit fs-topbar__tit--izq" id="favTitulo">Favorites (0)</h2>
+        <h2 class="fs-topbar__tit fs-topbar__tit--izq" id="favTitulo">Favoritos (0)</h2>
         <span style="width:44px"></span>
       </header>
       <div class="fs-grid-2" id="favGrid"></div>
@@ -169,7 +181,7 @@
         </div>
         <div class="fs-about-hero__foto" id="aboutFoto" aria-hidden="true"></div>
       </div>
-      <h2 class="fs-about-tit">More Than a Store.<br><em>Una forma de vestir.</em></h2>
+      <h2 class="fs-about-tit">Más que una tienda.<br><em>Una forma de vestir.</em></h2>
       <p class="fs-about-txt">En Fabrick Store elegimos cada par como si fuera para nosotros: originales, cómodos y con carácter. Si no lo usaríamos, no lo vendemos. — el equipo de la tienda.</p>
       <div class="fs-about-feats">
         <div><span class="fs-ico" data-ico="escudo"></span><span>100%<br>Originales</span></div>
@@ -177,6 +189,7 @@
         <div><span class="fs-ico" data-ico="tarjeta"></span><span>Pago al<br>recibir</span></div>
         <div><span class="fs-ico" data-ico="audifonos"></span><span>Atención<br>24/7</span></div>
       </div>
+      <div id="cuentaBox"></div>
       <button class="btn fs-btn fs-btn--primary fs-btn--block" id="btnAboutMas" type="button">
         Saber más <span class="fs-ico" data-ico="flecha"></span>
       </button>
@@ -217,21 +230,144 @@
         Cómo llegar <span class="fs-ico" data-ico="flecha"></span>
       </button>
     </section>
+
+    <!-- ═══ CHECKOUT · formulario de compra ══════════════════════════════ -->
+    <section class="fs-vista" id="v-checkout" aria-label="Finalizar compra">
+      <header class="fs-topbar">
+        <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
+        <h2 class="fs-topbar__tit fs-topbar__tit--izq">Finalizar compra</h2>
+        <span style="width:44px"></span>
+      </header>
+      <form id="ckForm" novalidate>
+        <h4 class="fs-ck-subtit">Tus datos</h4>
+        <label class="fs-campo"><span>Nombre completo</span><input id="ckNombre" type="text" autocomplete="name" placeholder="Ej: María González"></label>
+        <label class="fs-campo"><span>Correo</span><input id="ckCorreo" type="email" autocomplete="email" placeholder="nombre@correo.cl"></label>
+        <label class="fs-campo"><span>Teléfono</span><input id="ckTelefono" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678"></label>
+
+        <h4 class="fs-ck-subtit">Entrega</h4>
+        <div class="fs-ck-opts" role="radiogroup" aria-label="Método de entrega">
+          <label class="fs-ck-opt"><input type="radio" name="ckEnvio" value="retiro" checked><span><b>Retiro en tienda</b><small>Gratis · Av. Principal 123, Santiago</small></span></label>
+          <label class="fs-ck-opt"><input type="radio" name="ckEnvio" value="despacho"><span><b>Despacho a domicilio</b><small>€4,90 · Gratis desde €200</small></span></label>
+        </div>
+        <div id="ckDireccionWrap" hidden>
+          <label class="fs-campo" style="margin-top:var(--sp-3)"><span>Dirección</span><input id="ckDireccion" type="text" autocomplete="street-address" placeholder="Calle y número"></label>
+          <label class="fs-campo"><span>Comuna</span><input id="ckComuna" type="text" placeholder="Ej: Providencia"></label>
+        </div>
+
+        <h4 class="fs-ck-subtit">Pago</h4>
+        <div class="fs-ck-opts" role="radiogroup" aria-label="Método de pago">
+          <label class="fs-ck-opt"><input type="radio" name="ckPago" value="efectivo" checked><span><b>Efectivo</b><small>Pagas al recibir tu pedido</small></span></label>
+          <label class="fs-ck-opt"><input type="radio" name="ckPago" value="transferencia"><span><b>Transferencia</b><small>Te enviamos los datos al confirmar</small></span></label>
+          <label class="fs-ck-opt"><input type="radio" name="ckPago" value="tarjeta"><span><b>Tarjeta</b><small>Débito o crédito · modo prueba</small></span></label>
+        </div>
+        <div id="ckTarjetaWrap" hidden>
+          <label class="fs-campo" style="margin-top:var(--sp-3)"><span>Número de tarjeta</span><input id="ckTarjeta" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456"></label>
+          <p style="font-size:var(--tipo-caption);color:var(--on-surface-variant)">Modo prueba: una tarjeta que termina en 0002 será rechazada para mostrarte el flujo de fallo.</p>
+        </div>
+
+        <label class="fs-campo" style="margin-top:var(--sp-3)"><span>Nota (opcional)</span><textarea id="ckNotas" rows="2" placeholder="Instrucciones de entrega, horario, etc."></textarea></label>
+
+        <h4 class="fs-ck-subtit">Resumen</h4>
+        <div class="fs-ck-items" id="ckItems"></div>
+        <div class="fs-resumen-fila"><span>Subtotal</span><span class="num" id="ckSubtotal">—</span></div>
+        <div class="fs-resumen-fila"><span>Envío</span><span class="num" id="ckEnvioCosto">Gratis</span></div>
+        <div class="fs-ck-total"><span>Total</span><span class="num" id="ckTotal">—</span></div>
+
+        <p class="fs-ck-error" id="ckError" role="alert" hidden></p>
+        <button class="btn fs-btn fs-btn--primary fs-btn--block" id="ckConfirmar" type="submit" style="margin-top:var(--sp-4)">
+          Confirmar compra · <span class="num" id="ckTotalBtn">€0.00</span>
+        </button>
+        <div class="fs-ck-procesando" id="ckProcesando" hidden>
+          <p>Confirmando tu compra con el servidor… (límite de espera: 8 segundos)</p>
+          <div class="fs-skel"></div><div class="fs-skel"></div><div class="fs-skel"></div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ═══ COMPRA COMPLETA ═══════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-confirmada" aria-label="Compra confirmada">
+      <div class="fs-resultado">
+        <svg class="fs-okdraw" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><path d="M32 52 L45 65 L70 38"/></svg>
+        <h2 class="fs-resultado__tit">¡Compra completa!</h2>
+        <p class="fs-resultado__txt">Tu pedido quedó registrado. Te avisaremos por correo cuando esté listo.</p>
+        <div class="fs-resultado__datos">
+          <div class="fs-resumen-fila"><span>Número de pedido</span><b class="num" id="cfNumero">—</b></div>
+          <div class="fs-resumen-fila"><span>Total</span><b class="num" id="cfTotal">—</b></div>
+          <div class="fs-resumen-fila"><span>Pago</span><b id="cfMetodo">—</b></div>
+          <div class="fs-resumen-fila"><span>Comprobante a</span><b id="cfCorreo">—</b></div>
+        </div>
+        <button class="btn fs-btn fs-btn--primary fs-btn--block" id="cfSeguir" type="button">Seguir comprando</button>
+      </div>
+    </section>
+
+    <!-- ═══ COMPRA FALLIDA ════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-fallida" aria-label="Compra no completada">
+      <div class="fs-resultado">
+        <div class="fs-maldibujo" aria-hidden="true">×</div>
+        <h2 class="fs-resultado__tit">Compra no completada</h2>
+        <p class="fs-resultado__txt" id="cfFalloMotivo">No se pudo completar la compra.</p>
+        <p class="fs-resultado__txt" style="margin-top:var(--sp-1)">Tu carrito y tus datos siguen guardados: no se hizo ningún cargo.</p>
+        <button class="btn fs-btn fs-btn--primary fs-btn--block" id="cfReintentar" type="button">Reintentar compra</button>
+        <button class="btn fs-btn fs-btn--secondary fs-btn--block" id="cfVolverCarrito" type="button">Volver al carrito</button>
+      </div>
+    </section>
+
+    <!-- ═══ LOGIN ═════════════════════════════════════════════════════════ -->
+    <section class="fs-vista" id="v-login" aria-label="Mi cuenta">
+      <header class="fs-topbar">
+        <button class="fs-icon-btn" data-volver type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
+        <h2 class="fs-topbar__tit">Mi cuenta</h2>
+        <span style="width:44px"></span>
+      </header>
+      <div class="fs-login-card">
+        <div class="fs-login-tabs" role="tablist" aria-label="Ingresar o crear cuenta">
+          <button type="button" role="tab" data-login-tab="ingresar" class="fs-login-tab activo" aria-selected="true">Ingresar</button>
+          <button type="button" role="tab" data-login-tab="crear" class="fs-login-tab" aria-selected="false">Crear cuenta</button>
+        </div>
+        <form id="loginForm" novalidate>
+          <div id="loginNombreWrap" hidden>
+            <label class="fs-campo"><span>Nombre</span><input id="loginNombre" type="text" autocomplete="name" placeholder="Tu nombre"></label>
+          </div>
+          <label class="fs-campo"><span>Correo</span><input id="loginCorreo" type="email" autocomplete="email" placeholder="nombre@correo.cl"></label>
+          <label class="fs-campo"><span>Contraseña</span>
+            <span class="fs-login-clave-wrap">
+              <input id="loginClave" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+              <button type="button" class="fs-login-ver" id="loginVer">Mostrar</button>
+            </span>
+          </label>
+          <label class="fs-login-recordar"><input type="checkbox" id="loginRecordar" checked> Recordar mi sesión en este equipo</label>
+          <p class="fs-login-error" id="loginError" role="alert" hidden></p>
+          <button class="btn fs-btn fs-btn--primary fs-btn--block" id="loginSubmit" type="submit">Ingresar</button>
+          <button type="button" class="btn fs-btn fs-btn--ghost fs-btn--block" id="loginInvitado">Entrar como invitado</button>
+          <p class="fs-login-nota">Modo demo: la sesión se guarda solo en este teléfono. Al conectar el servidor real, el login valida contra la API (core/backend.js).</p>
+        </form>
+      </div>
+    </section>
   </main>
 
   <!-- ═══ NAVEGACIÓN INFERIOR (Bottom Nav, M3 ≤5 destinos) ════════════════ -->
   <nav class="fs-bottomnav" id="fsNav" aria-label="Navegación principal" hidden>
-    <button type="button" data-nav="home"><span class="fs-ico" data-ico="casa"></span>Home</button>
-    <button type="button" data-nav="categorias"><span class="fs-ico" data-ico="bolsa"></span>Shop</button>
-    <button type="button" data-nav="favoritos"><span class="fs-ico" data-ico="corazon"></span>Favorites</button>
-    <button type="button" data-nav="carrito"><span class="fs-ico" data-ico="carro"></span>Cart<span class="fs-badge" id="navBadge" hidden>0</span></button>
-    <button type="button" data-nav="nosotros"><span class="fs-ico" data-ico="usuario"></span>Profile</button>
+    <button type="button" data-nav="home"><span class="fs-ico" data-ico="casa"></span>Inicio</button>
+    <button type="button" data-nav="categorias"><span class="fs-ico" data-ico="bolsa"></span>Tienda</button>
+    <button type="button" data-nav="favoritos"><span class="fs-ico" data-ico="corazon"></span>Favoritos</button>
+    <button type="button" data-nav="carrito"><span class="fs-ico" data-ico="carro"></span>Carrito<span class="fs-badge" id="navBadge" hidden>0</span></button>
+    <button type="button" data-nav="nosotros"><span class="fs-ico" data-ico="usuario"></span>Perfil</button>
   </nav>
 
   <div class="fs-toast" id="fsToast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="components/ui.js"></script>
+<script src="core/estado.js"></script>
+<script src="core/backend.js"></script>
+<script src="core/router.js"></script>
+<script src="modules/catalogo/datos.js"></script>
+<script src="modules/catalogo/catalogo.js"></script>
+<script src="modules/producto/producto.js"></script>
+<script src="modules/carrito/carrito.js"></script>
+<script src="modules/checkout/checkout.js"></script>
+<script src="modules/auth/login.js"></script>
+<script src="modules/animaciones/motion.js"></script>
+<script src="core/app.js"></script>
 </body>
 </html>

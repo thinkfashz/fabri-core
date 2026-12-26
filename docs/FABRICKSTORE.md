@@ -6,9 +6,9 @@ escala única de 4 px, tipografía y formas Material 3, targets ≥44) y la
 gramática de componentes de **Rust/UI** (catálogo shadcn-style para Dioxus:
 Button, Card, Chips, Badge, Avatar, Bottom Nav, Input Group, Stepper, Toast).
 
-**Paquete:** `cl.fabrick.store` · **Versión:** 1.1.0 (versionCode 2) ·
+**Paquete:** `cl.fabrick.store` · **Versión:** 1.2.0 (versionCode 3) ·
 **Compilación:** `bash build-store.sh` (mismo pipeline sin Gradle que
-MercaFabrick) → `out/FabrickStore-1.1.0.apk`.
+MercaFabrick) → `out/FabrickStore-1.2.0.apk`.
 
 ## Estructura modular (cambios rápidos y precisos)
 
@@ -115,3 +115,43 @@ geométrico en las capturas del teléfono.
   dibujo SVG de cada zapatilla por colorway).
 - El flujo completo con el pulgar: bottom nav, stepper de cantidad, talla y
   color, y el botón atrás del sistema entre pantallas.
+
+## Estructura 1.2.0 · jerarquía por módulos (e-commerce completo)
+
+El `www/` monolítico se repartió en carpetas con lógica propia y su
+`INSTRUCCIONES.md` en cada una. Skill reusable para futuros proyectos:
+`fabrick-ecommerce` (`~/.config/opencode/skills/fabrick-ecommerce/SKILL.md`),
+con los 10 repos de diseño de referencia + Apple HIG + Material 3 + Rust/UI.
+
+```
+fast/store/
+├── backend/                 server.mjs (Node, sin dependencias) + catalogo.json
+│                            Contratos: GET /api/productos · POST /api/checkout
+│                            (recalcula el total en servidor; 402 tarjeta demo
+│                            terminada en 0002) · POST /api/auth/login
+└── www/
+    ├── tokens/tokens.css            tokens globales (única fuente de verdad)
+    ├── components/                  biblioteca reutilizable (components.css + ui.js)
+    ├── styles/screens.css           layouts shell (splash/home/nosotros/contacto)
+    ├── core/                        estado.js · router.js · backend.js · app.js (bootstrap)
+    └── modules/
+        ├── catalogo/     datos.js · catalogo.js · catalogo.css
+        ├── producto/     producto.js · producto.css
+        ├── carrito/      carrito.js · carrito.css
+        ├── checkout/     checkout.js · checkout.css   (formulario + completa/fallida)
+        ├── auth/         login.js · login.css         (ingresar/crear/invitado/sesión)
+        └── animaciones/  motion.js · motion.css       (press, springs, skeleton, check)
+```
+
+**Flujo de compra completo:** Carrito → **Finalizar compra** abre el formulario
+(`v-checkout`: datos, entrega retiro/despacho, pago efectivo/transferencia/
+tarjeta, resumen) → al confirmar, estado *procesando* con skeleton y límite
+de espera de **8 s** → **compra completa** (`v-confirmada`, vacía el carrito)
+o **compra fallida** (`v-fallida`, conserva carrito y datos para reintentar).
+Todo el texto visible quedó en español. El cliente (`core/backend.js`) habla
+con el backend real si se define `window.FS_API_BASE`; sin base corre el
+adaptador demo local con las mismas reglas.
+
+**Login profesional:** tabs Ingresar/Crear cuenta, mostrar-ocultar contraseña,
+recordar sesión, entrar como invitado y cerrar sesión desde Nosotros. Sin
+sesión, Perfil y el avatar del home van al login; con sesión, a la cuenta.

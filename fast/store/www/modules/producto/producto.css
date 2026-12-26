@@ -1,0 +1,90 @@
+/* FabrickStore · módulo Producto: detalle (la barra de compra fija vive en animaciones/motion.css) */
+
+/* Beneficios bajo la descripción: tres sellos en fila, sin cajas */
+.fs-det-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--outline);
+  font-size: var(--tipo-caption);
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.fs-det-perks span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.fs-det-perks .fs-ico { color: var(--on-surface); }
+.fs-card-prod__marca {
+  font-size: var(--tipo-caption);
+  color: var(--on-surface-variant);
+  margin-top: 1px;
+}
+.fs-card-prod__rating { color: #B97A1E; font-size: var(--tipo-small); font-weight: 700; margin-left: var(--sp-2); }
+/* ── 4 · Detalle de producto ─────────────────────────────────────────────── */
+.fs-det-foto {
+  position: relative;
+  border-radius: var(--r-xl);
+  padding: var(--sp-6);
+  display: grid;
+  place-items: center;
+  margin-top: var(--sp-2);
+}
+.fs-det-foto svg { width: min(92%, 380px); height: auto; }
+.fs-det-contador {
+  position: absolute;
+  left: var(--sp-4);
+  bottom: var(--sp-3);
+  font-size: var(--tipo-small);
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+.fs-det-thumbs { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); overflow-x: auto; padding-bottom: var(--sp-1); scrollbar-width: none; }
+.fs-det-thumbs::-webkit-scrollbar { display: none; }
+.fs-det-thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 52px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  padding: var(--sp-1);
+}
+.fs-det-thumb.activo { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.fs-det-thumb svg { width: 100%; height: auto; }
+.fs-det-nombre { font-size: var(--tipo-title-lg); font-weight: 700; letter-spacing: -0.02em; margin-top: var(--sp-4); }
+.fs-det-precio-row { display: flex; align-items: baseline; gap: var(--sp-3); margin-top: var(--sp-1); }
+.fs-det-precio { font-size: var(--tipo-body-lg); font-weight: 800; font-variant-numeric: tabular-nums; }
+.fs-det-rating { font-size: var(--tipo-small); color: var(--on-surface-variant); }
+.fs-det-rating .fs-estrellas { color: #E8A33D; letter-spacing: 1px; }
+.fs-det-desc { margin-top: var(--sp-3); font-size: var(--tipo-small); line-height: var(--lh-small); color: var(--on-surface-variant); }
+.fs-det-rotulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: var(--sp-5) 0 var(--sp-2);
+}
+.fs-det-rotulo b { font-size: var(--tipo-small); }
+.fs-det-rotulo button {
+  background: none; border: 0; color: var(--on-surface-variant);
+  font-size: var(--tipo-caption); font-weight: 600; text-decoration: underline;
+  text-underline-offset: 3px; min-height: 36px; padding: 0;
+}
+.fs-det-color { font-size: var(--tipo-small); color: var(--on-surface-variant); margin-bottom: var(--sp-2); }
+.fs-det-color b { color: var(--on-surface); }
+.fs-det-dots { display: flex; gap: var(--sp-2); }
+.fs-det-dot {
+  width: 32px; height: 32px; border-radius: var(--r-full);
+  border: 1px solid var(--outline-strong);
+  padding: 0;
+}
+.fs-det-dot.activo { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary); }
+.fs-det-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+}
+.fs-det-acciones .fs-btn--primary { flex: 1 1 auto; }
+

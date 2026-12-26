@@ -1,0 +1,387 @@
+{
+  "categorias": [
+    {
+      "id": "todas",
+      "nombre": "Todas las zapatillas",
+      "sub": "120+ modelos",
+      "tipo": "baja"
+    },
+    {
+      "id": "lifestyle",
+      "nombre": "Estilo de vida",
+      "sub": "Para todos los días",
+      "tipo": "baja"
+    },
+    {
+      "id": "running",
+      "nombre": "Para correr",
+      "sub": "Rendimiento",
+      "tipo": "baja"
+    },
+    {
+      "id": "classic",
+      "nombre": "Clásicos",
+      "sub": "Modelos atemporales",
+      "tipo": "baja"
+    },
+    {
+      "id": "chunky",
+      "nombre": "Voluminosas",
+      "sub": "Estilo audaz",
+      "tipo": "baja"
+    },
+    {
+      "id": "slides",
+      "nombre": "Sandalias",
+      "sub": "Comodidad primero",
+      "tipo": "sandalia"
+    },
+    {
+      "id": "kids",
+      "nombre": "Niños",
+      "sub": "Tendencias pequeñas",
+      "tipo": "baja"
+    },
+    {
+      "id": "sale",
+      "nombre": "Ofertas",
+      "sub": "Mejores precios",
+      "tipo": "baja"
+    }
+  ],
+  "marcas": [
+    "All",
+    "Nike",
+    "Adidas",
+    "New Balance",
+    "Puma",
+    "Vans",
+    "Reebok"
+  ],
+  "productos": [
+    {
+      "id": "af1",
+      "nombre": "Nike Air Force 1 '07",
+      "marca": "Nike",
+      "precio": 129,
+      "rating": 4.8,
+      "resenas": 134,
+      "cat": "classic",
+      "tipo": "baja",
+      "desc": "Un clásico atemporal: el estilo icónico del Air Force 1 con comodidad para todos los días. Perfecto para cualquier ocasión.",
+      "colorways": [
+        {
+          "nombre": "Light Bone",
+          "upper": "#EDE6DA",
+          "accent": "#2B2B2B",
+          "sole": "#F7F2E7",
+          "bg": "#EFE9E0"
+        },
+        {
+          "nombre": "Olive",
+          "upper": "#7A7D5A",
+          "accent": "#33331F",
+          "sole": "#E9E4D2",
+          "bg": "#E6E4D3"
+        },
+        {
+          "nombre": "Café",
+          "upper": "#8A6D4B",
+          "accent": "#2B1D0E",
+          "sole": "#F1E7D8",
+          "bg": "#EDE3D2"
+        },
+        {
+          "nombre": "Negro",
+          "upper": "#26262B",
+          "accent": "#0C0C0E",
+          "sole": "#3A3A40",
+          "bg": "#DEDEE2"
+        }
+      ]
+    },
+    {
+      "id": "nb530",
+      "nombre": "New Balance 530",
+      "marca": "New Balance",
+      "precio": 139,
+      "rating": 4.7,
+      "resenas": 98,
+      "cat": "lifestyle",
+      "tipo": "baja",
+      "desc": "ADN de runner retro con amortiguación moderna: malla respirable y entresuela ABZORB para usar todo el día.",
+      "colorways": [
+        {
+          "nombre": "Grey",
+          "upper": "#D8D8DC",
+          "accent": "#5A5A64",
+          "sole": "#F4F4F6",
+          "bg": "#ECECF0"
+        },
+        {
+          "nombre": "White",
+          "upper": "#F2EFE9",
+          "accent": "#9A8F7D",
+          "sole": "#FFFFFF",
+          "bg": "#F0EBE2"
+        },
+        {
+          "nombre": "Navy",
+          "upper": "#33415C",
+          "accent": "#141A28",
+          "sole": "#E8ECF2",
+          "bg": "#E3E7EE"
+        }
+      ]
+    },
+    {
+      "id": "campus",
+      "nombre": "Adidas Campus 00s",
+      "marca": "Adidas",
+      "precio": 119,
+      "rating": 4.6,
+      "resenas": 87,
+      "cat": "classic",
+      "tipo": "baja",
+      "desc": "Un ícono de cancha de los 2000 rehecho para la calle: gamuza completa, tres franjas y suela de goma gruesa.",
+      "colorways": [
+        {
+          "nombre": "Black",
+          "upper": "#232327",
+          "accent": "#F2EFE9",
+          "sole": "#EDEAE2",
+          "bg": "#E7E4DC"
+        },
+        {
+          "nombre": "Grey",
+          "upper": "#B9BDC4",
+          "accent": "#3A3E46",
+          "sole": "#F4F2EC",
+          "bg": "#E9EBEF"
+        }
+      ]
+    },
+    {
+      "id": "dunk",
+      "nombre": "Nike Dunk Low",
+      "marca": "Nike",
+      "precio": 129,
+      "rating": 4.9,
+      "resenas": 212,
+      "cat": "lifestyle",
+      "tipo": "baja",
+      "desc": "Nació en la cancha y lo adoptó la calle. Cuero premium con la silueta clásica del Dunk.",
+      "colorways": [
+        {
+          "nombre": "Sail Pink",
+          "upper": "#EFC9CE",
+          "accent": "#8E4A58",
+          "sole": "#F7EFEA",
+          "bg": "#F6E8EA"
+        },
+        {
+          "nombre": "Panda",
+          "upper": "#F2F2F2",
+          "accent": "#17171A",
+          "sole": "#FFFFFF",
+          "bg": "#ECECEC"
+        }
+      ]
+    },
+    {
+      "id": "nb2002r",
+      "nombre": "New Balance 2002R",
+      "marca": "New Balance",
+      "precio": 149,
+      "rating": 4.7,
+      "resenas": 76,
+      "cat": "running",
+      "tipo": "baja",
+      "desc": "Una corredora de maratón de 2010 renace: capas de malla y gamuza sobre amortiguación NERGY.",
+      "colorways": [
+        {
+          "nombre": "Grey",
+          "upper": "#C9CDD4",
+          "accent": "#4A4F59",
+          "sole": "#F2F3F5",
+          "bg": "#E8EAEF"
+        },
+        {
+          "nombre": "Brown",
+          "upper": "#9C7B5A",
+          "accent": "#3D2A16",
+          "sole": "#F0E6D8",
+          "bg": "#EDE2D2"
+        }
+      ]
+    },
+    {
+      "id": "samba",
+      "nombre": "Adidas Samba",
+      "marca": "Adidas",
+      "precio": 119,
+      "rating": 4.8,
+      "resenas": 301,
+      "cat": "classic",
+      "tipo": "baja",
+      "desc": "De la cancha a la calle desde 1950: cuero, puntera de gamuza y la inconfundible suela de goma del Samba.",
+      "colorways": [
+        {
+          "nombre": "White",
+          "upper": "#F4F1EA",
+          "accent": "#1E1E22",
+          "sole": "#C9A227",
+          "bg": "#EFE9DA"
+        },
+        {
+          "nombre": "Black",
+          "upper": "#232327",
+          "accent": "#F2EFE9",
+          "sole": "#C9A227",
+          "bg": "#E7E2D6"
+        }
+      ]
+    },
+    {
+      "id": "airmax270",
+      "nombre": "Nike Air Max 270",
+      "marca": "Nike",
+      "precio": 159,
+      "rating": 4.5,
+      "resenas": 64,
+      "cat": "running",
+      "tipo": "baja",
+      "desc": "La unidad Air más grande en el talón para pisar como en una nube: malla técnica con presencia moderna.",
+      "colorways": [
+        {
+          "nombre": "Black",
+          "upper": "#26262B",
+          "accent": "#E8E8EA",
+          "sole": "#17171B",
+          "bg": "#DFDFE3"
+        },
+        {
+          "nombre": "White",
+          "upper": "#F2F0EB",
+          "accent": "#C8FF00",
+          "sole": "#FFFFFF",
+          "bg": "#EFEBDD"
+        }
+      ]
+    },
+    {
+      "id": "rsx",
+      "nombre": "Puma RS-X Reinvention",
+      "marca": "Puma",
+      "precio": 149,
+      "rating": 4.4,
+      "resenas": 52,
+      "cat": "chunky",
+      "tipo": "baja",
+      "desc": "Volumen extremo, comodidad extrema: ADN retro de running con una entresuela esculpida y exagerada.",
+      "colorways": [
+        {
+          "nombre": "Multicolor",
+          "upper": "#D8C9E8",
+          "accent": "#5A3D8A",
+          "sole": "#EFEAF6",
+          "bg": "#EAE3F4"
+        },
+        {
+          "nombre": "Grey",
+          "upper": "#CFd2d8",
+          "accent": "#2C2F36",
+          "sole": "#F2F3F5",
+          "bg": "#E8EAEF"
+        }
+      ]
+    },
+    {
+      "id": "knu",
+      "nombre": "Vans Knu Skool",
+      "marca": "Vans",
+      "precio": 99,
+      "rating": 4.6,
+      "resenas": 143,
+      "cat": "chunky",
+      "tipo": "baja",
+      "desc": "Energía skate de los 90 bien acolchada: lengüeta y collar gruesos, cordones anchos y espíritu Old Skool.",
+      "colorways": [
+        {
+          "nombre": "Black",
+          "upper": "#232327",
+          "accent": "#F2EFE9",
+          "sole": "#F4F1EA",
+          "bg": "#E7E4DC"
+        }
+      ]
+    },
+    {
+      "id": "clubc",
+      "nombre": "Reebok Club C 85",
+      "marca": "Reebok",
+      "precio": 109,
+      "rating": 4.6,
+      "resenas": 91,
+      "cat": "sale",
+      "tipo": "baja",
+      "desc": "Clásico de cancha limpio de 1985 en cuero de grano completo. Marca mínima, versatilidad máxima.",
+      "colorways": [
+        {
+          "nombre": "White",
+          "upper": "#F5F2EC",
+          "accent": "#2B5EA7",
+          "sole": "#FFFFFF",
+          "bg": "#EFEADF"
+        }
+      ]
+    },
+    {
+      "id": "nb9060",
+      "nombre": "New Balance 9060",
+      "marca": "New Balance",
+      "precio": 165,
+      "rating": 4.8,
+      "resenas": 118,
+      "cat": "chunky",
+      "tipo": "baja",
+      "desc": "Running futurista de los 90 remixado: entresuela esculpida cuadrada con capas premium de gamuza y malla.",
+      "colorways": [
+        {
+          "nombre": "Grey Day",
+          "upper": "#D5D8DC",
+          "accent": "#6A6E78",
+          "sole": "#F4F4F6",
+          "bg": "#ECECF0"
+        },
+        {
+          "nombre": "Blue",
+          "upper": "#5B7DB1",
+          "accent": "#22304A",
+          "sole": "#E9EEF6",
+          "bg": "#E4EAF3"
+        }
+      ]
+    },
+    {
+      "id": "slide",
+      "nombre": "Adidas Adilette Slide",
+      "marca": "Adidas",
+      "precio": 49,
+      "rating": 4.3,
+      "resenas": 57,
+      "cat": "slides",
+      "tipo": "sandalia",
+      "desc": "El ícono original de piscina: comodidad cloudfoam y plantilla contorneada para días tranquilos.",
+      "colorways": [
+        {
+          "nombre": "Black",
+          "upper": "#232327",
+          "accent": "#F2EFE9",
+          "sole": "#17171B",
+          "bg": "#E3E1DA"
+        }
+      ]
+    }
+  ]
+}

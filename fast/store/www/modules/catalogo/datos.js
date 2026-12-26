@@ -14,14 +14,14 @@
 
   window.FS_DATA = {
     categorias: [
-      { id: "todas", nombre: "All Sneakers", sub: "120+ Models", tipo: "baja" },
-      { id: "lifestyle", nombre: "Lifestyle", sub: "Everyday Style", tipo: "baja" },
-      { id: "running", nombre: "Running", sub: "Performance", tipo: "baja" },
-      { id: "classic", nombre: "Classic", sub: "Timeless Models", tipo: "baja" },
-      { id: "chunky", nombre: "Chunky", sub: "Bold Looks", tipo: "baja" },
-      { id: "slides", nombre: "Slides & Sandals", sub: "Comfort First", tipo: "sandalia" },
-      { id: "kids", nombre: "Kids", sub: "Little Trends", tipo: "baja" },
-      { id: "sale", nombre: "Sale", sub: "Best Deals", tipo: "baja" }
+      { id: "todas", nombre: "Todas las zapatillas", sub: "120+ modelos", tipo: "baja" },
+      { id: "lifestyle", nombre: "Estilo de vida", sub: "Para todos los días", tipo: "baja" },
+      { id: "running", nombre: "Para correr", sub: "Rendimiento", tipo: "baja" },
+      { id: "classic", nombre: "Clásicos", sub: "Modelos atemporales", tipo: "baja" },
+      { id: "chunky", nombre: "Voluminosas", sub: "Estilo audaz", tipo: "baja" },
+      { id: "slides", nombre: "Sandalias", sub: "Comodidad primero", tipo: "sandalia" },
+      { id: "kids", nombre: "Niños", sub: "Tendencias pequeñas", tipo: "baja" },
+      { id: "sale", nombre: "Ofertas", sub: "Mejores precios", tipo: "baja" }
     ],
     marcas: ["All", "Nike", "Adidas", "New Balance", "Puma", "Vans", "Reebok"],
 
@@ -29,7 +29,7 @@
       {
         id: "af1", nombre: "Nike Air Force 1 '07", marca: "Nike", precio: 129.00,
         rating: 4.8, resenas: 134, cat: "classic", tipo: "baja",
-        desc: "A timeless classic, the Nike Air Force 1 '07 blends iconic style with everyday comfort. Perfect for any occasion.",
+        desc: "Un clásico atemporal: el estilo icónico del Air Force 1 con comodidad para todos los días. Perfecto para cualquier ocasión.",
         colorways: [
           COL("Light Bone", "#EDE6DA", "#2B2B2B", "#F7F2E7", "#EFE9E0"),
           COL("Olive", "#7A7D5A", "#33331F", "#E9E4D2", "#E6E4D3"),
@@ -40,7 +40,7 @@
       {
         id: "nb530", nombre: "New Balance 530", marca: "New Balance", precio: 139.00,
         rating: 4.7, resenas: 98, cat: "lifestyle", tipo: "baja",
-        desc: "Retro runner DNA with modern cushioning. The 530 pairs a breathable mesh upper with ABZORB midsole comfort for all-day wear.",
+        desc: "ADN de runner retro con amortiguación moderna: malla respirable y entresuela ABZORB para usar todo el día.",
         colorways: [
           COL("Grey", "#D8D8DC", "#5A5A64", "#F4F4F6", "#ECECF0"),
           COL("White", "#F2EFE9", "#9A8F7D", "#FFFFFF", "#F0EBE2"),
@@ -50,7 +50,7 @@
       {
         id: "campus", nombre: "Adidas Campus 00s", marca: "Adidas", precio: 119.00,
         rating: 4.6, resenas: 87, cat: "classic", tipo: "baja",
-        desc: "A '00s court icon rebuilt for the street: full suede upper, three stripes and a chunky rubber cupsole.",
+        desc: "Un ícono de cancha de los 2000 rehecho para la calle: gamuza completa, tres franjas y suela de goma gruesa.",
         colorways: [
           COL("Black", "#232327", "#F2EFE9", "#EDEAE2", "#E7E4DC"),
           COL("Grey", "#B9BDC4", "#3A3E46", "#F4F2EC", "#E9EBEF")
@@ -59,7 +59,7 @@
       {
         id: "dunk", nombre: "Nike Dunk Low", marca: "Nike", precio: 129.00,
         rating: 4.9, resenas: 212, cat: "lifestyle", tipo: "baja",
-        desc: "Born on the hardwood, adopted by the street. Premium leather with the classic Dunk silhouette.",
+        desc: "Nació en la cancha y lo adoptó la calle. Cuero premium con la silueta clásica del Dunk.",
         colorways: [
           COL("Sail Pink", "#EFC9CE", "#8E4A58", "#F7EFEA", "#F6E8EA"),
           COL("Panda", "#F2F2F2", "#17171A", "#FFFFFF", "#ECECEC")
@@ -68,7 +68,7 @@
       {
         id: "nb2002r", nombre: "New Balance 2002R", marca: "New Balance", precio: 149.00,
         rating: 4.7, resenas: 76, cat: "running", tipo: "baja",
-        desc: "A 2010 marathon racer reborn: layered mesh and suede over energy-returning NERGY cushioning.",
+        desc: "Una corredora de maratón de 2010 renace: capas de malla y gamuza sobre amortiguación NERGY.",
         colorways: [
           COL("Grey", "#C9CDD4", "#4A4F59", "#F2F3F5", "#E8EAEF"),
           COL("Brown", "#9C7B5A", "#3D2A16", "#F0E6D8", "#EDE2D2")
@@ -77,7 +77,7 @@
       {
         id: "samba", nombre: "Adidas Samba", marca: "Adidas", precio: 119.00,
         rating: 4.8, resenas: 301, cat: "classic", tipo: "baja",
-        desc: "From the pitch to the pavement since 1950. Leather upper, suede toe and the unmistakable Samba gum sole.",
+        desc: "De la cancha a la calle desde 1950: cuero, puntera de gamuza y la inconfundible suela de goma del Samba.",
         colorways: [
           COL("White", "#F4F1EA", "#1E1E22", "#C9A227", "#EFE9DA"),
           COL("Black", "#232327", "#F2EFE9", "#C9A227", "#E7E2D6")
@@ -86,7 +86,7 @@
       {
         id: "airmax270", nombre: "Nike Air Max 270", marca: "Nike", precio: 159.00,
         rating: 4.5, resenas: 64, cat: "running", tipo: "baja",
-        desc: "The largest heel Air unit yet for cloud-like steps: engineered mesh with a bold modern stance.",
+        desc: "La unidad Air más grande en el talón para pisar como en una nube: malla técnica con presencia moderna.",
         colorways: [
           COL("Black", "#26262B", "#E8E8EA", "#17171B", "#DFDFE3"),
           COL("White", "#F2F0EB", "#C8FF00", "#FFFFFF", "#EFEBDD")
@@ -95,7 +95,7 @@
       {
         id: "rsx", nombre: "Puma RS-X Reinvention", marca: "Puma", precio: 149.00,
         rating: 4.4, resenas: 52, cat: "chunky", tipo: "baja",
-        desc: "Extreme chunk, extreme comfort. The RS-X mixes retro running DNA with a sculpted, exaggerated midsole.",
+        desc: "Volumen extremo, comodidad extrema: ADN retro de running con una entresuela esculpida y exagerada.",
         colorways: [
           COL("Multicolor", "#D8C9E8", "#5A3D8A", "#EFEAF6", "#EAE3F4"),
           COL("Grey", "#CFd2d8", "#2C2F36", "#F2F3F5", "#E8EAEF")
@@ -104,7 +104,7 @@
       {
         id: "knu", nombre: "Vans Knu Skool", marca: "Vans", precio: 99.00,
         rating: 4.6, resenas: 143, cat: "chunky", tipo: "baja",
-        desc: "Puffy '90s skate energy: padded tongue and collar, fat laces and a chunky take on the Old Skool.",
+        desc: "Energía skate de los 90 bien acolchada: lengüeta y collar gruesos, cordones anchos y espíritu Old Skool.",
         colorways: [
           COL("Black", "#232327", "#F2EFE9", "#F4F1EA", "#E7E4DC")
         ]
@@ -112,7 +112,7 @@
       {
         id: "clubc", nombre: "Reebok Club C 85", marca: "Reebok", precio: 109.00,
         rating: 4.6, resenas: 91, cat: "sale", tipo: "baja",
-        desc: "Clean court classic from 1985 in full-grain leather. Minimal branding, maximum versatility.",
+        desc: "Clásico de cancha limpio de 1985 en cuero de grano completo. Marca mínima, versatilidad máxima.",
         colorways: [
           COL("White", "#F5F2EC", "#2B5EA7", "#FFFFFF", "#EFEADF")
         ]
@@ -120,7 +120,7 @@
       {
         id: "nb9060", nombre: "New Balance 9060", marca: "New Balance", precio: 165.00,
         rating: 4.8, resenas: 118, cat: "chunky", tipo: "baja",
-        desc: "Futuristic '90s running remixed: squarish sculpted midsole with premium suede and mesh layers.",
+        desc: "Running futurista de los 90 remixado: entresuela esculpida cuadrada con capas premium de gamuza y malla.",
         colorways: [
           COL("Grey Day", "#D5D8DC", "#6A6E78", "#F4F4F6", "#ECECF0"),
           COL("Blue", "#5B7DB1", "#22304A", "#E9EEF6", "#E4EAF3")
@@ -129,7 +129,7 @@
       {
         id: "slide", nombre: "Adidas Adilette Slide", marca: "Adidas", precio: 49.00,
         rating: 4.3, resenas: 57, cat: "slides", tipo: "sandalia",
-        desc: "The original poolside icon: cloudfoam comfort and a contoured footbed for easy days.",
+        desc: "El ícono original de piscina: comodidad cloudfoam y plantilla contorneada para días tranquilos.",
         colorways: [
           COL("Black", "#232327", "#F2EFE9", "#17171B", "#E3E1DA")
         ]
