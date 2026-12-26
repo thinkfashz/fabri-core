@@ -1,0 +1,17 @@
+/* FabrickStore · componente Empty (estado vacío). */
+.fs-empty {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: var(--sp-12) var(--sp-6);
+  gap: var(--sp-2);
+}
+.fs-empty__ico {
+  display: grid; place-items: center;
+  width: 76px; height: 76px; border-radius: var(--r-full);
+  background: var(--grad-pink-suave);
+  border: 1px solid rgba(255, 77, 141, .3);
+  color: var(--primary);
+  margin-bottom: var(--sp-2);
+}
+.fs-empty__tit { font-size: var(--tipo-body-lg); font-weight: 700; color: #fff; }
+.fs-empty__txt { font-size: var(--tipo-small); color: var(--on-surface-variant); max-width: 30ch; line-height: 1.5; }
+.fs-empty__acc { margin-top: var(--sp-4); }

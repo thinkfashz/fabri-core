@@ -19,8 +19,13 @@
     $("#cartTitulo").textContent = "Tu carrito (" + cant + ")";
     var lista = $("#cartLista");
     if (!S.cart.length) {
-      lista.innerHTML = '<div class="fs-vacio"><p>Tu carrito está vacío.<br>Explora la tienda y encuentra tu próximo par.</p>' +
-        '<button class="btn fs-btn fs-btn--primary" id="btnSeguirComprando" type="button">Explorar tienda</button></div>';
+      lista.innerHTML = (window.FSComponentes && window.FSComponentes.empty)
+        ? window.FSComponentes.empty({
+            icono: "carro", titulo: "Tu carrito está vacío",
+            texto: "Explora la tienda y encuentra tu próximo par.",
+            accion: { texto: "Explorar tienda", variante: "primary", id: "btnSeguirComprando" }
+          })
+        : '<div class="fs-vacio"><p>Tu carrito está vacío.</p></div>';
       $("#cartResumenWrap").hidden = true;
       var b = $("#btnSeguirComprando");
       if (b) b.addEventListener("click", function () { window.FSRouter.ir("home"); });
@@ -64,7 +69,9 @@
     $("#favTitulo").textContent = "Favoritos (" + lista.length + ")";
     $("#favGrid").innerHTML = lista.length
       ? lista.map(function (p, i) { return window.FSCatalogo.cardHtml(p, i); }).join("")
-      : '<p style="grid-column:1/-1;color:var(--on-surface-variant);padding:var(--sp-6) 0">Todavía no tienes favoritos. Toca el corazón en un producto para guardarlo aquí.</p>';
+      : (window.FSComponentes && window.FSComponentes.empty
+          ? window.FSComponentes.empty({ icono: "corazon", titulo: "Aún no tienes favoritos", texto: "Toca el corazón en un producto para guardarlo aquí." })
+          : '<p style="grid-column:1/-1;color:var(--on-surface-variant);padding:var(--sp-6) 0">Todavía no tienes favoritos. Toca el corazón en un producto para guardarlo aquí.</p>');
     window.FSCatalogo.marcarUnaVez($("#favGrid"));
   }
   function toggleFav(id) {

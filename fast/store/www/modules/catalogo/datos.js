@@ -133,6 +133,55 @@
         colorways: [
           COL("Black", "#232327", "#F2EFE9", "#17171B", "#101015")
         ]
+      },
+      {
+        id: "aj1", nombre: "Nike Air Jordan 1 High", marca: "Nike", precio: 179.99,
+        rating: 4.9, resenas: 312, cat: "classic", tipo: "baja",
+        desc: "El ícono del básquetbol en su silueta alta: cuero premium, aleta en el tobillo y la energía de 1985 que nunca pasa de moda.",
+        colorways: [
+          COL("Rojo y negro", "#B3242C", "#111114", "#F2EFE9", "#241016"),
+          COL("Chicago", "#F2EFE9", "#B3242C", "#F4F1EA", "#2D2D30"),
+          COL("Royal", "#2A4BA0", "#111114", "#F2EFE9", "#111626")
+        ]
+      },
+      {
+        id: "futurerider", nombre: "Puma Future Rider", marca: "Puma", precio: 89.99,
+        rating: 4.9, resenas: 64, cat: "lifestyle", tipo: "baja",
+        desc: "Runner retro de los 80 con malla respirable, gamuza y la entresuela Federbein. Liviana, cómoda y llena de color.",
+        colorways: [
+          COL("Blanco y gris", "#E9E7E2", "#4A4E5A", "#FFFFFF", "#2C2C2F"),
+          COL("Negro y azul", "#23262E", "#2F6FB0", "#E9EDF3", "#101016"),
+          COL("Rojo", "#C2312F", "#F2EFE9", "#F5EFE8", "#261216")
+        ]
+      },
+      {
+        id: "offwhite", nombre: "Off-White Out Of Office", marca: "Off-White", precio: 219.99,
+        rating: 4.8, resenas: 47, cat: "lifestyle", tipo: "baja",
+        desc: "Sneaker de lujo con diseño desestructurado, cuero liso y detalles de firma. Diseño minimalista de alto impacto.",
+        colorways: [
+          COL("Blanco y rojo", "#F4F2EE", "#C42B33", "#FFFFFF", "#2D2D31"),
+          COL("Blanco y negro", "#F4F2EE", "#111114", "#F5F3EF", "#2D2D31")
+        ]
+      },
+      {
+        id: "nb550", nombre: "New Balance 550", marca: "New Balance", precio: 119.99,
+        rating: 4.8, resenas: 188, cat: "classic", tipo: "baja",
+        desc: "La silueta de básquetbol de los 80 que conquistó la calle: cuero blanco, empiés suaves y suela robusta.",
+        colorways: [
+          COL("Blanco y verde", "#F2EFE9", "#2E6B4F", "#F4F1EA", "#2D2D30"),
+          COL("Blanco y azul", "#F2EFE9", "#2A4BA0", "#F4F1EA", "#2D2D30"),
+          COL("Gris", "#BDC0C7", "#3C404A", "#F2F3F5", "#26262B")
+        ]
+      },
+      {
+        id: "airmax90", nombre: "Nike Air Max 90", marca: "Nike", precio: 149.99,
+        rating: 4.7, resenas: 221, cat: "running", tipo: "baja",
+        desc: "Un clásico de la cultura del running con la icónica ventana Air visible. Cuero y malla en capas para usar todos los días.",
+        colorways: [
+          COL("Blanco y rojo", "#F2EFE9", "#C42B33", "#F4F1EA", "#2D2D30"),
+          COL("Negro", "#232327", "#F2EFE9", "#111114", "#101015"),
+          COL("Beige", "#D9CDB8", "#7A6A54", "#F4EFE4", "#2A2829")
+        ]
       }
     ]
   };

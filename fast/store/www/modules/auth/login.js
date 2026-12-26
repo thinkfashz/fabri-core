@@ -82,7 +82,12 @@
     var wrapNom = $("#loginNombreWrap");
     if (wrapNom) wrapNom.hidden = m !== "crear";
     var submit = $("#loginSubmit");
-    if (submit) submit.textContent = m === "crear" ? "Crear cuenta" : "Ingresar";
+    if (submit) {
+      submit.innerHTML = (m === "crear" ? "Crear cuenta" : "Ingresar") +
+        ' <span class="fs-ico">' + window.FSU.ico("flecha", 18) + "</span>";
+    }
+    var nota = $("#loginOlvide");
+    if (nota) nota.hidden = m === "crear";
     error("");
   }
 
@@ -119,6 +124,7 @@
     var mount = $("#loginMount");
     if (mount && !mount.innerHTML && window.FSComponentes) {
       mount.innerHTML = window.FSComponentes.login();
+      if (window.FSU && window.FSU.pintarIconos) window.FSU.pintarIconos(mount);
     }
     $$("[data-login-tab]").forEach(function (b) {
       b.addEventListener("click", function () { fijarModo(b.dataset.loginTab); });
@@ -128,7 +134,16 @@
     var ver = $("#loginVer");
     if (ver) ver.addEventListener("click", function () {
       var inp = $("#loginClave");
-      if (inp) inp.type = inp.type === "password" ? "text" : "password";
+      if (!inp) return;
+      var mostrar = inp.type === "password";
+      inp.type = mostrar ? "text" : "password";
+      ver.innerHTML = '<span data-ico="' + (mostrar ? "ojo-off" : "ojo") + '"></span>';
+      ver.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+      if (window.FSU && window.FSU.pintarIconos) window.FSU.pintarIconos(ver);
+    });
+    var olvide = $("#loginOlvide");
+    if (olvide) olvide.addEventListener("click", function () {
+      window.FSU.toast("Te enviamos un correo para restablecer tu clave (demo).");
     });
     var invitado = $("#loginInvitado");
     if (invitado) invitado.addEventListener("click", function () {

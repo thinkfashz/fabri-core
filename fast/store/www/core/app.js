@@ -69,6 +69,8 @@
     var explorar = function () { ir("home"); };
     $("#btnExplorar").addEventListener("click", explorar);
     $("#btnSaltar").addEventListener("click", explorar);
+    var logoHome = $("#btnHomeLogo");
+    if (logoHome) logoHome.addEventListener("click", function () { ir("home"); });
     $("#btnAvatar").addEventListener("click", function () {
       ir(window.FSAuth ? window.FSAuth.decidirDestino() : "login");
     });
@@ -101,6 +103,13 @@
     var C = window.FSComponentes;
     if (!C) return;
     var m;
+    // Logo de marca (marca FS) en splash y navbar de inicio (centrado).
+    if (C.logo) {
+      var sl = $("#splashLogo");
+      if (sl) sl.innerHTML = C.logo({ tam: 46, texto: "FABRICK STORE" });
+      var hl = $("#fsHomeLogo");
+      if (hl) hl.innerHTML = C.logo({ tam: 32, texto: "FABRICK STORE" });
+    }
     m = $("#fsBuscadorMount");
     if (m) m.innerHTML = C.buscador({
       id: "fsBuscar", placeholder: "Buscar zapatillas, marcas…",

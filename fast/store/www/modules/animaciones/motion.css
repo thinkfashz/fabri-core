@@ -140,3 +140,15 @@
   from { opacity: 1; }
   to { opacity: 0; }
 }
+
+/* ── 1.4.0 · tarjetas interactivas (spring 3D con JS en motion.js) ─────── */
+.fs-card-prod { will-change: transform; backface-visibility: hidden; }
+.fs-card-prod__foto::after {
+  content: "";
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.10) 0%, transparent 38%, transparent 62%, rgba(255,255,255,.05) 100%);
+  opacity: .8;
+}
+/* Feedback de chip / nav con resorte suave al soltar */
+.fs-chip, .fs-bottomnav button { transition: transform var(--dur-rapida) var(--curva), background var(--dur-rapida) ease, color var(--dur-rapida) ease; }
+.fs-chip.fs-press, .fs-bottomnav button.fs-press { transform: scale(0.94); }

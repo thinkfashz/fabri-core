@@ -10,6 +10,28 @@
 
 
 
+
+## Sesión 2026-12-26 (d) · FabrickStore 1.4.0: física Apple, logo central, login y Sheet (Rust/UI)
+
+- Motion con física: `FSSpring` (springs interactivos, proyección de momentum,
+  rubber-band) y `motion.js` (tilt 3D de cards con springs, swipe de colorway
+  en la foto del detalle con umbral por proyección/velocidad y elástico en
+  bordes, press feedback ampliado a chips y navbar). Verificado en Chrome
+  headless sin errores (detalle AJ1, hoja de tallas con 8 filas, login, ojo).
+- Componentes nuevos según Rust/UI: `sheet` (hoja inferior con arrastre para
+  cerrar), `empty`, `logo` (marca FS con degradado y serif), `campo` con icono,
+  `switch` en CSS; iconos candado/ojo/ojo-off/check/x/reloj/regalo.
+- Home: logo FS centrado en la cabecera; splash y footer con la misma marca.
+  Navbar inferior flotante (pill de vidrio con indicador rosado).
+- Login rediseñado: hero con logo, campos con icono, ojo que cambia de icono,
+  switch recordar, enlace de clave, separador, invitado.
+- Detalle: marca + categoría, topbar «Producto», guía de tallas en Sheet.
+- 5 productos reales nuevos (AJ1, Future Rider, Off-White, NB550, Air Max 90)
+  desde la API pública DummyJSON + modelos conocidos → 17 productos.
+- `docs/FABRICKSTORE-REGLAS.md`: documento maestro de reglas de interfaz,
+  componentes, motion Apple, accesibilidad, offline, rendimiento, pruebas.
+- Versión FabrickStore 1.4.0 / versionCode 6.
+
 ## Sesión 2026-12-26 (c) · FabrickStore 1.3.0: detalle reparado, tema noir rosado y guías
 
 - **Bug reparado** (por qué no se veían los detalles): `producto.js` usaba

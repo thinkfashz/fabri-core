@@ -43,7 +43,7 @@
   }
 
   function pintarHome() {
-    var trend = ["af1", "nb530"].map(prod).filter(Boolean);
+    var trend = ["aj1", "nb550", "af1", "nb530"].map(prod).filter(Boolean);
     $("#homeTrend").innerHTML = trend.map(function (p, i) { return cardHtml(p, i); }).join("");
 
     var lista = FS_DATA.productos.filter(function (p) {

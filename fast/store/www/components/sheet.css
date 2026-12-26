@@ -1,0 +1,51 @@
+/* FabrickStore · componente Sheet (hoja inferior, patrón Rust/UI). */
+.fs-sheet {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; align-items: flex-end; justify-content: center;
+  pointer-events: none; visibility: hidden;
+  transition: visibility 0s linear .34s;
+}
+.fs-sheet[data-state="open"] { pointer-events: auto; visibility: visible; transition: visibility 0s; }
+.fs-sheet__backdrop {
+  position: absolute; inset: 0;
+  background: rgba(0, 0, 0, .58);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: 0; transition: opacity var(--dur-normal) var(--curva);
+}
+.fs-sheet[data-state="open"] .fs-sheet__backdrop { opacity: 1; }
+.fs-sheet__panel {
+  position: relative;
+  width: min(100%, 560px);
+  max-height: 84dvh;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #191921 0%, #101014 100%);
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-bottom: 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  box-shadow: 0 -24px 60px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 255, 255, .08);
+  transform: translateY(103%);
+  transition: transform .34s var(--curva);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.fs-sheet[data-state="open"] .fs-sheet__panel { transform: translateY(0); }
+.fs-sheet__grab {
+  flex: 0 0 auto; display: grid; place-items: center;
+  padding: var(--sp-3) 0 var(--sp-1); cursor: grab; touch-action: none;
+}
+.fs-sheet__grab i { width: 40px; height: 4px; border-radius: var(--r-full); background: rgba(255, 255, 255, .22); }
+.fs-sheet__cab {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3);
+  padding: 0 var(--sp-5) var(--sp-3);
+}
+.fs-sheet__tt h3 { font-size: var(--tipo-title); font-weight: 700; letter-spacing: -0.01em; }
+.fs-sheet__tt p { margin-top: 2px; font-size: var(--tipo-small); color: var(--on-surface-variant); }
+.fs-sheet__cuerpo { padding: 0 var(--sp-5) var(--sp-4); overflow-y: auto; flex: 1 1 auto; }
+.fs-sheet__pie { padding: var(--sp-2) var(--sp-5) var(--sp-5); display: grid; gap: var(--sp-2); }
+.fs-talla-tabla { width: 100%; border-collapse: collapse; font-size: var(--tipo-body); }
+.fs-talla-tabla th, .fs-talla-tabla td { padding: var(--sp-2) var(--sp-1); text-align: left; border-bottom: 1px solid var(--outline); }
+.fs-talla-tabla th { font-size: var(--tipo-caption); text-transform: uppercase; letter-spacing: .06em; color: var(--on-surface-variant); }
+.fs-talla-tabla td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .fs-sheet__panel, .fs-sheet__backdrop { transition: none; }
+}
+.fs-talla-tabla th:last-child { text-align: right; }

@@ -1,0 +1,8 @@
+/* FabrickStore · componente Campo (Field) — envoltorio con icono. */
+.fs-campo-env { position: relative; display: block; }
+.fs-campo-env input { width: 100%; }
+.fs-campo-ico {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; color: var(--on-surface-variant); pointer-events: none;
+}
+.fs-campo-env.con-ico input { padding-left: 44px; }

@@ -25,8 +25,8 @@
   function footer(o) {
     o = o || {};
     return '<footer class="fs-footer">' +
-      '<div class="fs-footer__marca"><span class="fs-mono">FS</span>' +
-        '<span class="fs-mono-sub">Fabrick Store</span></div>' +
+      '<div class="fs-footer__marca">' + (C.logo ? C.logo({ tam: 34, texto: "FABRICK STORE" }) :
+        '<span class="fs-mono">FS</span>') + '</div>' +
       '<p class="fs-footer__nota">' + esc(o.nota || "Sneakers originales, tendencias nuevas y tu próximo par favorito.") + "</p>" +
       '<p class="fs-footer__legal">© ' + (o.anio || new Date().getFullYear()) + " FabrickStore · " +
         esc(o.legal || "Todos los derechos reservados") + "</p>" +

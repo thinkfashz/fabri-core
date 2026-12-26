@@ -9,6 +9,10 @@
 <link rel="stylesheet" href="tokens/tokens.css">
 <link rel="stylesheet" href="components/base.css">
 <link rel="stylesheet" href="components/boton.css">
+<link rel="stylesheet" href="components/logo.css">
+<link rel="stylesheet" href="components/campo.css">
+<link rel="stylesheet" href="components/sheet.css">
+<link rel="stylesheet" href="components/empty.css">
 <link rel="stylesheet" href="components/buscador-filtro.css">
 <link rel="stylesheet" href="components/card-producto.css">
 <link rel="stylesheet" href="components/navbar.css">
@@ -29,10 +33,7 @@
   <section class="fs-vista activa" id="v-splash" aria-label="Portada">
     <div class="fs-splash">
       <div class="fs-splash__top">
-        <div class="fs-splash__monogramo">
-          <span class="fs-mono">FS</span>
-          <span class="fs-mono-sub">Fabrick Store</span>
-        </div>
+        <div class="fs-splash__monogramo" id="splashLogo"></div>
         <button class="fs-splash__skip" id="btnSaltar" type="button">Saltar</button>
       </div>
       <div class="fs-splash__foto" id="splashFoto" aria-hidden="true"></div>
@@ -51,11 +52,8 @@
     <!-- ═══ 2 · HOME ═══════════════════════════════════════════════════════ -->
     <section class="fs-vista" id="v-home" aria-label="Inicio">
       <header class="fs-home-cab">
-        <div class="fs-home-marca">
-          <span class="fs-mono">FS</span>
-          <span class="fs-mono-sub">Fabrick Store</span>
-        </div>
         <button class="fs-icon-btn" id="btnNotis" type="button" aria-label="Notificaciones"><span class="fs-ico" data-ico="campana"></span></button>
+        <button class="fs-home-logo" id="btnHomeLogo" type="button" aria-label="Fabrick Store — inicio"><span id="fsHomeLogo"></span></button>
         <button class="fs-avatar" id="btnAvatar" type="button" aria-label="Mi perfil">FS</button>
       </header>
 
@@ -92,7 +90,7 @@
     <section class="fs-vista" id="v-producto" aria-label="Detalle del producto">
       <header class="fs-topbar">
         <button class="fs-icon-btn" id="detVolver" type="button" aria-label="Volver"><span class="fs-ico" data-ico="atras"></span></button>
-        <span class="fs-topbar__tit"></span>
+        <span class="fs-topbar__tit">Producto</span>
         <button class="fs-icon-btn" id="detFav" type="button" aria-label="Agregar a favoritos"><span class="fs-ico" data-ico="corazon"></span></button>
         <button class="fs-icon-btn" id="detShare" type="button" aria-label="Compartir"><span class="fs-ico" data-ico="compartir"></span></button>
       </header>
@@ -100,6 +98,7 @@
         <span class="fs-det-contador num" id="detContador">1/4</span>
       </div>
       <div class="fs-det-thumbs" id="detThumbs" role="group" aria-label="Galería"></div>
+      <p class="fs-det-marca" id="detMarca"></p>
       <h2 class="fs-det-nombre" id="detNombre">—</h2>
       <div class="fs-det-precio-row">
         <span class="fs-det-precio num" id="detPrecio">—</span>
@@ -292,9 +291,13 @@
 <script src="modules/carrito/carrito.js"></script>
 <script src="modules/checkout/checkout.js"></script>
 <script src="modules/auth/login.js"></script>
+<script src="modules/animaciones/spring.js"></script>
 <script src="modules/animaciones/motion.js"></script>
 <script src="components/registro.js"></script>
+<script src="components/logo.js"></script>
+<script src="components/sheet.js"></script>
 <script src="components/boton.js"></script>
+<script src="components/empty.js"></script>
 <script src="components/card-producto.js"></script>
 <script src="components/banner.js"></script>
 <script src="components/buscador-filtro.js"></script>

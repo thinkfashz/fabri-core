@@ -16,10 +16,13 @@
       "<span>" + esc(o.etiqueta) + "</span>" +
       (o.tipo === "textarea"
         ? '<textarea id="' + esc(o.id) + '" rows="' + (o.filas || 2) + '" placeholder="' + esc(o.placeholder || "") + '"></textarea>'
-        : '<input id="' + esc(o.id) + '" type="' + (o.tipo || "text") + '"' +
-          (o.autocomplete ? ' autocomplete="' + esc(o.autocomplete) + '"' : "") +
-          ' placeholder="' + esc(o.placeholder || "") + '"' +
-          (o.inputmode ? ' inputmode="' + esc(o.inputmode) + '"' : "") + ">") +
+        : '<span class="fs-campo-env' + (o.icono ? " con-ico" : "") + '">' +
+            (o.icono ? '<span class="fs-campo-ico">' + ico(o.icono, 18) + "</span>" : "") +
+            '<input id="' + esc(o.id) + '" type="' + (o.tipo || "text") + '"' +
+            (o.autocomplete ? ' autocomplete="' + esc(o.autocomplete) + '"' : "") +
+            ' placeholder="' + esc(o.placeholder || "") + '"' +
+            (o.inputmode ? ' inputmode="' + esc(o.inputmode) + '"' : "") + ">" +
+          "</span>") +
       "</label>";
   }
 

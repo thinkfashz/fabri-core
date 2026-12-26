@@ -115,3 +115,27 @@
 .fs-det-dot { border-color: rgba(255, 255, 255, 0.3); }
 .fs-det-dot.activo { box-shadow: 0 0 0 2px #07070A, 0 0 0 4px var(--primary); }
 .fs-det-contador { color: var(--on-surface-variant); }
+
+/* ── Detalle 1.4.0 · marca, swipe de color y física ───────────────────── */
+.fs-det-marca {
+  margin-top: var(--sp-2);
+  font-size: var(--tipo-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.fs-det-foto {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  will-change: transform;
+}
+.fs-det-foto:active { cursor: grabbing; }
+.fs-det-foto svg { will-change: transform; }
+.fs-det-foto .fs-zapa-pista {
+  position: absolute; right: var(--sp-4); bottom: var(--sp-3);
+  font-size: var(--tipo-caption); color: var(--on-surface-variant);
+  letter-spacing: 0.04em;
+}

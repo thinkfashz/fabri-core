@@ -6,9 +6,9 @@ escala única de 4 px, tipografía y formas Material 3, targets ≥44) y la
 gramática de componentes de **Rust/UI** (catálogo shadcn-style para Dioxus:
 Button, Card, Chips, Badge, Avatar, Bottom Nav, Input Group, Stepper, Toast).
 
-**Paquete:** `cl.fabrick.store` · **Versión:** 1.3.0 (versionCode 5) ·
+**Paquete:** `cl.fabrick.store` · **Versión:** 1.4.0 (versionCode 6) ·
 **Compilación:** `bash build-store.sh` (mismo pipeline sin Gradle que
-MercaFabrick) → `out/FabrickStore-1.3.0.apk`.
+MercaFabrick) → `out/FabrickStore-1.4.0.apk`.
 
 ## Estructura modular (cambios rápidos y precisos)
 
@@ -194,3 +194,32 @@ salida suave al entrar a la tienda, con reduced-motion respetado.
   por CDP): completa compra de verdad, verifica compra fallida (tarjeta 0002) y
   carrito conservado.
 - Versión FabrickStore 1.3.0 / versionCode 5.
+
+## 1.4.0 · Motion Apple, logo central, login y más productos
+
+- **Motion con física (Apple Design)**: `modules/animaciones/spring.js`
+  (`FSSpring.animar`, `proyectar`, `elastico`) y `motion.js`:
+  inclinación 3D de las cards con springs (1:1 al puntero, vuelta con física,
+  interrumpible); swipe horizontal de colorways en la foto del detalle con
+  resistencia elástica en los bordes y momentum al soltar (umbral 48 px o
+  velocidad); press feedback extendido a chips y barra; se apaga con
+  reduced-motion.
+- **Logo centro de la navbar**: componente `logo` (marca FS en cuadrado
+  rosado con degradado + monograma serif; wordmark). Home lo muestra centrado
+  en la cabecera (campana izquierda, avatar derecha); splash y footer usan la
+  misma marca.
+- **Login rediseñado**: hero con logo, «Bienvenido a FabrickStore», tabs,
+  campos con icono (correo, candado), botón de ojo que alterna icono, switch
+  «Recordar sesión», enlace «¿Olvidaste tu clave?», separador y «Continuar
+  como invitado».
+- **Detalle**: línea de marca + categoría, título «Producto» en la topbar,
+  guía de tallas en una **hoja inferior (Sheet)** con tabla EU/largo del pie.
+- **Rust/UI UI añadidos**: Sheet (hoja con backdrop, arrastre para cerrar),
+  Empty (estado vacío con acción), Switch, Logo, Spring (física).
+- **5 productos reales nuevos** (Air Jordan 1 High, Puma Future Rider,
+  Off-White Out Of Office, New Balance 550, Air Max 90) → 17 productos;
+  tendencias ampliadas.
+- **Barra inferior flotante** tipo app (pill de vidrio con indicador rosado).
+- **Documento maestro**: `docs/FABRICKSTORE-REGLAS.md` con todas las reglas
+  de interfaz, componentes, motion, accesibilidad, offline y convenciones.
+- Versión FabrickStore 1.4.0 / versionCode 6.

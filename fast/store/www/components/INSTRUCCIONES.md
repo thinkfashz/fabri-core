@@ -23,3 +23,15 @@ Reglas: ningún módulo define iconos ni botones propios; componente nuevo =
 archivo nuevo aquí + registro en `FSComponentes` + su exec en `index.html`.
 CSS por familia en el mismo orden que la cascada original: base → boton →
 buscador-filtro → card-producto → navbar → cantidad → toast.
+
+### Componentes añadidos en 1.4.0 (Rust/UI)
+
+| Archivo JS | Componente | Estilos |
+|---|---|---|
+| `logo.js` | `logo({tam, texto})` — marca FS (cuadrado rosado + serif) | `logo.css` |
+| `sheet.js` | `sheet()` + `window.FSSheet.abrir/cerrar` — hoja inferior con backdrop y arrastre | `sheet.css` |
+| `empty.js` | `empty({icono, titulo, texto, accion})` — estado vacío | `empty.css` |
+| `formulario.js` → `campo` | acepta `icono` (campo con icono a la izquierda) | `campo.css` |
+| `modules/animaciones/spring.js` | `FSSpring.animar/proyectar/elastico` — física de movimiento | — |
+
+Iconos nuevos en `ui.js`: candado, ojo, ojo-off, check, x, reloj, regalo.

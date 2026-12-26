@@ -303,3 +303,24 @@
   border-color: var(--outline);
 }
 .fs-mapa-pin { color: var(--primary); }
+
+/* ── 1.4.0 · cabecera de inicio con logo centrado ──────────────────────── */
+.fs-home-cab {
+  display: grid;
+  grid-template-columns: var(--touch-min) 1fr var(--touch-min);
+  align-items: center;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0 var(--sp-3);
+}
+.fs-home-cab > #btnNotis { justify-self: start; }
+.fs-home-cab > #btnAvatar { justify-self: end; }
+.fs-home-logo {
+  justify-self: center;
+  background: none; border: 0; padding: var(--sp-1);
+  color: #fff; border-radius: var(--r-md);
+  min-height: var(--touch-min); min-width: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.fs-home-logo:active { transform: scale(0.96); }
+.fs-home-logo .fs-logo__txt { font-size: 8px; letter-spacing: 0.28em; }

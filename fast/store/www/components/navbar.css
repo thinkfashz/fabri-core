@@ -76,3 +76,32 @@
 .fs-bottomnav button.activo { color: var(--primary); }
 .fs-bottomnav button.activo::before { background: var(--grad-pink); box-shadow: 0 0 12px rgba(255, 77, 141, 0.8); }
 .fs-footer { border-top-color: var(--outline); }
+
+/* ── 1.4.0 · barra inferior flotante tipo app (pill de vidrio) ─────────── */
+.fs-bottomnav {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--sp-2) + env(safe-area-inset-bottom));
+  width: min(calc(100% - var(--sp-6)), 520px);
+  height: var(--nav-alto);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-xl);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(14, 14, 20, 0.78);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.fs-bottomnav button {
+  border-radius: var(--r-lg);
+  transition: color var(--dur-rapida) ease, background var(--dur-rapida) ease;
+}
+.fs-bottomnav button.activo {
+  color: #fff;
+  background: rgba(255, 77, 141, 0.14);
+}
+.fs-bottomnav button.activo::before {
+  top: -6px; width: 22px; height: 3px; background: var(--grad-pink);
+  box-shadow: 0 0 10px rgba(255, 77, 141, 0.7);
+}
+.fs-bottomnav button.activo .fs-ico { color: var(--primary); }
+.fs-bottomnav button:active { background: rgba(255, 255, 255, 0.06); }

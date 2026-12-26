@@ -37,6 +37,12 @@
         '" data-cw="' + i + '" style="--foto-bg:' + c.bg + '" aria-label="Color ' + esc(c.nombre) + '">' +
         FS_ZAPATO(p, i) + "</button>";
     }).join("");
+    var catNom = "";
+    for (var ci = 0; ci < FS_DATA.categorias.length; ci++) {
+      if (FS_DATA.categorias[ci].id === p.cat) { catNom = FS_DATA.categorias[ci].nombre; break; }
+    }
+    var marcaEl = $("#detMarca");
+    if (marcaEl) marcaEl.textContent = (p.marca || "") + (catNom ? " · " + catNom : "");
     $("#detNombre").textContent = p.nombre;
     $("#detPrecio").textContent = eur(p.precio);
     var llenas = Math.round(p.rating);
@@ -75,7 +81,23 @@
       }
     });
     $("#detGuia").addEventListener("click", function () {
-      window.FSU.toast("Elige tu talla habitual: el calce es regular, sin horma chica.");
+      var filas = [["36", "22,5 cm"], ["37", "23,0 cm"], ["38", "24,0 cm"], ["39", "24,5 cm"],
+                   ["40", "25,5 cm"], ["41", "26,0 cm"], ["42", "26,5 cm"], ["43", "27,5 cm"]];
+      var tabla = '<table class="fs-talla-tabla"><thead><tr><th>Talla EU</th><th>Largo del pie</th></tr></thead><tbody>' +
+        filas.map(function (f) { return "<tr><td>" + f[0] + "</td><td>" + f[1] + "</td></tr>"; }).join("") +
+        "</tbody></table>" +
+        '<p class="fs-ayuda" style="margin-top:var(--sp-3)">Mide tu pie desde el talón hasta el dedo más largo. ' +
+        "Si estás entre dos tallas, elige la mayor. El calce es regular, sin horma chica.</p>";
+      if (window.FSSheet) {
+        window.FSSheet.abrir({
+          titulo: "Guía de tallas",
+          subtitulo: "Largo en centímetros por cada talla europea",
+          cuerpo: tabla,
+          acciones: '<button type="button" class="btn fs-btn fs-btn--primary fs-btn--block" data-sheet-close>Entendido</button>'
+        });
+      } else {
+        window.FSU.toast("Elige tu talla habitual: el calce es regular.");
+      }
     });
     $("#detMenos").addEventListener("click", function () {
       if (S.det) { S.det.cant = Math.max(1, S.det.cant - 1); pintarDetalle(); }
@@ -100,5 +122,18 @@
       window.FSRouter.ir("carrito");
     });
   }
-  window.FSProducto = { abrir: abrirProducto, pintar: pintarDetalle, enganchar: enganchar };
+  /* Cambia de colorway (lo usa el swipe de la foto y las miniaturas). */
+  function moverColor(delta) {
+    var d = S.det;
+    if (!d) return;
+    var p = prod(d.id);
+    if (!p || !p.colorways.length) return;
+    var n = p.colorways.length;
+    var nuevo = ((d.cw + delta) % n + n) % n;
+    if (nuevo === d.cw) return;
+    d.cw = nuevo;
+    pintarDetalle();
+  }
+
+  window.FSProducto = { abrir: abrirProducto, pintar: pintarDetalle, enganchar: enganchar, moverColor: moverColor };
 })();
