@@ -95,11 +95,45 @@
     });
   }
 
+  /* Monta los componentes de la biblioteca (components/) en sus contenedores:
+     buscador, banner, barra inferior y pie. Todo lo demás delega en su módulo. */
+  function montarComponentes() {
+    var C = window.FSComponentes;
+    if (!C) return;
+    var m;
+    m = $("#fsBuscadorMount");
+    if (m) m.innerHTML = C.buscador({
+      id: "fsBuscar", placeholder: "Buscar zapatillas, marcas…",
+      filtros: true, filtroId: "btnFiltros", clase: "fs-buscador"
+    });
+    m = $("#promoMount");
+    if (m) {
+      var nb530 = window.FSEstado.prod("nb530");
+      m.innerHTML = C.banner({
+        id: "promoNueva",
+        titulo: "Nueva temporada<br><em>Nueva energía</em>",
+        sub: "Descubre la última colección",
+        cta: "Comprar ahora",
+        foto: nb530 ? window.FS_ZAPATO(nb530, 0) : ""
+      });
+    }
+    m = $("#fsNavMount");
+    if (m) m.innerHTML = C.navbar([
+      { destino: "home", icono: "casa", texto: "Inicio" },
+      { destino: "categorias", icono: "bolsa", texto: "Tienda" },
+      { destino: "favoritos", icono: "corazon", texto: "Favoritos" },
+      { destino: "carrito", icono: "carro", texto: "Carrito", badge: "navBadge" },
+      { destino: "nosotros", icono: "usuario", texto: "Perfil" }
+    ], "home");
+    m = $("#fsFooterMount");
+    if (m) m.innerHTML = C.footer({});
+    if (window.FSU) window.FSU.pintarIconos(document);
+  }
+
   function iniciar() {
+    montarComponentes();
     var af1 = window.FSEstado.prod("af1");
-    var nb530 = window.FSEstado.prod("nb530");
     if (af1) $("#splashFoto").innerHTML = '<div class="fs-zapa-grande">' + window.FS_ZAPATO(af1, 0) + "</div>";
-    if (nb530) $("#promoFoto").innerHTML = window.FS_ZAPATO(nb530, 0);
     if (af1) $("#aboutFoto").innerHTML = window.FS_ZAPATO(af1, 3);
     window.FSCatalogo.pintarMarcas();
     window.FSCatalogo.pintarHome();

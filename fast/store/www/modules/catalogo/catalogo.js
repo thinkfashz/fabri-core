@@ -21,6 +21,9 @@
   }
 
   function cardHtml(p, i) {
+    if (window.FSComponentes && window.FSComponentes.cardProducto) {
+      return window.FSComponentes.cardProducto(p, { favorito: esFav(p.id), indice: i || 0 });
+    }
     var cw = p.colorways[0];
     var fav = esFav(p.id);
     return '<article class="fs-card-prod" style="--i:' + (i || 0) + '">' +

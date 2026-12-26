@@ -1,0 +1,42 @@
+/* FabrickStore · componente: Stepper de cantidad + pastillas de talla. Tokens en tokens/tokens.css. */
+/* ── Stepper de cantidad (Rust/UI Stepper compacto) ─────────────────────── */
+.fs-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  border: 1px solid var(--outline-strong);
+  border-radius: var(--r-full);
+  padding: var(--sp-1);
+  background: var(--surface);
+}
+.fs-stepper button {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-full);
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--on-surface);
+  display: grid;
+  place-items: center;
+}
+.fs-stepper button:active { background: var(--surface-variant); }
+.fs-stepper b { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ── Pastillas de talla (Radio Button Group) ────────────────────────────── */
+.fs-size {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--outline-strong);
+  background: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--tipo-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.fs-size.activo { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.fs-sizes { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+

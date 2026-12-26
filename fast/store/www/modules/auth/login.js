@@ -116,6 +116,10 @@
   }
 
   function enganchar() {
+    var mount = $("#loginMount");
+    if (mount && !mount.innerHTML && window.FSComponentes) {
+      mount.innerHTML = window.FSComponentes.login();
+    }
     $$("[data-login-tab]").forEach(function (b) {
       b.addEventListener("click", function () { fijarModo(b.dataset.loginTab); });
     });

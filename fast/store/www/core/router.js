@@ -36,6 +36,22 @@
   }
   function ir(vista) {
     if (vista === S.vista) return;
+    // Salida del splash: primero se desvanece/eleva (animación de inicio),
+    // recién después entra la pantalla destino. Doble toque no duplica.
+    if (S.vista === "splash") {
+      var sec = document.getElementById("v-splash");
+      var splash = sec ? sec.querySelector(".fs-splash") : null;
+      if (splash && !splash.classList.contains("saliendo")) {
+        var reducido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        splash.classList.add("saliendo");
+        setTimeout(function () {
+          splash.classList.remove("saliendo");
+          S.historial.push("splash");
+          show(vista, 1);
+        }, reducido ? 60 : 310);
+        return;
+      }
+    }
     S.historial.push(S.vista);
     show(vista, 1);
   }

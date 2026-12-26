@@ -1,0 +1,66 @@
+/* FabrickStore · componente: Barra de navegación inferior. Tokens en tokens/tokens.css. */
+/* ── Bottom Nav (Rust/UI Bottom Nav · M3 Navigation Bar, ≤5 destinos) ───── */
+.fs-bottomnav {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(100%, var(--contenido-max));
+  height: calc(var(--nav-alto) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 253, 249, 0.96);
+  border-top: 1px solid var(--outline);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  z-index: 40;
+}
+.fs-bottomnav button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  color: var(--on-surface-variant);
+  font-size: 10px;
+  font-weight: 600;
+  min-height: var(--touch-min);
+}
+.fs-bottomnav button.activo { color: var(--on-surface); }
+.fs-bottomnav button.activo::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 var(--r-full) var(--r-full);
+  background: var(--primary);
+}
+.fs-bottomnav .fs-badge { top: 6px; right: calc(50% - 20px); }
+
+
+/* ── Pie de la app (Componente Footer) ──────────────────────────────────── */
+.fs-footer {
+  margin-top: var(--sp-8);
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--outline);
+  text-align: center;
+}
+.fs-footer__marca .fs-mono {
+  font-family: var(--fuente-display);
+  font-size: 22px;
+  display: block;
+  line-height: 1;
+}
+.fs-footer__marca .fs-mono-sub {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: 9px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.fs-footer__nota { margin-top: var(--sp-3); font-size: var(--tipo-small); color: var(--on-surface-variant); }
+.fs-footer__legal { margin-top: var(--sp-2); font-size: var(--tipo-caption); color: var(--on-surface-variant); }

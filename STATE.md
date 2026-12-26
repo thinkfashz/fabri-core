@@ -8,6 +8,39 @@
 
 Última actualización: 2026-12-26
 
+
+## Sesión 2026-12-26 (b) · FabrickStore 1.2.1: biblioteca de componentes + animación de inicio
+
+Pedido: revisar por qué fallaba, mejorar las imágenes de producto y dejar
+cada componente en la carpeta `components/` (botones, cards, animaciones,
+carrito, banner, formulario, checkout, login, buscador, filtro, navbar,
+footer) llamando a toda la biblioteca para reutilizarla después (Rust/UI).
+
+- **Fallo encontrado y reparado**: al extraer `components/ui.js` se perdió el
+  bloque `toast` pero quedó la exportación `window.FSU = { toast }` →
+  ReferenceError al cargar y `FSU` nunca existía, con cascada a catálogo y
+  carrito. `ui.js` reescrito completo (iconos + toast + eur/esc con entidades
+  numéricas) y verificado cargando los 22 scripts en VM en el orden real del
+  index, más render por componente (boton, card, banner, buscador, navbar,
+  footer, campo, checkout, carrito-item, login): todos OK.
+- **Biblioteca partida en `components/`**: un JS por familia registrado en
+  `window.FSComponentes` (sobrevive entre módulos) + un CSS hermano por
+  familia (`base/boton/buscador-filtro/card-producto/navbar/cantidad/toast`,
+  concatenación verificada idéntica a la hoja original). Catálogo delega sus
+  cards y carrito sus filas; buscador, banner, navbar, footer, formulario de
+  checkout y login se montan desde la biblioteca (ids preservados).
+- **Imágenes de producto mejoradas**: zapatilla con suela exterior dentada,
+  doble costura de entresuela, degradado de volumen, talón reforzado, collar
+  acolchado, ojales y seis cruces de cordón con nudo; sandalia con plantilla
+  acanalada y suela dentada (en `modules/catalogo/datos.js`).
+- **Animación de inicio** (splash): entrada escalonada por capas
+  (monograma → zapatilla con escala → titular → subtítulo → confianza →
+  botón) y salida suave de 310 ms al tocar Explorar/Saltar antes de mostrar
+  Home (en `core/router.js`), todo transform/opacity y apagado con
+  `prefers-reduced-motion`.
+- Skill `fabrick-ecommerce` actualizada con la biblioteca por archivo.
+- Version FabrickStore 1.2.1 / versionCode 4.
+
 ## Sesión 2026-12-26 · FabrickStore 1.2.0: jerarquía e-commerce completa + skill fabrick-ecommerce
 
 Pedido: jerarquía y carpetas con su lógica backend/frontend/componentes

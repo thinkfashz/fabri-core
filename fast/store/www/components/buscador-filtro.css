@@ -1,0 +1,48 @@
+/* FabrickStore · componente: Barra de búsqueda (Input Group) + chips de filtro. Tokens en tokens/tokens.css. */
+/* ── Input Group (buscador): icono + campo + acción, una sola línea ─────── */
+.fs-input-group {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--r-full);
+  padding: 0 var(--sp-2) 0 var(--sp-4);
+  min-height: 48px;
+}
+.fs-input-group:focus-within {
+  border-color: var(--outline-strong);
+  box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.06);
+}
+.fs-input-group input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--tipo-body);
+  color: var(--on-surface);
+}
+.fs-input-group input::placeholder { color: var(--on-surface-variant); }
+.fs-input-group .fs-ico { color: var(--on-surface-variant); flex: 0 0 auto; }
+
+/* ── Chips (Rust/UI Chips): filtros y marcas ────────────────────────────── */
+.fs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 36px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-full);
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--tipo-small);
+  font-weight: 600;
+  transition: background var(--dur-rapida) ease, color var(--dur-rapida) ease;
+}
+.fs-chip.activo { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.fs-chiprow { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-1); scrollbar-width: none; }
+.fs-chiprow::-webkit-scrollbar { display: none; }
+

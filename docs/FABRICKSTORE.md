@@ -6,9 +6,9 @@ escala única de 4 px, tipografía y formas Material 3, targets ≥44) y la
 gramática de componentes de **Rust/UI** (catálogo shadcn-style para Dioxus:
 Button, Card, Chips, Badge, Avatar, Bottom Nav, Input Group, Stepper, Toast).
 
-**Paquete:** `cl.fabrick.store` · **Versión:** 1.2.0 (versionCode 3) ·
+**Paquete:** `cl.fabrick.store` · **Versión:** 1.2.1 (versionCode 4) ·
 **Compilación:** `bash build-store.sh` (mismo pipeline sin Gradle que
-MercaFabrick) → `out/FabrickStore-1.2.0.apk`.
+MercaFabrick) → `out/FabrickStore-1.2.1.apk`.
 
 ## Estructura modular (cambios rápidos y precisos)
 
@@ -155,3 +155,15 @@ adaptador demo local con las mismas reglas.
 **Login profesional:** tabs Ingresar/Crear cuenta, mostrar-ocultar contraseña,
 recordar sesión, entrar como invitado y cerrar sesión desde Nosotros. Sin
 sesión, Perfil y el avatar del home van al login; con sesión, a la cuenta.
+
+**1.2.1 · biblioteca de componentes + animación de inicio.** La biblioteca
+Rust/UI quedó partida en un archivo por componente dentro de `components/`
+(`boton`, `card-producto`, `banner`, `buscador-filtro`, `navbar-footer`,
+`formulario`, `checkout-form`, `carrito-item`, `login-form`, `registro`),
+con su CSS hermano (`base`, `boton`, `buscador-filtro`, `card-producto`,
+`navbar`, `cantidad`, `toast`), registrados en `window.FSComponentes` para
+reutilizar en cualquier pantalla o proyecto. Catálogo y carrito ya delegan
+sus filas en la biblioteca; buscador, banner, navbar, footer, checkout y
+login se montan desde ella. Y el splash ganó animación de inicio:
+entrada escalonada (monograma → zapatilla → titular → textos → botón) y
+salida suave al entrar a la tienda, con reduced-motion respetado.

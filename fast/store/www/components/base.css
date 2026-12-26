@@ -1,0 +1,48 @@
+/* FabrickStore · componente: Base: reset, marco de la app (.fs-app/.fs-main/.fs-vista). Tokens en tokens/tokens.css. */
+/* ==========================================================================
+   FabrickStore · COMPONENTES
+   --------------------------------------------------------------------------
+   Gramática de componentes estilo Rust/UI (catálogo de variantes: Button,
+   Card, Chips, Badge, Avatar, Bottom Nav, Input Group, Stepper, Toast):
+   cada componente es independiente y se compone en las pantallas sin tocar
+   tokens. Para cambiar el diseño de un botón en toda la app, se edita aquí.
+   ========================================================================== */
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--on-surface);
+  font-family: var(--fuente);
+  font-size: var(--tipo-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; }
+img, svg { display: block; }
+h1, h2, h3, h4, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ── Marco de la app ────────────────────────────────────────────────────── */
+.fs-app {
+  max-width: var(--contenido-max);
+  margin: 0 auto;
+  min-height: 100dvh;
+  background: var(--background);
+  position: relative;
+}
+.fs-main {
+  padding: var(--sp-3) var(--sp-4) calc(var(--nav-alto) + var(--sp-6) + env(safe-area-inset-bottom));
+}
+.fs-vista { display: none; animation: fs-entra var(--dur-normal) var(--curva) both; }
+.fs-vista.activa { display: block; }
+@keyframes fs-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-vista { animation: none; }
+  .fs-btn, .fs-chip, .fs-card-prod, .fs-icon-btn { transition: none !important; }
+}
+

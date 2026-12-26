@@ -1,0 +1,89 @@
+/* FabrickStore · componente: Botón + icono-botón + badge + avatar (variantes Rust/UI). Tokens en tokens/tokens.css. */
+/* ── Botones (Rust/UI Button: variantes por énfasis, M3) ─────────────────── */
+.fs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--touch-min);
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-full);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--on-surface);
+  font-size: var(--tipo-body);
+  font-weight: 600;
+  line-height: var(--lh-body);
+  transition: transform var(--dur-rapida) var(--curva), background var(--dur-rapida) ease;
+  text-decoration: none;
+  user-select: none;
+}
+.fs-btn:active { transform: scale(0.97); }
+.fs-btn--primary { background: var(--primary); color: var(--on-primary); }
+.fs-btn--primary:hover { background: #262626; }
+.fs-btn--white { background: #FFFFFF; color: var(--on-surface); }
+.fs-btn--secondary {
+  background: var(--surface);
+  border-color: var(--outline-strong);
+  color: var(--on-surface);
+}
+.fs-btn--ghost { background: transparent; color: var(--on-surface-variant); padding-left: var(--sp-3); padding-right: var(--sp-3); }
+.fs-btn--block { width: 100%; }
+.fs-btn .fs-ico { flex: 0 0 auto; }
+.fs-btn:disabled { opacity: 0.45; pointer-events: none; }
+
+/* Botón solo-icono (volver, corazón, compartir): target ≥44 */
+.fs-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--r-full);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface);
+  transition: transform var(--dur-rapida) var(--curva), background var(--dur-rapida) ease;
+}
+.fs-icon-btn:active { transform: scale(0.92); }
+.fs-icon-btn--sobre-foto {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 10px rgba(20, 20, 20, 0.08);
+}
+.fs-icon-btn .fs-ico { pointer-events: none; }
+
+/* Iconos (trazo, estilo Lucide/Rust UI Icons) */
+.fs-ico { display: inline-block; vertical-align: middle; }
+
+/* ── Badge (Rust/UI Badge): contador sobre el carrito ───────────────────── */
+.fs-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-full);
+  background: var(--error);
+  color: var(--on-error);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.fs-badge[hidden] { display: none; }
+
+/* ── Avatar ─────────────────────────────────────────────────────────────── */
+.fs-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: var(--tipo-small);
+  border: 0;
+  flex: 0 0 auto;
+}
+

@@ -1,0 +1,115 @@
+/* FabrickStore · componente: Toast + títulos de sección + grilla + motion/material 1.1.0. Tokens en tokens/tokens.css. */
+/* ── Toast (Rust/UI Toast) ──────────────────────────────────────────────── */
+.fs-toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  bottom: calc(var(--nav-alto) + var(--sp-4) + env(safe-area-inset-bottom));
+  z-index: 60;
+  max-width: 88vw;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--tipo-small);
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-normal) var(--curva), transform var(--dur-normal) var(--curva);
+  box-shadow: 0 10px 28px rgba(20, 20, 20, 0.22);
+}
+.fs-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── Títulos de sección y filas genéricas ───────────────────────────────── */
+.fs-sec-tit {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: var(--sp-6) 0 var(--sp-3);
+}
+.fs-sec-tit h3 { font-size: var(--tipo-body-lg); font-weight: 700; letter-spacing: -0.01em; }
+.fs-sec-tit button {
+  background: none; border: 0; color: var(--on-surface-variant);
+  font-size: var(--tipo-small); font-weight: 600; min-height: 36px; padding: 0 var(--sp-1);
+}
+.fs-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+@media (min-width: 600px) {
+  .fs-grid-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .fs-grid-2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ==========================================================================
+   FabrickStore 1.1.0 · motion y material (Apple Design)
+   Respuesta inmediata en pointer-down, springs críticos amortiguados,
+   transiciones direccionales interrumpibles y material translúcido.
+   ========================================================================== */
+
+/* El atributo hidden manda sobre el display del componente (el nav no debe
+   verse jamás sobre el detalle: el Add to Cart del producto va fijo abajo). */
+.fs-bottomnav[hidden] { display: none !important; }
+
+/* Material translúcido tipo iOS: el contenido pasa por debajo del chrome */
+.fs-bottomnav {
+  background: rgba(255, 253, 249, 0.84);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+}
+.fs-bottomnav button { transition: color var(--dur-rapida) ease; }
+.fs-bottomnav button .fs-ico { transition: transform var(--dur-normal) var(--curva); }
+.fs-bottomnav button.activo .fs-ico { transform: translateY(-2px) scale(1.14); }
+.fs-bottomnav button:active .fs-ico { transform: scale(0.92); }
+
+/* Entrada escalonada de tarjetas (spring-ish, cancelable al re-pintar) */
+.fs-card-prod {
+  animation: fs-card-in 420ms var(--curva) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes fs-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.fs-grid-2.sin-anim .fs-card-prod { animation: none; }
+
+/* Pop del badge al agregar (respuesta inmediata del contador) */
+.fs-badge.pop { animation: fs-pop 320ms var(--curva); }
+@keyframes fs-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+
+/* Corazón: latido breve al marcar */
+.fs-icon-btn.marcado .fs-ico, .fs-card-prod__fav.marcado .fs-ico {
+  animation: fs-latido 340ms var(--curva);
+}
+@keyframes fs-latido {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+/* Botones: el feedback parte en pointer-down (clase .fs-press vía app.js
+   cuando el navegador no dispara :active con suficiente fidelidad) */
+.fs-btn.fs-press, .fs-icon-btn.fs-press { transform: scale(0.965); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-card-prod, .fs-badge.pop, .fs-icon-btn.marcado .fs-ico { animation: none; }
+  .fs-bottomnav button .fs-ico { transition: none; }
+}
+
+/* 1.1.0 · transiciones de press para tallas, dots y thumbs */
+.fs-size, .fs-det-dot, .fs-det-thumb { transition: transform var(--dur-rapida) var(--curva), background var(--dur-rapida) ease, border-color var(--dur-rapida) ease; }
+.fs-size.fs-press, .fs-det-dot.fs-press, .fs-det-thumb.fs-press { transform: scale(0.94); }
+
+/* La foto del detalle entra con un fundido+escala breve al cambiar de color */
+.fs-det-foto svg { animation: fs-zapa-in 380ms var(--curva) both; }
+@keyframes fs-zapa-in {
+  from { opacity: 0.4; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-det-foto svg { animation: none; }
+  .fs-size, .fs-det-dot, .fs-det-thumb { transition: none; }

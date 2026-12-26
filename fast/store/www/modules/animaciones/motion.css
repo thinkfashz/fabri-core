@@ -76,3 +76,66 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* ==========================================================================
+   FabrickStore 1.2.1 · animación de inicio (splash): entrada escalonada
+   y salida suave. Todo transform/opacity (interrumpible); con
+   prefers-reduced-motion queda solo fundido.
+   ========================================================================== */
+
+/* Entrada por capas: monograma, zapatilla, titular, textos y botón */
+.fs-vista.activa .fs-splash__top {
+  animation: fs-splash-in 550ms var(--curva) both;
+}
+.fs-splash__foto {
+  animation: fs-splash-zapa 850ms var(--curva) 120ms both;
+}
+.fs-splash__tit {
+  animation: fs-splash-sub 650ms var(--curva) 260ms both;
+}
+.fs-splash__sub {
+  animation: fs-splash-sub 650ms var(--curva) 380ms both;
+}
+.fs-splash__confianza {
+  animation: fs-splash-sub 650ms var(--curva) 480ms both;
+}
+.fs-splash__cta {
+  animation: fs-splash-sub 650ms var(--curva) 600ms both;
+}
+@keyframes fs-splash-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fs-splash-zapa {
+  from { opacity: 0; transform: translateY(30px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fs-splash-sub {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Salida: al tocar Explorar/Saltar el splash se eleva y se desvanece
+   (la clase la pone core/router.js antes de mostrar Home). */
+.fs-splash.saliendo {
+  animation: fs-splash-out 320ms ease-in both;
+  pointer-events: none;
+}
+@keyframes fs-splash-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-16px) scale(0.985); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-vista.activa .fs-splash__top,
+  .fs-splash__foto,
+  .fs-splash__tit,
+  .fs-splash__sub,
+  .fs-splash__confianza,
+  .fs-splash__cta { animation: fs-fade-ui 220ms ease both; }
+  .fs-splash.saliendo { animation: fs-fade-ui-out 180ms ease both; }
+}
+@keyframes fs-fade-ui-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

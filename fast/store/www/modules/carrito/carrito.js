@@ -30,6 +30,9 @@
     lista.innerHTML = S.cart.map(function (x, i) {
       var p = prod(x.id);
       if (!p) return "";
+      if (window.FSComponentes && window.FSComponentes.carritoItem) {
+        return window.FSComponentes.carritoItem(p, x, i);
+      }
       var cw = p.colorways[x.cw] || p.colorways[0];
       return '<div class="fs-cart-item">' +
         '<div class="fs-cart-thumb" style="background:' + cw.bg + '">' + FS_ZAPATO(p, x.cw) + "</div>" +
@@ -50,7 +53,7 @@
     }).join("");
     $("#cartResumenWrap").hidden = false;
     $("#cartSubtotal").textContent = eur(total);
-    $("#cartEnvio").textContent = "Free";
+    $("#cartEnvio").textContent = "Gratis";
     $("#cartTotal").textContent = eur(total);
     guardarCarrito();
   }

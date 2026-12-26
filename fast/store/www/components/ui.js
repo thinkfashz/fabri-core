@@ -1,11 +1,17 @@
-/* FabrickStore · componentes base: iconos de trazo + toast (Rust/UI Toast).
-   Sin dependencias: se carga antes que los módulos. */
+/* ==========================================================================
+   FabrickStore · COMPONENTES BASE (biblioteca, estilo Rust/UI)
+   --------------------------------------------------------------------------
+   Registro global `FSU` con TODO lo reutilizable de la biblioteca:
+   iconos, toast, dinero y esc. Cada módulo importa desde aquí; ningún
+   módulo define iconos propios. Componente nuevo = entrada nueva aquí.
+   ========================================================================== */
 (function () {
   "use strict";
 
   var $ = function (sel) { return document.querySelector(sel); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 
+  /* ── Iconos de trazo (estilo Lucide / Rust UI Icons, 24×24) ───────────── */
   var ICO = {
     casa: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/>',
     bolsa: '<path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
@@ -30,6 +36,7 @@
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     rejilla: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'
   };
+
   function ico(nombre, tam) {
     var d = ICO[nombre];
     if (!d) return "";
@@ -37,9 +44,36 @@
     return '<svg class="fs-ico" viewBox="0 0 24 24" width="' + t + '" height="' + t +
       '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
   }
-  $$("[data-ico]").forEach(function (el) {
-    el.innerHTML = ico(el.dataset.ico, Number(el.dataset.icoTam || 22));
-  });
+  function pintarIconos(raiz) {
+    (raiz || document).querySelectorAll("[data-ico]").forEach(function (el) {
+      if (el.dataset.pintado) return;
+      el.innerHTML = ico(el.dataset.ico, Number(el.dataset.icoTam || 22));
+      el.dataset.pintado = "1";
+    });
+  }
 
-  window.FSU = { ico: ico, toast: toast };
+  /* ── Toast (Rust/UI Toast) ─────────────────────────────────────────────── */
+  var toastTimer = null;
+  function toast(texto) {
+    var t = $("#fsToast");
+    if (!t) return;
+    t.textContent = texto;
+    t.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("visible"); }, 2400);
+  }
+
+  /* ── Formato de dinero ─────────────────────────────────────────────────── */
+  function eur(n) { return "€" + Number(n || 0).toFixed(2); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&#38;", "<": "&#60;", ">": "&#62;", '"': "&#34;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ── Registro global de la biblioteca ──────────────────────────────────── */
+  window.FSU = { ico: ico, pintarIconos: pintarIconos, toast: toast, eur: eur, esc: esc, ICO: ICO };
+
+  /* Pinta los [data-ico] estáticos del documento al cargar. */
+  pintarIconos(document);
 })();

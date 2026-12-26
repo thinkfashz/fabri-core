@@ -1,0 +1,43 @@
+/* FabrickStore · componente: Card de producto. Tokens en tokens/tokens.css. */
+/* ── Card de producto (Rust/UI Card + Card Carousel visual) ─────────────── */
+.fs-card-prod {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--outline);
+  overflow: hidden;
+  text-align: left;
+  padding: 0;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  transition: transform var(--dur-rapida) var(--curva), border-color var(--dur-rapida) ease;
+  position: relative;
+}
+.fs-card-prod:active { transform: scale(0.985); }
+.fs-card-prod__foto {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+}
+.fs-card-prod__foto svg { width: 100%; height: auto; max-height: 100%; }
+.fs-card-prod__fav {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  width: 36px;
+  height: 36px;
+}
+.fs-card-prod__fav.marcado { color: var(--error); }
+.fs-card-prod__datos { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+.fs-card-prod__nombre {
+  font-size: var(--tipo-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-card-prod__precio { font-size: var(--tipo-body); font-weight: 700; margin-top: var(--sp-1); }
+

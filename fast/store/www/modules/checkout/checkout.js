@@ -156,6 +156,11 @@
   }
 
   function enganchar() {
+    var mount = $("#ckFormMount");
+    if (mount && !mount.innerHTML && window.FSComponentes) {
+      mount.innerHTML = window.FSComponentes.formularioCheckout();
+      if (window.FSU) window.FSU.pintarIconos(mount);
+    }
     $$('input[name="ckEnvio"]').forEach(function (r) {
       r.addEventListener("change", function () {
         var w = $("#ckDireccionWrap");
